@@ -1,7 +1,7 @@
 rootProject.name = "moneylog-lib"
 
-// The part with no screen: the accounting rules and the local store with
-// sync. A build of its own, so it needs neither the Android SDK nor Compose.
+// The part with no pixels: the accounting rules, the local store with sync,
+// and what every screen holds and does. A build of its own, so it needs neither the Android SDK nor Compose.
 // The app takes it in with includeBuild (app/settings.gradle.kts).
 
 pluginManagement {
@@ -25,4 +25,4 @@ dependencyResolutionManagement {
     }
 }
 
-include(":core", ":client", ":jdbc")
+include(":core", ":client", ":jdbc", ":screens")

@@ -27,11 +27,12 @@ complexity:
 style:
   MaxLineLength:
     maxLineLength: 140
-    excludes: ['**/test/**', '**/androidTest/**']
+    # Icons.kt: a path is one word.
+    excludes: ['**/test/**', '**/androidTest/**', '**/desktopTest/**', '**/ui/Icons.kt']
   MagicNumber:
     ignoreAnnotated: ['Composable', 'Preview']
     # The colour palettes are data.
-    excludes: ['**/test/**', '**/androidTest/**', '**/ui/Theme.kt']
+    excludes: ['**/test/**', '**/androidTest/**', '**/desktopTest/**', '**/ui/Theme.kt', '**/*.kts']
     # Time units (seconds, minutes, hours, milliseconds) and per cent.
     ignoreNumbers: ['-1', '0', '1', '2', '3', '7', '24', '60', '100', '1000', '3600', '60000', '3600000', '86400000']
   ReturnCount:
@@ -41,6 +42,7 @@ style:
 naming:
   FunctionNaming:
     ignoreAnnotated: ['Composable']
+    excludes: ['**/test/**', '**/desktopTest/**']
   MatchingDeclarationName:
     # Compose files hold their screen and its small state classes.
     active: false

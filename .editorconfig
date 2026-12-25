@@ -25,5 +25,5 @@ ktlint_function_naming_ignore_when_annotated_with = Composable
 ktlint_standard_blank-line-between-when-conditions = disabled
 
 # Tests hold exact JSON bodies on one line each.
-[{app,lib}/**/src/test/**.kt]
+[{app,lib}/**/src/{test,desktopTest}/**.kt]
 max_line_length = off

@@ -1,5 +1,8 @@
 package org.vetalguru.moneylog.client
 
+import kotlinx.serialization.KSerializer
+import kotlinx.serialization.SerializationException
+import kotlinx.serialization.json.JsonObject
 import org.vetalguru.moneylog.core.Acc
 import org.vetalguru.moneylog.core.Balances
 import org.vetalguru.moneylog.core.Claim
@@ -49,33 +52,54 @@ class Books private constructor(
     val sharePercent: Int get() = setting(family, Settings.SHARE)?.toIntOrNull()?.takeIf { it in 0..Settings.MAX_SHARE } ?: 0
 
     companion object {
-        internal fun of(books: List<Book>, records: List<Record>): Books {
+        internal fun of(books: List<Book>, items: Collection<Item>): Books {
             fun id(k: BookKind) = books.find { it.kind == k }?.id
-            val byKind = records.groupBy { it.kind }
             return Books(
                 mine = id(BookKind.PERSONAL),
                 family = id(BookKind.FAMILY),
-                accounts = byKind[Kinds.ACCOUNT].orEmpty().mapNotNull(::account).sortedWith(compareBy({ it.order }, { it.name })),
-                categories = byKind[Kinds.CATEGORY].orEmpty().mapNotNull(::category).sortedWith(compareBy({ it.order }, { it.name })),
-                people = byKind[Kinds.PERSON].orEmpty().mapNotNull { r ->
-                    Store.decode(PersonBody.serializer(), r.body)?.let { Person(r.id, it.name) }
-                },
-                operations = byKind[Kinds.TX].orEmpty()
-                    .mapNotNull { r -> Store.decode(TxBody.serializer(), r.body)?.toTx(r.id, r.book)?.let { it to r.updatedAt } }
-                    .sortedWith(compareByDescending<Pair<Tx, Long>> { it.first.date }.thenByDescending { it.second }.thenBy { it.first.id })
-                    .map { it.first },
-                settings = byKind[Kinds.SETTING].orEmpty().mapNotNull { r ->
-                    Store.decode(SettingBody.serializer(), r.body)?.let { (r.book to r.id) to it.value }
-                }.toMap(),
+                accounts = items.mapNotNull { it.value as? Account }.sortedWith(compareBy({ it.order }, { it.name })),
+                categories = items.mapNotNull { it.value as? Category }.sortedWith(compareBy({ it.order }, { it.name })),
+                people = items.mapNotNull { it.value as? Person }.sortedBy { it.name },
+                operations = items.filter { it.value is Tx }
+                    .sortedWith(compareByDescending<Item> { (it.value as Tx).date }.thenByDescending { it.updatedAt }.thenBy { it.key.id })
+                    .map { it.value as Tx },
+                settings = items.filter { it.value is SettingBody }
+                    .associate { (it.key.book to it.key.id) to (it.value as SettingBody).value },
             )
         }
+    }
+}
 
-        private fun account(r: Record) = Store.decode(AccountBody.serializer(), r.body)?.let {
-            Account(r.id, r.book, it.name, it.type, it.currency, it.order, it.closed)
+/** A record as the screens need it: an [Account], a [Category], a [Person], a [Tx] or a setting. */
+internal class Item(val key: Key, val updatedAt: Long, val value: Any) {
+    companion object {
+        /** Null for what is deleted and what this version does not know. */
+        fun of(r: Record): Item? {
+            if (r.deleted) return null
+            val value: Any? = when (r.kind) {
+                Kinds.ACCOUNT -> decode(AccountBody.serializer(), r.body)?.let {
+                    Account(r.id, r.book, it.name, it.type, it.currency, it.order, it.closed)
+                }
+
+                Kinds.CATEGORY -> decode(CategoryBody.serializer(), r.body)?.let {
+                    Category(r.id, r.book, it.name, it.side == "income", it.parent, it.icon, it.order, it.hidden)
+                }
+
+                Kinds.PERSON -> decode(PersonBody.serializer(), r.body)?.let { Person(r.id, it.name) }
+
+                Kinds.TX -> decode(TxBody.serializer(), r.body)?.toTx(r.id, r.book)
+
+                Kinds.SETTING -> decode(SettingBody.serializer(), r.body)
+
+                else -> null
+            }
+            return value?.let { Item(r.key, r.updatedAt, it) }
         }
 
-        private fun category(r: Record) = Store.decode(CategoryBody.serializer(), r.body)?.let {
-            Category(r.id, r.book, it.name, it.side == "income", it.parent, it.icon, it.order, it.hidden)
+        private fun <T> decode(ser: KSerializer<T>, body: JsonObject): T? = try {
+            wire.decodeFromJsonElement(ser, body)
+        } catch (_: SerializationException) {
+            null
         }
     }
 }
@@ -97,8 +121,8 @@ data class Starter(
 ) {
     internal fun records(mine: String, family: String): List<Record> {
         fun book(b: String) = if (b == MINE) mine else family
-        fun <T> r(b: String, kind: String, id: String, ser: kotlinx.serialization.KSerializer<T>, body: T) =
-            Record(b, kind, id, wire.encodeToJsonElement(ser, body) as kotlinx.serialization.json.JsonObject, 0, "")
+        fun <T> r(b: String, kind: String, id: String, ser: KSerializer<T>, body: T) =
+            Record(b, kind, id, wire.encodeToJsonElement(ser, body) as JsonObject, 0, "")
         return accounts.map {
             r(
                 book(it.book),

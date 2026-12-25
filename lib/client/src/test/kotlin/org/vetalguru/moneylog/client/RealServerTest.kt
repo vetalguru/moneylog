@@ -1,71 +1,24 @@
 package org.vetalguru.moneylog.client
 
-import java.io.File
-import java.net.ServerSocket
-import java.util.concurrent.TimeUnit
-import org.junit.After
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertThrows
 import org.junit.Assert.assertTrue
-import org.junit.Assume.assumeTrue
-import org.junit.Before
 import org.junit.Rule
 import org.junit.Test
-import org.junit.rules.TemporaryFolder
 import org.vetalguru.moneylog.core.Claim
 import org.vetalguru.moneylog.core.Facts
 import org.vetalguru.moneylog.core.Part
 import org.vetalguru.moneylog.core.Payer
 
-/**
- * Devices and the real server, over HTTP. Runs when MONEYLOG_SERVER_BIN
- * names the server's binary; CI always sets it.
- */
+/** Devices and the real server, over HTTP. */
 class RealServerTest {
     @get:Rule
-    val dir = TemporaryFolder()
+    val server = TestServer()
 
-    private lateinit var url: String
-    private var process: Process? = null
-
-    private fun binary() = System.getenv("MONEYLOG_SERVER_BIN").orEmpty()
-
-    private fun command(vararg args: String) = ProcessBuilder(binary(), *args).apply {
-        environment()["MONEYLOG_DATA"] = File(dir.root, "data").path
-        environment()["MONEYLOG_BACKUP_TIME"] = "off"
-        environment()["MONEYLOG_ADDR"] = url.removePrefix("http://")
-        redirectError(File(dir.root, "server.log"))
-    }
-
-    private fun addUser(vararg args: String) {
-        val p = command("adduser", *args).start()
-        p.outputStream.use { it.write("correct-horse\n".toByteArray()) }
-        assertTrue(p.waitFor(20, TimeUnit.SECONDS))
-        assertEquals(File(dir.root, "server.log").readText(), 0, p.exitValue())
-    }
-
-    @Before
-    fun start() {
-        assumeTrue("MONEYLOG_SERVER_BIN is not set", binary().isNotEmpty())
-        url = "http://127.0.0.1:${ServerSocket(0).use { it.localPort }}"
-        addUser("alex")
-        addUser("-household-id", "1", "sam")
-        process = command().start()
-        repeat(100) {
-            if (runCatching { ApiClient(url).version() }.isSuccess) return
-            Thread.sleep(50)
-        }
-        error("the server did not start: " + File(dir.root, "server.log").readText())
-    }
-
-    @After
-    fun stop() {
-        process?.destroy()
-        process?.waitFor(5, TimeUnit.SECONDS)
-    }
+    private val url get() = server.url
 
     private fun Device.sync(login: String = "alex"): SyncEngine.Report {
-        val token = ApiClient(url).login(login, "correct-horse", "test").token
+        val token = ApiClient(url).login(login, TestServer.PASSWORD, "test").token
         return SyncEngine(store, ApiClient(url, token)).run()
     }
 

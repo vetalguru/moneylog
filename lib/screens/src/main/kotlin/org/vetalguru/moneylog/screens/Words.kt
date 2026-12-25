@@ -1,0 +1,231 @@
+package org.vetalguru.moneylog.screens
+
+import java.time.LocalDate
+import java.time.format.DateTimeFormatter
+import java.time.format.TextStyle
+import java.util.Locale
+import org.vetalguru.moneylog.client.AccountType
+import org.vetalguru.moneylog.core.TxType
+
+/** Everything the screens say. A language that misses a word does not compile. */
+@Suppress("TooManyFunctions")
+interface Words {
+    val locale: Locale
+
+    val entry: String
+    val operations: String
+    val family: String
+    val accounts: String
+    val settings: String
+
+    val expense: String
+    val income: String
+    val transfer: String
+    val mine: String
+    val shared: String
+    val split: String
+    val both: String
+    val all: String
+    val today: String
+    val yesterday: String
+
+    val record: String
+    val saveChange: String
+    val cancel: String
+    val done: String
+    val delete: String
+    val undo: String
+    val deleted: String
+    val add: String
+    val change: String
+    val close: String
+
+    val amount: String
+    val category: String
+    val whose: String
+    val paidFrom: String
+    val paid: String
+    val note: String
+    val date: String
+    val from: String
+    val to: String
+    val give: String
+    val receive: String
+    val rate: String
+    val myPart: String
+    val familyPart: String
+    val search: String
+    val nothingYet: String
+    val nothingFound: String
+
+    val myCard: String
+    val cash: String
+    val commonCard: String
+    val envelope: String
+    val groceries: String
+    val cafe: String
+    val car: String
+    val home: String
+    val health: String
+    val bills: String
+    val clothes: String
+    val hobby: String
+    val children: String
+    val gifts: String
+    val travel: String
+    val other: String
+    val salary: String
+    val interest: String
+    val otherIncome: String
+
+    val welcome: String
+    val welcomeText: String
+    val yourName: String
+    val shareQuestion: String
+    val shareHint: String
+    val someoneElse: String
+    val someoneHint: String
+    val start: String
+    val haveCopy: String
+    val haveServer: String
+
+    val opening: String
+    val name: String
+    val currency: String
+    val kind: String
+    val balanceNow: String
+    val balanceHint: String
+    val newAccount: String
+    val closeAccount: String
+    val reopenAccount: String
+    val closedAccounts: String
+
+    val nobodyOwes: String
+    val nobodyOwesText: String
+    val contributions: String
+    val settle: String
+    val passOn: String
+    val giveBack: String
+    val settleTooMuch: String
+    val commonAccount: String
+    val myAccount: String
+
+    val server: String
+    val serverText: String
+    val address: String
+    val login: String
+    val password: String
+    val connect: String
+    val disconnect: String
+    val disconnectText: String
+    val syncNow: String
+    val syncing: String
+    val notConnected: String
+    val signInAgain: String
+    val serverUnreachable: String
+    val wrongPassword: String
+    val badAddress: String
+    val httpsOnly: String
+    val serverError: String
+    val otherAccount: String
+
+    val copy: String
+    val copyText: String
+    val saveCopy: String
+    val loadCopy: String
+    val copySaved: String
+    val notACopy: String
+    val exportTable: String
+    val autoCopy: String
+    val autoCopyText: String
+    val pickFolder: String
+    val stopCopies: String
+    val copyFailed: String
+    val haveFolder: String
+    val folderEmpty: String
+    val people: String
+    val newPerson: String
+    val categories: String
+    val newCategory: String
+    val hide: String
+    val show: String
+    val language: String
+    val asInSystem: String
+    val theme: String
+    val light: String
+    val dark: String
+    val version: String
+
+    val csvHeader: List<String>
+
+    fun type(t: TxType): String
+    fun type(t: AccountType): String
+    fun missing(m: Missing): String
+
+    fun problem(p: SyncProblem): String = when (p) {
+        SyncProblem.UNREACHABLE -> serverUnreachable
+        SyncProblem.SIGN_IN_AGAIN -> signInAgain
+        SyncProblem.WRONG_PASSWORD -> wrongPassword
+        SyncProblem.BAD_ADDRESS -> badAddress
+        SyncProblem.HTTPS_ONLY -> httpsOnly
+        SyncProblem.SERVER -> serverError
+        SyncProblem.OTHER_ACCOUNT -> otherAccount
+    }
+
+    fun familyOwes(person: String): String
+    fun pledged(person: String): String
+    fun borrowed(person: String): String
+    fun given(person: String): String
+
+    fun spentOn(category: String, sum: String): String
+    fun spentIn(month: String, sum: String): String
+    fun familyReturns(sum: String): String
+    fun familyReturnsTo(person: String, sum: String): String
+    fun youReturn(sum: String): String
+    fun shareOf(percent: Int, share: String, left: String): String
+    fun closesShare(sum: String): String
+    fun closesDebt(sum: String): String
+    val gift: String
+    fun rateIs(rate: String, sign: String): String
+    fun lastSync(time: String): String
+    fun lastCopy(time: String): String
+    fun waiting(count: Int): String
+    fun loaded(count: Int): String
+
+    /** `25 дек`, with the year when it is another one. */
+    fun day(date: String, today: LocalDate = LocalDate.now()): String {
+        val d = LocalDate.parse(date)
+        return d.format(DateTimeFormatter.ofPattern(if (d.year == today.year) "d MMM" else "d MMM yyyy", locale)).replace(".", "")
+    }
+
+    /** [day], but close days by name. */
+    fun nearDay(date: String, today: LocalDate = LocalDate.now()): String = when (LocalDate.parse(date)) {
+        today -> this.today
+        today.minusDays(1) -> yesterday
+        else -> day(date, today)
+    }
+
+    /** `Декабрь`, with the year when it is another one. */
+    fun month(month: String, today: LocalDate = LocalDate.now()): String {
+        val d = LocalDate.parse("$month-01")
+        val name = d.month.getDisplayName(TextStyle.FULL_STANDALONE, locale).replaceFirstChar { it.titlecase(locale) }
+        return if (d.year == today.year) name else "$name ${d.year}"
+    }
+
+    companion object {
+        /** By a language code; anything but Ukrainian reads Russian. */
+        fun of(language: String): Words = if (language == "uk") Ukrainian else Russian
+    }
+}
+
+/** The word for [n] things: 1 запись, 2 записи, 5 записей. */
+@Suppress("MagicNumber") // The rule itself is about these numbers.
+internal fun plural(n: Int, one: String, few: String, many: String): String {
+    val word = when {
+        n % 100 in 11..14 -> many
+        n % 10 == 1 -> one
+        n % 10 in 2..4 -> few
+        else -> many
+    }
+    return "$n $word"
+}

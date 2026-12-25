@@ -61,6 +61,6 @@ class BackupTest {
             good.copy(records = good.records.map { it.copy(book = "x") }).toJson(),
         )
         assertEquals(bad.map { null }, bad.map { Backup.parse(it) })
-        assertTrue(good.toJson().startsWith("""{"format":"moneylog","version":1,"made_at":"""))
+        assertTrue(good.toJson().startsWith("""{"format":"moneylog-backup","version":1,"exported_at":"""))
     }
 }
