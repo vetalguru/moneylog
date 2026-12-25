@@ -1,8 +1,10 @@
 package org.vetalguru.moneylog.screens
 
 import java.time.LocalDate
+import org.vetalguru.moneylog.client.FolderAddress
 import org.vetalguru.moneylog.client.Mono
 import org.vetalguru.moneylog.client.Store
+import org.vetalguru.offlinesync.Storage
 import org.vetalguru.offlinesync.jdbc.JdbcDb
 
 val DAY: LocalDate = LocalDate.of(2027, 1, 15)
@@ -24,12 +26,14 @@ class Desk(
     later: (Long, () -> Unit) -> Unit = { _, _ -> },
     mono: (String) -> Mono = { Mono(it) },
     seconds: () -> Long = { System.currentTimeMillis() / 1000 },
+    storage: (FolderAddress, String, String) -> Storage = { _, _, _ -> error("no folder here") },
+    store: Store? = null,
+    val prefs: MapPrefs = MapPrefs(),
 ) {
     var clock = 1_798_000_000_000L
     private var n = 0
-    val prefs = MapPrefs()
-    val store = Store(JdbcDb.inMemory(), now = { clock++ }, newId = { "$name-${++n}" })
-    val app = AppModel(store, prefs, background = { it.run() }, today = { DAY }, folders = folders, outside = Outside(mono = mono, clock = seconds, later = later))
+    val store = store ?: Store(JdbcDb.inMemory(), now = { clock++ }, newId = { "$name-${++n}" })
+    val app = AppModel(this.store, prefs, background = { it.run() }, today = { DAY }, folders = folders, outside = Outside(mono = mono, storage = storage, clock = seconds, later = later))
 
     init {
         if (start) app.start(Russian, "Alex", 40, someone)

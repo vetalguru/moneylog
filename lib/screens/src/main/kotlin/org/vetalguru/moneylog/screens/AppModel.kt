@@ -1,5 +1,6 @@
 package org.vetalguru.moneylog.screens
 
+import java.io.File
 import java.io.IOException
 import java.text.DecimalFormatSymbols
 import java.time.LocalDate
@@ -12,6 +13,7 @@ import org.vetalguru.moneylog.client.Backup
 import org.vetalguru.moneylog.client.BackupFolder
 import org.vetalguru.moneylog.client.BankLine
 import org.vetalguru.moneylog.client.Books
+import org.vetalguru.moneylog.client.FolderAddress
 import org.vetalguru.moneylog.client.Mono
 import org.vetalguru.moneylog.client.NotMoneylogException
 import org.vetalguru.moneylog.client.Person
@@ -21,6 +23,10 @@ import org.vetalguru.moneylog.client.Store
 import org.vetalguru.moneylog.client.SyncEngine
 import org.vetalguru.moneylog.core.Currency
 import org.vetalguru.moneylog.core.Tx
+import org.vetalguru.offlinesync.LocalFolder
+import org.vetalguru.offlinesync.Storage
+import org.vetalguru.offlinesync.smb.SmbFolder
+import org.vetalguru.offlinesync.webdav.WebDav
 
 /** What this device keeps for itself and never syncs: the server, its key, the language, the theme. */
 interface Prefs {
@@ -75,6 +81,7 @@ interface Folders {
 class Outside(
     val server: (url: String, token: String?) -> ApiClient = { url, token -> ApiClient(url, token) },
     val mono: (token: String) -> Mono = { Mono(it) },
+    val storage: (FolderAddress, user: String, password: String) -> Storage = ::openStorage,
     /** The time in seconds. */
     val clock: () -> Long = { System.currentTimeMillis() / MS },
     /** Runs something in the background after so many milliseconds. */
@@ -101,6 +108,8 @@ class AppModel(
 ) {
     var changed: () -> Unit = {}
 
+    val folder = FolderModel(store, prefs, background, { changed() }, outside.storage)
+
     val bank = BankModel(store, prefs, background, { changed() }, outside.mono, outside.clock)
 
     @Volatile
@@ -118,9 +127,11 @@ class AppModel(
 
     init {
         refresh { it }
+        folder.refresh()
         store.onChange {
             refresh { it }
-            if (sync.server != null) syncNow()
+            folder.refresh()
+            exchange()
             copySoon()
         }
     }
@@ -215,8 +226,14 @@ class AppModel(
 
     /** Call it every minute while the app is on the screen. */
     fun everyMinute() {
-        syncNow()
+        exchange()
         bank.tick()
+    }
+
+    /** With the server or the folder, whichever is connected. */
+    private fun exchange() {
+        syncNow()
+        folder.syncNow()
     }
 
     // --- The server ------------------------------------------------------
@@ -408,3 +425,9 @@ class AppModel(
 }
 
 private class OtherAccountException : IOException("the records here belong to another user")
+
+private fun openStorage(a: FolderAddress, user: String, password: String): Storage = when (a) {
+    is FolderAddress.WebDav -> WebDav(a.url, user, password, allowHttp = a.plain)
+    is FolderAddress.Smb -> SmbFolder(a.host, a.share, a.path, user, password)
+    is FolderAddress.Disk -> LocalFolder(File(a.path).toPath())
+}

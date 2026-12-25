@@ -159,7 +159,7 @@ class Store(private val db: Db, private val now: () -> Long = System::currentTim
 
     /** When the last sync with [server] ended; null before the first one. */
     fun lastSync(server: String): Long? = meta(LAST_SYNC + server)?.toLong()
-    internal fun synced(server: String) = setMeta(LAST_SYNC + server, now().toString())
+    fun synced(server: String) = setMeta(LAST_SYNC + server, now().toString())
 
     fun ownBooks(): List<Book> = records.spaces().map { Book(it.id, BookKind.valueOf(it.role)) }.sortedByDescending { it.kind.name }
 
