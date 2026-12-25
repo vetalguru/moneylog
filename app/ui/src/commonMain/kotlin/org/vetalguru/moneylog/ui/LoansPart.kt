@@ -131,6 +131,8 @@ private fun LoanSheet(a: Account, onClose: () -> Unit) {
 
     val sum = Amounts.parse(owed, c)
     val body = body(percent, kind, next, months.takeIf { byTerm }, Amounts.parse(payment, c).takeIf { !byTerm }, Amounts.parse(total, c))
+    // A credit card has no term and no payment of its own.
+    val blank = before == null && months.isBlank() && payment.isBlank()
     Sheet(onClose, a.name.ifEmpty { w.newLoan }) {
         Input(name, { name = it }, w.name)
         Input(owed, { owed = it }, w.owedNow, number = true, suffix = c.sign)
@@ -151,10 +153,10 @@ private fun LoanSheet(a: Account, onClose: () -> Unit) {
         Input(total, { total = it }, "${w.totalAtFirst} (${w.optional.lowercase()})", number = true, suffix = c.sign)
         if (!isNew) PicturePick(a.book, a.id)
         BigButton(w.saveChange, {
-            ui.model.saveLoan(a.copy(name = name), sum!!, body!!, source)
-            ui.host.allowReminders()
+            ui.model.saveLoan(a.copy(name = name), sum!!, body, source)
+            if (body != null) ui.host.allowReminders()
             onClose()
-        }, enabled = name.isNotBlank() && sum != null && body != null)
+        }, enabled = name.isNotBlank() && sum != null && (body != null || blank))
         if (!isNew) {
             SmallButton(w.closeAccount, {
                 ui.model.closeLoan(a)

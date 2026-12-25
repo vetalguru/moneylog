@@ -204,13 +204,15 @@ class AppModel(
 
     /**
      * Keeps a loan: what is owed now, its terms and its monthly payment from
-     * [source], which reminds of itself like any planned one.
+     * [source], which reminds of itself like any planned one. Without [terms],
+     * as of a credit card, only the sum is kept.
      */
-    fun saveLoan(a: Account, owed: Long, terms: LoanBody, source: String?) {
+    fun saveLoan(a: Account, owed: Long, terms: LoanBody?, source: String?) {
         store.save(a)
         val facts = Facts(store.newOperationId(), today().toString())
         val rate = Rates(books).of(a.currency)?.rate?.let { Rate(a.currency, it) } ?: Rate.BASE.takeIf { a.currency == Currency.BASE }
         if (rate != null) Accounts.count(books, store.rules(), facts, a, -owed, rate)?.let(store::save)
+        if (terms == null) return
         store.save(LoanPlan(a.id, terms))
         val before = books.planned.find { it.body.target == a.id }
         val sum = Loans.schedule(books, a.id, LocalDate.parse(terms.next))?.first()?.sum

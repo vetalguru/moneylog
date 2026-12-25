@@ -1,6 +1,7 @@
 package org.vetalguru.moneylog.ui
 
 import androidx.compose.ui.graphics.toAwtImage
+import androidx.compose.ui.graphics.toComposeImageBitmap
 import androidx.compose.ui.semantics.SemanticsActions
 import androidx.compose.ui.test.ComposeUiTest
 import androidx.compose.ui.test.ExperimentalTestApi
@@ -21,6 +22,9 @@ import androidx.compose.ui.test.performTextInput
 import androidx.compose.ui.test.performTextReplacement
 import androidx.compose.ui.test.runDesktopComposeUiTest
 import androidx.compose.ui.text.TextLayoutResult
+import java.awt.Color
+import java.awt.image.BufferedImage
+import java.io.ByteArrayOutputStream
 import java.io.File
 import java.nio.file.Files
 import java.time.LocalDate
@@ -35,14 +39,20 @@ import org.vetalguru.moneylog.client.AccountType
 import org.vetalguru.moneylog.client.BackupFolder
 import org.vetalguru.moneylog.client.BankLine
 import org.vetalguru.moneylog.client.Every
+import org.vetalguru.moneylog.client.Goal
+import org.vetalguru.moneylog.client.GoalBody
+import org.vetalguru.moneylog.client.LoanBody
 import org.vetalguru.moneylog.client.Store
 import org.vetalguru.moneylog.core.Claim
+import org.vetalguru.moneylog.core.Currency
 import org.vetalguru.moneylog.screens.AppModel
 import org.vetalguru.moneylog.screens.Budget
 import org.vetalguru.moneylog.screens.Entry
+import org.vetalguru.moneylog.screens.Goals
 import org.vetalguru.moneylog.screens.Mode
 import org.vetalguru.moneylog.screens.Operations
 import org.vetalguru.moneylog.screens.Prefs
+import org.vetalguru.moneylog.screens.ReadyAccount
 import org.vetalguru.moneylog.screens.Source
 import org.vetalguru.moneylog.screens.Whose
 import org.vetalguru.moneylog.screens.Words
@@ -61,6 +71,22 @@ class ScreensTest {
     private val copies = HashMap<String, ByteArray>()
     private var saved: Pair<String, String>? = null
     private var copied: String? = null
+    // Hills under the sun: made here, so it is nobody's.
+    private val photo: ByteArray = BufferedImage(640, 420, BufferedImage.TYPE_INT_RGB).let { image ->
+        val g = image.createGraphics()
+        for (y in 0 until image.height) {
+            g.color = Color(90 + y / 4, 150 + y / 6, 230 - y / 8)
+            g.fillRect(0, y, image.width, 1)
+        }
+        g.color = Color(255, 214, 90)
+        g.fillOval(440, 60, 90, 90)
+        g.color = Color(60, 130, 90)
+        g.fillOval(-120, 260, 560, 400)
+        g.color = Color(40, 105, 75)
+        g.fillOval(240, 290, 640, 400)
+        g.dispose()
+        ByteArrayOutputStream().also { ImageIO.write(image, "jpg", it) }.toByteArray()
+    }
     private val host = object : Host {
         override val isPhone = true
         override val version = "0.0.0"
@@ -74,6 +100,8 @@ class ScreensTest {
             copied = text
         }
         override fun allowReminders() = Unit
+        override fun pickPicture(camera: Boolean, done: (ByteArray?) -> Unit) = done(photo)
+        override fun picture(jpeg: ByteArray) = ImageIO.read(jpeg.inputStream())?.toComposeImageBitmap()
         override fun pickFolder(done: (String) -> Unit) = done("copies")
         override fun label(id: String) = "Документы/$id"
         override fun open(id: String) = object : BackupFolder {
@@ -244,6 +272,75 @@ class ScreensTest {
                     assertEquals(Tab.OPERATIONS to "Авто", own.tab to own.query)
                     onNodeWithText("Заправка").assertIsDisplayed()
                 }
+            }
+        }
+    }
+
+    /** Pictures of what is ahead, what is saved for and what is owed, in every language. */
+    @Test
+    fun `the outlook, the goals and the loans`() {
+        for (language in listOf("ru", "uk", "en")) ScreensTest().ahead(language)
+    }
+
+    private fun ahead(language: String) {
+        model.language = language
+        started()
+        val today = LocalDate.now()
+        val store = model.store
+        for (n in 1L..5) {
+            val day = today.minusMonths(n).toString()
+            fun put(sum: Long, category: String, mode: Mode = Mode.EXPENSE) =
+                checkNotNull(model.record(Entry(day, mode, "$sum", category = category, whose = Whose.MINE, source = Source.From("my-card"))))
+            put(40_000, "salary", Mode.INCOME)
+            put(7_000 + n * 300, "groceries")
+            put(3_000 + n * 250, "cafe")
+            put(2_500, "bills")
+        }
+        val bike = Goal("bike", store.mine.id, GoalBody("Велосипед", 28_000_00, by = today.plusMonths(4).toString(), monthly = 3_000_00))
+        val trip = Goal("trip", store.mine.id, GoalBody("Горы", 1_200_00, Currency.USD, order = 1))
+        store.save(bike)
+        store.save(trip)
+        store.setPicture(store.mine.id, bike.id, photo)
+        Goals.put(store, bike, 9_500_00, today)
+        val laptop = model.guide.make(ReadyAccount("Ноутбук", AccountType.LOAN), store.mine.id)
+        val terms = LoanBody("18.5", "annuity", today.plusDays(9).toString(), months = 14, total = 48_000_00)
+        model.saveLoan(laptop, 36_000_00, terms, "my-card")
+        store.setPicture(store.mine.id, laptop.id, photo)
+        val w = Words.of(language)
+        for ((theme, width) in listOf("light" to 360, "dark" to 360, "light" to 1280)) {
+            runDesktopComposeUiTest(width = width, height = if (width == 360) 3000 else 1700) {
+                model.theme = theme
+                val own = Ui(model, host)
+                own.goPart(BudgetPart.OUTLOOK)
+                setContent { MoneylogApp(own) }
+                shot("outlook-$language-$width-$theme")
+                if (theme == "light") assertEquals(emptyList<String>(), cut())
+                own.goPart(BudgetPart.GOALS)
+                waitForIdle()
+                shot("goals-$language-$width-$theme")
+                if (theme == "light") assertEquals(emptyList<String>(), cut())
+                if (theme != "light" || width != 360) return@runDesktopComposeUiTest
+                onNodeWithText(w.whatIfMore).performScrollTo().performClick()
+                onNodeWithText(w.allPayments).performScrollTo().performClick()
+                waitForIdle()
+                shot("loan-$language-payments")
+                assertEquals(emptyList<String>(), cut())
+                onAllNodesWithText(w.change).onLast().performScrollTo().performClick()
+                waitForIdle()
+                shot("loan-$language-change")
+                assertEquals(emptyList<String>(), cut())
+                onNodeWithText(w.saveChange).performScrollTo().performClick()
+                waitForIdle()
+                assertEquals("nothing is doubled", 1, model.books.planned.size)
+                assertEquals(-36_000_00L, model.books.balance(model.books.account(laptop.id)!!))
+
+                onAllNodesWithText(w.boughtIt).onFirst().performScrollTo().performClick()
+                waitForIdle()
+                shot("goal-$language-bought")
+                onAllNodesWithText(w.record).onLast().performClick()
+                waitForIdle()
+                assertEquals(28_000_00L, Operations.rows(model.books).first().amount)
+                assertEquals(1, Goals(model.books, false, today).bought.size)
             }
         }
     }
