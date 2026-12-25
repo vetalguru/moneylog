@@ -6,6 +6,13 @@ All notable changes, newest first. The format follows
 
 ## [Unreleased]
 
+### Added
+
+- The same records on a phone and a computer through a folder on a NAS, with
+  no server on it: SMB (`//nas/share/moneylog`) or WebDAV. What is in the
+  folder is encrypted; the first device shows a code and the others join
+  with it. Offline works as before: changes wait and go later.
+
 ### Changed
 
 - The records are kept by [offline-sync](https://github.com/vetalguru/offline-sync),
