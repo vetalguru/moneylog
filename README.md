@@ -3,12 +3,14 @@
 [![CI](https://github.com/vetalguru/moneylog/actions/workflows/ci.yml/badge.svg?branch=main)](https://github.com/vetalguru/moneylog/actions/workflows/ci.yml)
 
 A personal finance manager: my own book and the family book side by side,
-kept on a phone and a computer and synced through a small server at home.
+kept on a phone and a computer and synced through a folder on a NAS or a
+small server at home.
 
 - **Clients**: Android, Linux and Windows from one Kotlin code base
-  (Compose Multiplatform). Everything works offline and without the
-  server; a server can be connected later, and nothing is lost or doubled.
-- **Server**: Go and SQLite in one static binary, for a NAS
+  (Compose Multiplatform). Everything works offline and with nothing
+  connected; a folder or a server can come later, and nothing is lost or
+  doubled.
+- **Server**, for those who want one: Go and SQLite in one static binary, for a NAS
   (`linux/arm/v7`) and `linux/amd64`. No open ports: Tailscale from
   outside, plain HTTP at home.
 - **Books**: double entry inside, plain spending and income on the screen.
@@ -23,9 +25,10 @@ kept on a phone and a computer and synced through a small server at home.
 The people and sums in the pictures are made up; CI draws them from the
 tests on every change of `main`.
 
-Status: 0.3. Purchases, the family's debts, monobank, limits and the plan of
-a month work; it speaks Russian, Ukrainian and English. The plan of a year,
-charts and files from other banks come next. What changed:
+Status: 0.3 is out, 0.4 is being prepared here. Purchases, the family's
+debts, monobank, limits, planned payments with a forecast, the plan of a
+year, charts, currencies and deposits work; it speaks Russian, Ukrainian and
+English. Files from other banks come next. What changed:
 [`CHANGELOG.md`](CHANGELOG.md).
 
 ## Install
