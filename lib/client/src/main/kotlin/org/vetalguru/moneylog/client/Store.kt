@@ -231,8 +231,9 @@ class Store(private val db: Db, private val now: () -> Long = System::currentTim
         }
         records.load(old.map { it.toLibrary() })
         check(old.all { it.deleted || records.get(it.key)?.body == it.body }) { "not all records were taken over" }
-        db.exec("DROP TABLE records")
-        db.exec("DROP TABLE books")
+        // Kept aside for a version or two: nobody reads them, and nothing is lost if a mistake turns up.
+        db.exec("ALTER TABLE records RENAME TO records_before_4")
+        db.exec("ALTER TABLE books RENAME TO books_before_4")
         db.exec("DELETE FROM meta")
     }
 

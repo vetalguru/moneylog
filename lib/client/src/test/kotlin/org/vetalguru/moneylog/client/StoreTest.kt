@@ -165,6 +165,26 @@ class StoreTest {
         assertThrows(IllegalStateException::class.java) { Store(db) }
     }
 
+    /** The file was made by 0.2.0 itself, with a copy taken at the same moment. */
+    @Test
+    fun `a database of 0_2_0 opens with everything in it`() {
+        fun resource(name: String) = javaClass.getResource("/$name")!!.readBytes()
+        val file = dir.newFile("moneylog.db").apply { writeBytes(resource("moneylog-0.2.0.sqlite")) }
+        val copy = Backup.parse(resource("moneylog-0.2.0.json").decodeToString())!!
+        val now = Store(JdbcDb.open(file))
+        assertEquals(copy.records.toSet(), now.backup().records.toSet())
+        assertEquals(copy.books.toSet(), now.ownBooks().toSet())
+        assertEquals(2, now.books.operations.map { it.id }.distinct().size)
+        assertEquals(-1335_00L, now.books.balance(now.books.account("my-card")!!))
+        assertEquals(860_00L, now.books.claim(Claim.BACK, now.books.me))
+        assertEquals("SHOP 12", now.books.bank.single().description)
+        assertEquals("2027-01:100000", now.books.setting(now.books.me, "limit-food"))
+        // What was deleted there can still be brought back here.
+        now.restore(copy.records.first { it.kind == Kinds.TX && it.deleted }.id)
+        assertEquals(3, now.books.operations.map { it.id }.distinct().size)
+        assertEquals("the second start changes nothing", now.backup().records, Store(JdbcDb.open(file)).backup().records)
+    }
+
     @Test
     fun `the tables of 0_1 are taken over`() {
         val id = d.buy(shared = 860, own = 380)
