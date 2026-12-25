@@ -30,7 +30,7 @@ def adb(*args, check=True):
 def nodes():
     """Everything on the screen: (what it says, its middle)."""
     for _ in range(10):
-        said = adb("shell", "uiautomator", "dump", "/sdcard/ui.xml", check=False)
+        said = adb("shell", "uiautomator dump /sdcard/ui.xml 2>&1", check=False)
         raw = adb("exec-out", "cat", "/sdcard/ui.xml", check=False)
         adb("shell", "rm", "-f", "/sdcard/ui.xml")
         try:
@@ -68,11 +68,25 @@ def tap(text, **how):
     time.sleep(0.7)
 
 
+def keyboard(up):
+    """Waits for it: on a slow emulator "back" would come before the keyboard."""
+    for _ in range(30):
+        if (b"mInputShown=true" in adb("shell", "dumpsys", "input_method")) == up:
+            time.sleep(0.5)
+            return
+        time.sleep(0.5)
+    raise SystemExit(f"the keyboard is {'not ' if up else 'still '}there")
+
+
 def write(label, text):
     # The words above the field, then the field itself, which says the same.
     tap(label, last=True)
+    keyboard(True)
     adb("shell", "input", "text", text)
     time.sleep(0.5)
+    # Closed, or the cursor blinks and the screen is never still enough to read.
+    adb("shell", "input", "keyevent", "KEYCODE_BACK")
+    keyboard(False)
 
 
 def scroll():
@@ -122,8 +136,6 @@ start()
 find("Начнём", wait=60)
 shot("1-welcome")
 write("Как тебя зовут", "Alex")
-adb("shell", "input", "keyevent", "KEYCODE_BACK")  # the keyboard
-time.sleep(1)
 tap("Начать")
 find("Введи сумму")
 buy("450", "Продукты", "Семейное", "Записать, семья вернёт 450 ₴")
@@ -139,14 +151,8 @@ shot("3-operations")
 # A server, connected later.
 tap("Настройки")
 write("Адрес", SERVER)
-adb("shell", "input", "keyevent", "KEYCODE_BACK")
-time.sleep(1)
 write("Логин", "alex")
-adb("shell", "input", "keyevent", "KEYCODE_BACK")
-time.sleep(1)
 write("Пароль", "ci-password-1")
-adb("shell", "input", "keyevent", "KEYCODE_BACK")
-time.sleep(1)
 tap("Подключить")
 find("Отключить", wait=40)
 shot("4-connected")
