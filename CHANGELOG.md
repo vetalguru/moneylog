@@ -14,6 +14,7 @@ All notable changes, newest first. The format follows
 - Deposits and bonds: say the per cent, the tax, the days and how often they
   pay, and the interest and the money's return stand among the planned
   payments.
+- A limit can carry what is left, or overspent, to the next month.
 - Payments to come: pick a day ahead, or a repeat (from a week to
   a year, with an end or without), and the operation waits for its day. Then one tap records it, with
   another sum if need be, or skips it. Paid on two devices with no network,

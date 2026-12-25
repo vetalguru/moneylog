@@ -115,7 +115,7 @@ private fun LimitBar(l: LimitLine, passed: Double, shared: Boolean) {
         BoxWithConstraints(Modifier.fillMaxWidth().height(14.dp), contentAlignment = Alignment.CenterStart) {
             val bar = Modifier.height(8.dp).clip(RoundedCornerShape(4.dp))
             Box(bar.fillMaxWidth().background(p.line))
-            val part = (l.spent.toDouble() / l.limit).coerceIn(0.0, 1.0).toFloat()
+            val part = (l.spent.toDouble() / maxOf(l.limit, 1)).coerceIn(0.0, 1.0).toFloat()
             val tone = when {
                 over -> p.bad
                 shared -> p.shared
@@ -126,7 +126,8 @@ private fun LimitBar(l: LimitLine, passed: Double, shared: Boolean) {
             Box(Modifier.offset(x = (maxWidth - 2.dp) * passed.toFloat()).width(2.dp).height(14.dp).background(p.ink))
         }
         Row {
-            Quiet(w.spentOf(w.money(l.spent), w.money(l.limit)), Modifier.weight(1f))
+            val carried = if (l.carried == 0L) "" else ", " + w.carried(w.money(l.carried))
+            Quiet(w.spentOf(w.money(l.spent), w.money(l.limit)) + carried, Modifier.weight(1f))
             Quiet(
                 when (l.pace) {
                     Pace.OVER -> w.overPlan
@@ -169,9 +170,9 @@ private fun MonthPlan(shared: Boolean, month: String, alone: Boolean) {
     }
     if (b.usualIncome > 0) {
         Title(if (b.unplanned >= 0) w.unplanned(w.money(b.unplanned)) else w.overIncome(w.money(-b.unplanned)))
-        Quiet(w.planFrom(w.money(b.usualIncome), w.money(b.limits)))
+        Quiet(w.planFrom(w.money(b.usualIncome), w.money(b.planned)))
     } else {
-        Title(w.limitsAre(w.money(b.limits)))
+        Title(w.limitsAre(w.money(b.planned)))
     }
     Card {
         for (l in b.plan) PlanRow(l, { typing = l }) { set(l.category.id, it) }
@@ -180,7 +181,8 @@ private fun MonthPlan(shared: Boolean, month: String, alone: Boolean) {
     }
     if (!alone) Quiet(w.planHint)
     typing?.let { l ->
-        LimitSheet(l, { typing = null }) {
+        val carry = { on: Boolean -> Budget.carry(ui.model.store, shared, l.category.id, month.takeIf { on }) }
+        LimitSheet(l, { typing = null }, carry.takeIf { !alone }) {
             set(l.category.id, it)
             typing = null
         }
@@ -240,14 +242,21 @@ private fun Step(sign: String, description: String, enabled: Boolean, onClick: (
 }
 
 @Composable
-internal fun LimitSheet(l: PlanLine, onClose: () -> Unit, onSet: (Long?) -> Unit) {
+internal fun LimitSheet(l: PlanLine, onClose: () -> Unit, onCarry: ((Boolean) -> Unit)? = null, onSet: (Long?) -> Unit) {
     val w = LocalUi.current.words
     var sum by remember { mutableStateOf(l.limit?.let { Entry.typed(it, Currency.BASE) }.orEmpty()) }
     val parsed = Amounts.parse(sum, Currency.BASE)
     val empty = sum.isBlank() || sum.trim() == "0"
-    val save = { if (parsed != null || empty) onSet(parsed) }
+    var carries by remember { mutableStateOf(l.carries) }
+    val save = {
+        if (parsed != null || empty) {
+            if (carries != l.carries) onCarry?.invoke(carries)
+            onSet(parsed)
+        }
+    }
     Sheet(onClose, l.category.name) {
         Input(sum, { sum = it }, w.limitForMonth, number = true, suffix = "₴", onDone = save)
+        if (onCarry != null) Choice(w.carryRest, carries, { carries = !carries }, Modifier.fillMaxWidth())
         BigButton(w.done, save, enabled = parsed != null || empty)
     }
 }

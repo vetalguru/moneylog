@@ -190,6 +190,7 @@ object Ukrainian : Words {
     override val planHint = "Ліміт діє з цього місяця й далі, доки не зміниш. Минулі місяці не змінюються."
     override val noLimit = "немає"
     override val limitForMonth = "Скільки можна витратити за місяць"
+    override val carryRest = "Залишок переносити на наступний місяць"
     override val rates = "Курси"
     override val nbuText = "Раз на день програма може брати курс долара і євро в Нацбанку. Про тебе нічого не передається."
     override val nbuStart = "Брати курс НБУ"
@@ -327,6 +328,8 @@ object Ukrainian : Words {
 
     override fun eachPayment(sum: String) = "Кожна виплата $sum"
     override fun lastTime(day: String) = "Останній раз: $day"
+
+    override fun carried(sum: String) = "перенесено $sum"
 
     override fun every(e: Every) = when (e) {
         Every.ONCE -> "один раз"

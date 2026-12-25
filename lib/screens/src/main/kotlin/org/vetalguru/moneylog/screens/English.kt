@@ -191,6 +191,7 @@ object English : Words {
     override val planHint = "A limit holds from this month on, until you change it. Past months stay as they were."
     override val noLimit = "none"
     override val limitForMonth = "How much can be spent in a month"
+    override val carryRest = "Carry what is left to the next month"
     override val rates = "Rates"
     override val nbuText = "Once a day the app can take the dollar and euro rates from the National Bank. Nothing about you is sent."
     override val nbuStart = "Use the NBU rate"
@@ -330,6 +331,8 @@ object English : Words {
 
     override fun eachPayment(sum: String) = "Each payment $sum"
     override fun lastTime(day: String) = "Last time: $day"
+
+    override fun carried(sum: String) = "$sum carried over"
 
     override fun every(e: Every) = when (e) {
         Every.ONCE -> "once"

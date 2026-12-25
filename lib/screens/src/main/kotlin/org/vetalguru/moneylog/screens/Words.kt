@@ -197,6 +197,9 @@ interface Words {
     val noLimit: String
     val limitForMonth: String
 
+    val carryRest: String
+    fun carried(sum: String): String
+
     // Rates
     val rates: String
     val nbuText: String

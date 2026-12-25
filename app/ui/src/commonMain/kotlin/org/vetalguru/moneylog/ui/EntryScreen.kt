@@ -275,7 +275,7 @@ private fun spentHint(e: Entry, books: Books, w: Words): String {
     val month = e.date.take(7)
     val name = Catalog.name(books, category)
     val spent = Operations.spent(books, scope, month, category)
-    val limit = Budget(books, scope == Scope.SHARED, month).limit(category) ?: return w.spentOn(name, w.money(spent))
+    val limit = Budget(books, scope == Scope.SHARED, month).limitWithRest(category) ?: return w.spentOn(name, w.money(spent))
     // What is typed counts already: the line answers "can I".
     val typed = if (e.id == null && e.currency(books) == Currency.BASE && e.whose != Whose.SPLIT) e.total(books) ?: 0 else 0
     val left = limit - spent - typed
