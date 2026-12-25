@@ -15,12 +15,18 @@ class MapPrefs : Prefs {
 }
 
 /** A device with made-up people: Alex keeps the books, Maria also pays for the family. */
-class Desk(name: String = "d", start: Boolean = true, someone: String = "Maria") {
+class Desk(
+    name: String = "d",
+    start: Boolean = true,
+    someone: String = "Maria",
+    folders: Folders? = null,
+    later: (Long, () -> Unit) -> Unit = { _, _ -> },
+) {
     var clock = 1_798_000_000_000L
     private var n = 0
     val prefs = MapPrefs()
     val store = Store(JdbcDb.inMemory(), now = { clock++ }, newId = { "$name-${++n}" })
-    val app = AppModel(store, prefs, background = { it.run() }, today = { DAY })
+    val app = AppModel(store, prefs, background = { it.run() }, today = { DAY }, folders = folders, later = later)
 
     init {
         if (start) app.start(Russian, "Alex", 40, someone)

@@ -90,7 +90,7 @@ private fun CopyCard() {
         Heading(w.copy)
         Quiet(w.copyText)
         Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-            SmallButton(w.saveCopy, { save("moneylog-$today.json", ui.model.copy()) }, Modifier.weight(1f))
+            SmallButton(w.saveCopy, { save("moneylog-$today.json", ui.model.copyText()) }, Modifier.weight(1f))
             SmallButton(w.loadCopy, { loadCopy(ui) }, Modifier.weight(1f))
         }
         SmallButton(w.exportTable, { save("moneylog-$today.csv", ui.model.table(w)) })

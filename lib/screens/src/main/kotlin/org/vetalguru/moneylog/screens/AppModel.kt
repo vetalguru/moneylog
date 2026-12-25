@@ -3,9 +3,12 @@ package org.vetalguru.moneylog.screens
 import java.io.IOException
 import java.time.LocalDate
 import java.util.concurrent.Executor
+import java.util.concurrent.atomic.AtomicInteger
 import org.vetalguru.moneylog.client.ApiClient
 import org.vetalguru.moneylog.client.ApiException
+import org.vetalguru.moneylog.client.AutoBackup
 import org.vetalguru.moneylog.client.Backup
+import org.vetalguru.moneylog.client.BackupFolder
 import org.vetalguru.moneylog.client.Books
 import org.vetalguru.moneylog.client.NotMoneylogException
 import org.vetalguru.moneylog.client.Person
@@ -45,6 +48,25 @@ data class SyncState(
     val problem: SyncProblem? = null,
 )
 
+/** The automatic copy. */
+data class CopyState(
+    /** The picked folder as the person knows it, or null. */
+    val folder: String? = null,
+    /** When the copy was last known to be current. */
+    val last: Long? = null,
+    /** The folder could not be reached the last time. */
+    val failed: Boolean = false,
+)
+
+/** Folders for the automatic copy; the screens' host knows how to pick one. */
+interface Folders {
+    /** The folder behind [id], which the host gave when it was picked. */
+    fun open(id: String): BackupFolder
+
+    /** How to show it. */
+    fun label(id: String): String
+}
+
 /**
  * The whole app behind the screens. [background] runs what waits for the
  * network, one thing after another. [changed] is called after anything here
@@ -57,12 +79,22 @@ class AppModel(
     private val today: () -> LocalDate = LocalDate::now,
     private val deviceName: String = "device",
     private val api: (String, String?) -> ApiClient = { url, token -> ApiClient(url, token) },
+    private val folders: Folders? = null,
+    /** Runs something in the background after so many milliseconds. */
+    private val later: (Long, () -> Unit) -> Unit = { _, _ -> },
 ) {
     var changed: () -> Unit = {}
 
     @Volatile
     var sync = SyncState()
         private set
+
+    @Volatile
+    var copy = CopyState()
+        private set
+
+    // Counts changes, so that several in a row make one copy.
+    private val changes = AtomicInteger()
 
     val books: Books get() = store.books
 
@@ -71,6 +103,7 @@ class AppModel(
         store.onChange {
             refresh { it }
             if (sync.server != null) syncNow()
+            copySoon()
         }
     }
 
@@ -207,13 +240,64 @@ class AppModel(
                 last = store.lastSync,
                 waiting = if (prefs[SERVER] == null) 0 else store.pendingCount,
             )
+            copy = CopyState(
+                folder = prefs[COPY_FOLDER]?.let { folders?.label(it) },
+                last = prefs[COPY_AT]?.toLongOrNull(),
+                failed = prefs[COPY_FAILED] != null,
+            )
         }
         changed()
     }
 
+    // --- The automatic copy ----------------------------------------------
+
+    /**
+     * Copies go to this folder from now on, the first one at once. On a new
+     * device the newest copy found there is loaded first.
+     */
+    fun pickFolder(id: String?) {
+        prefs[COPY_FOLDER] = id
+        listOf(COPY_AT, COPY_HASH, COPY_FAILED).forEach { prefs[it] = null }
+        refresh { it }
+        if (id == null) return
+        background.execute {
+            if (isNew) attemptCopy { found -> found.newest()?.let { store.load(it.copy) } }
+            if (!isNew) copyNow()
+        }
+    }
+
+    private fun copySoon() {
+        if (prefs[COPY_FOLDER] == null) return
+        val mine = changes.incrementAndGet()
+        later(COPY_AFTER_MS) { if (changes.get() == mine) copyNow() }
+    }
+
+    /** Writes a copy if anything changed since the last one. Blocks: call it in the background. */
+    fun copyNow() {
+        if (isNew) return
+        attemptCopy { auto ->
+            val saved = auto.run(prefs[COPY_HASH])
+            prefs[COPY_HASH] = saved.hash
+            prefs[COPY_AT] = System.currentTimeMillis().toString()
+        }
+    }
+
+    @Synchronized
+    private fun attemptCopy(block: (AutoBackup) -> Unit) {
+        val id = prefs[COPY_FOLDER] ?: return
+        val from = folders ?: return
+        prefs[COPY_FAILED] = try {
+            block(AutoBackup(store, from.open(id)))
+            null
+        } catch (_: IOException) {
+            "1"
+        }
+        refresh { it }
+    }
+
     // --- A copy in a file ------------------------------------------------
 
-    fun copy(): String = store.backup().toJson()
+    fun copyText(): String = store.backup().toJson()
 
     /** How many records came in, or null when [text] is not a copy. */
     fun loadCopy(text: String): Int? = Backup.parse(text)?.let(store::load)
@@ -251,6 +335,11 @@ class AppModel(
         const val THEME = "theme"
         const val LAST_SOURCE = "last_source"
         const val WHOSE = "whose_"
+        const val COPY_FOLDER = "copy_folder"
+        const val COPY_AT = "copy_at"
+        const val COPY_HASH = "copy_hash"
+        const val COPY_FAILED = "copy_failed"
+        const val COPY_AFTER_MS = 60_000L
         const val UNAUTHORIZED = 401
     }
 }

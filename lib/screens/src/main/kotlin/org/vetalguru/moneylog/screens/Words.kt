@@ -136,6 +136,12 @@ interface Words {
     val copySaved: String
     val notACopy: String
     val exportTable: String
+    val autoCopy: String
+    val autoCopyText: String
+    val pickFolder: String
+    val stopCopies: String
+    val copyFailed: String
+    val haveFolder: String
     val people: String
     val newPerson: String
     val categories: String
@@ -181,6 +187,7 @@ interface Words {
     val gift: String
     fun rateIs(rate: String, sign: String): String
     fun lastSync(time: String): String
+    fun lastCopy(time: String): String
     fun waiting(count: Int): String
     fun loaded(count: Int): String
 

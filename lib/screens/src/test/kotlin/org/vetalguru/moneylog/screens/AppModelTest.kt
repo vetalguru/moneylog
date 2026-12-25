@@ -31,11 +31,11 @@ class AppModelTest {
         val new = Desk("new", start = false)
         assertNull(new.app.loadCopy("hello"))
         assertNull(new.app.loadCopy("{}"))
-        assertTrue(new.app.loadCopy(old.app.copy())!! > 2)
+        assertTrue(new.app.loadCopy(old.app.copyText())!! > 2)
         assertFalse(new.app.isNew)
         assertEquals(old.books.operations, new.books.operations)
         assertEquals(old.books.accounts, new.books.accounts)
-        assertEquals("the same copy again changes nothing", 0, new.app.loadCopy(old.app.copy()))
+        assertEquals("the same copy again changes nothing", 0, new.app.loadCopy(old.app.copyText()))
         new.buy("95")
         assertEquals(new.balance("my-card"), old.balance("my-card") - 95_00)
     }
@@ -61,7 +61,7 @@ class AppModelTest {
         d.app.theme = null
         assertNull(d.app.theme)
         assertEquals(3, told)
-        assertFalse("uk" in d.app.copy().substringAfter("records").take(0))
+        assertFalse("uk" in d.app.copyText().substringAfter("records").take(0))
     }
 
     @Test

@@ -132,6 +132,12 @@ object Russian : Words {
     override val copySaved = "Файл сохранён"
     override val notACopy = "Это не копия moneylog"
     override val exportTable = "Выгрузить таблицу CSV"
+    override val autoCopy = "Копия сама"
+    override val autoCopyText = "После каждого изменения в выбранную папку. Она остаётся, даже если удалить приложение."
+    override val pickFolder = "Выбрать папку"
+    override val stopCopies = "Не копировать"
+    override val copyFailed = "Папка недоступна, копия не записана"
+    override val haveFolder = "Папка с копиями"
     override val people = "Кто в семье"
     override val newPerson = "Новый человек"
     override val categories = "Категории"
@@ -200,6 +206,7 @@ object Russian : Words {
     override val gift = "Это взнос сверх доли с дохода"
     override fun rateIs(rate: String, sign: String) = "Курс $rate ₴ за 1 $sign"
     override fun lastSync(time: String) = "Синхронизировано $time"
+    override fun lastCopy(time: String) = "Копия актуальна: $time"
     override fun waiting(count: Int) = "Ждут отправки: " + plural(count, "запись", "записи", "записей")
     override fun loaded(count: Int) = "Загружено: " + plural(count, "запись", "записи", "записей")
 }

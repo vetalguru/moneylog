@@ -132,6 +132,12 @@ object Ukrainian : Words {
     override val copySaved = "Файл збережено"
     override val notACopy = "Це не копія moneylog"
     override val exportTable = "Вивантажити таблицю CSV"
+    override val autoCopy = "Копія сама"
+    override val autoCopyText = "Після кожної зміни у вибрану теку. Вона лишається, навіть якщо видалити застосунок."
+    override val pickFolder = "Вибрати теку"
+    override val stopCopies = "Не копіювати"
+    override val copyFailed = "Тека недоступна, копію не записано"
+    override val haveFolder = "Тека з копіями"
     override val people = "Хто в сімʼї"
     override val newPerson = "Нова людина"
     override val categories = "Категорії"
@@ -200,6 +206,7 @@ object Ukrainian : Words {
     override val gift = "Це внесок понад частку з доходу"
     override fun rateIs(rate: String, sign: String) = "Курс $rate ₴ за 1 $sign"
     override fun lastSync(time: String) = "Синхронізовано $time"
+    override fun lastCopy(time: String) = "Копія актуальна: $time"
     override fun waiting(count: Int) = "Чекають на відправлення: " + plural(count, "запис", "записи", "записів")
     override fun loaded(count: Int) = "Завантажено: " + plural(count, "запис", "записи", "записів")
 }

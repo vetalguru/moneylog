@@ -174,7 +174,7 @@ class ScreensTest {
         onNodeWithText("Настройки").performClick()
         shot("phone-settings")
         onNodeWithText("Сохранить копию").performScrollTo().performClick()
-        assertEquals(ui.model.copy().length, saved!!.second.length)
+        assertEquals(ui.model.copyText().length, saved!!.second.length)
         onNodeWithText("Загрузить копию").performClick()
         onNodeWithText("Это не копия moneylog").assertIsDisplayed()
     }
