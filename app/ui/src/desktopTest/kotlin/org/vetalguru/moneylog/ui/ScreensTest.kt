@@ -353,8 +353,10 @@ class ScreensTest {
                 val found = mutableListOf<TextLayoutResult>()
                 n.config[SemanticsActions.GetTextLayoutResult].action?.invoke(found)
                 val t = found.firstOrNull() ?: return@mapNotNull null
-                val short = t.lineCount > 0 && t.isLineEllipsized(t.lineCount - 1)
-                t.layoutInput.text.text.takeIf { short || t.hasVisualOverflow }
+                // hasVisualOverflow says yes to a rounded pixel too.
+                val wide = (0 until t.lineCount).any { t.isLineEllipsized(it) || t.getLineRight(it) - t.getLineLeft(it) > t.size.width + 1 }
+                val high = t.multiParagraph.didExceedMaxLines || t.multiParagraph.height > t.size.height + 1
+                t.layoutInput.text.text.takeIf { wide || high }
             }
     }
 
