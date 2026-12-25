@@ -230,7 +230,19 @@ fun <T> Segments(
                     p.onInk
                 }
                 // Four words fit in smaller letters, all of one size.
-                Fitted(name, text, if (items.size > SEGMENTS_LARGE) 12.5.sp else 16.sp, FontWeight.SemiBold, Modifier.padding(horizontal = 4.dp))
+                Fitted(
+                    name,
+                    text,
+                    if (items.size >
+                        SEGMENTS_LARGE
+                    ) {
+                        12.5.sp
+                    } else {
+                        16.sp
+                    },
+                    FontWeight.SemiBold,
+                    Modifier.padding(horizontal = 4.dp),
+                )
             }
         }
     }
