@@ -432,7 +432,6 @@ object Ukrainian : Words {
     override val takeBack = "Забрати"
     override val boughtIt = "Куплено"
     override val moreImportant = "Важливіше"
-    override val change = "Змінити"
     override val putAsideText = "Гроші лишаються на рахунках. Це лише позначка, що вони зайняті."
     override val enoughNow = "Грошей вистачає"
     override val neverAtThisPace = "Поки нічого не відкладається"

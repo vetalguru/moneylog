@@ -339,7 +339,6 @@ interface Words {
     val takeBack: String
     val boughtIt: String
     val moreImportant: String
-    val change: String
     val putAsideText: String
     val enoughNow: String
     val neverAtThisPace: String

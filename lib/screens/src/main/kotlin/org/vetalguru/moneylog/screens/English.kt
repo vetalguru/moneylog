@@ -433,7 +433,6 @@ object English : Words {
     override val takeBack = "Take back"
     override val boughtIt = "Bought"
     override val moreImportant = "More important"
-    override val change = "Change"
     override val putAsideText = "The money stays on the accounts. This only marks it as taken."
     override val enoughNow = "You have enough"
     override val neverAtThisPace = "Nothing is being put aside yet"

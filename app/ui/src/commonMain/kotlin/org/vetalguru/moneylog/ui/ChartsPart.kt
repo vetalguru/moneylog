@@ -173,7 +173,7 @@ private fun CategoryRow(x: CategoryBar, max: Long, tone: Color, modifier: Modifi
 
 /** A name, a sum and a bar as long as its [part] of the longest; a dash where [mark] is. */
 @Composable
-private fun BarRow(name: String, sum: String, part: Float, tone: Color, modifier: Modifier = Modifier, mark: Float? = null) {
+internal fun BarRow(name: String, sum: String, part: Float, tone: Color, modifier: Modifier = Modifier, mark: Float? = null) {
     Column(modifier.fillMaxWidth(), verticalArrangement = Arrangement.spacedBy(4.dp)) {
         Row {
             Text(name, Modifier.weight(1f), fontWeight = FontWeight.SemiBold)

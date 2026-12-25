@@ -430,7 +430,6 @@ object Russian : Words {
     override val takeBack = "Забрать"
     override val boughtIt = "Куплено"
     override val moreImportant = "Важнее"
-    override val change = "Изменить"
     override val putAsideText = "Деньги остаются на счетах. Это только пометка, что они заняты."
     override val enoughNow = "Денег хватает"
     override val neverAtThisPace = "Пока ничего не откладывается"
