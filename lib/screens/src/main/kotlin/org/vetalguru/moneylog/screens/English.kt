@@ -320,6 +320,7 @@ object English : Words {
     override fun due(count: Int) = if (count == 1) "1 payment is due" else "$count payments are due"
     override fun forecastLow(day: String, sum: String) = "The least, on $day: $sum"
     override fun forecastShort(day: String, sum: String) = "$sum short on $day"
+    override fun forecastPlain(now: String) = "Now $now on cards and in cash. Planned payments are counted 60 days ahead."
     override fun forecastFrom(now: String, perDay: String) =
         "Now $now on cards and in cash. Usual spending of $perDay a day and planned payments are " +
             "counted 60 days ahead."

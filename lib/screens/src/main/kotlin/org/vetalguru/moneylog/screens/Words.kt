@@ -239,6 +239,7 @@ interface Words {
     fun due(count: Int): String
     fun forecastLow(day: String, sum: String): String
     fun forecastShort(day: String, sum: String): String
+    fun forecastPlain(now: String): String
     fun forecastFrom(now: String, perDay: String): String
     fun leftAfter(sum: String): String
 

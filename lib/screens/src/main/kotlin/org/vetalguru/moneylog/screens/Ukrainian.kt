@@ -317,6 +317,7 @@ object Ukrainian : Words {
     override fun due(count: Int) = plural(count, "платіж чекає", "платежі чекають", "платежів чекають")
     override fun forecastLow(day: String, sum: String) = "Найменше буде $day: $sum"
     override fun forecastShort(day: String, sum: String) = "$day забракне $sum"
+    override fun forecastPlain(now: String) = "Зараз на картках і готівкою $now. Планові платежі враховано на 60 днів уперед."
     override fun forecastFrom(now: String, perDay: String) =
         "Зараз на картках і готівкою $now. Звичайні витрати $perDay на день і планові платежі " +
             "враховано на 60 днів уперед."

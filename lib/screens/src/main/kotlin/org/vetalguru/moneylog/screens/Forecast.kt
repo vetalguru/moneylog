@@ -2,6 +2,7 @@ package org.vetalguru.moneylog.screens
 
 import java.time.LocalDate
 import java.time.YearMonth
+import java.time.temporal.ChronoUnit
 import org.vetalguru.moneylog.client.AccountType
 import org.vetalguru.moneylog.client.Books
 import org.vetalguru.moneylog.core.Acc
@@ -76,11 +77,18 @@ class Forecast(private val books: Books, private val shared: Boolean, private va
     private fun usualPerMonth(): Long {
         val first = books.operations.lastOrNull()?.let { YearMonth.parse(it.date.take(MONTH)) } ?: return 0
         val before = (1..HABIT).map { YearMonth.from(today).minusMonths(it) }.filter { it >= first }.map { it.toString() }
-        if (before.isEmpty()) return 0
+        if (before.isEmpty()) return soFar()
         val spent = books.operations(book ?: return 0)
-            .filter { it.type == TxType.EXPENSE || it.type == TxType.REFUND || it.type == TxType.COMPENSATION }
+            .filter { it.type in spending }
             .filter { it.date.take(MONTH) in before }
         return -spent.sumOf(::moved) / before.size
+    }
+
+    // In the first month: at the pace of its days, once there is a week of them.
+    private fun soFar(): Long {
+        val txs = books.operations(book ?: return 0).filter { it.date <= today.toString() }
+        val days = txs.lastOrNull()?.let { ChronoUnit.DAYS.between(LocalDate.parse(it.date), today) + 1 } ?: 0
+        return if (days < WEEK) 0 else -txs.filter { it.type in spending }.sumOf(::moved) * MONTH_DAYS / days
     }
 
     companion object {
@@ -89,6 +97,8 @@ class Forecast(private val books: Books, private val shared: Boolean, private va
         private const val MONTH_DAYS = 30
         private const val MONTH = 7
         private const val HABIT = 3L
+        private const val WEEK = 7
+        private val spending = setOf(TxType.EXPENSE, TxType.REFUND, TxType.COMPENSATION)
         private const val EXPENSE = "expense"
         private const val SHARED = "shared"
     }

@@ -56,7 +56,7 @@ internal fun YearPart(shared: Boolean) {
     val left = plan.totals.sumOf { it.left } / WHOLE * WHOLE
     Title(if (left >= 0) w.yearLeft(w.money(left)) else w.yearShort(w.money(-left)), color = if (left >= 0) p.ink else p.bad)
     plan.setAside?.let { Quiet(w.setAside(w.month(it.month), w.money(it.perMonth / WHOLE * WHOLE))) }
-    if (LocalWide.current) Table(plan, shared) else Card { for (m in plan.totals) MonthRow(m) }
+    if (LocalWide.current) Table(plan, shared) else Card { for (m in plan.totals.filter { it.month >= plan.first }) MonthRow(m) }
     Quiet(w.yearHint)
 }
 
@@ -110,7 +110,7 @@ private fun Table(plan: YearPlan, shared: Boolean) {
             w.leftWord to { it.left },
         )
         for ((name, sum) in rows) {
-            Row {
+            Row(verticalAlignment = Alignment.CenterVertically) {
                 Name(name, p.ink, bold = true)
                 for (m in plan.totals) Number(short(sum(m), w), if (m.over) p.bad else p.ink, bold = true)
                 Number(short(plan.totals.sumOf(sum), w), p.ink, bold = true)
@@ -119,8 +119,7 @@ private fun Table(plan: YearPlan, shared: Boolean) {
     }
     typing?.let { (r, i) ->
         val month = plan.months[i]
-        val limit = r.cells[i].takeIf { it.kind == CellKind.LIMIT }?.sum
-        LimitSheet(PlanLine(r.category, limit, 0), { typing = null }) {
+        LimitSheet(PlanLine(r.category, r.cells[i].limit, 0), { typing = null }) {
             Budget.setOnly(ui.model.store, shared, r.category.id, month, it)
             typing = null
         }

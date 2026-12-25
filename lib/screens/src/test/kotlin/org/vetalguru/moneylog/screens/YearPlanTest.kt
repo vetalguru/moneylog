@@ -67,6 +67,18 @@ class YearPlanTest {
     }
 
     @Test
+    fun `the first month: what has come and gone already`() {
+        app.record(desk.type("1000", app.newEntry().inMode(Mode.INCOME)).copy(category = "salary", sharePercent = 0))
+        app.record(desk.type("300").copy(category = "home", whose = Whose.MINE))
+        Budget.set(desk.store, false, "home", "2027-01", 200_00)
+        val y = year()
+        assertEquals("2027-01", y.first)
+        assertEquals(YearMonthPlan("2027-01", 1000_00, 300_00, false), y.totals.first())
+        assertEquals("the same is expected ahead", 1000_00L, y.totals[1].income)
+        assertEquals(200_00L, y.rows.first().cells[0].limit)
+    }
+
+    @Test
     fun `the family has a year of its own`() {
         app.record(desk.type("700").copy(category = "groceries", whose = Whose.SHARED, date = "2027-05-01", every = Every.MONTH))
         assertEquals(0, year().rows.sumOf { it.total })

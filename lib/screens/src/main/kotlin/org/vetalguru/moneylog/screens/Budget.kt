@@ -85,8 +85,8 @@ class Budget(private val books: Books, private val shared: Boolean, val month: S
             .sortedByDescending { maxOf(it.limit ?: 0, it.usual) }
     }
 
-    /** What usually comes into this book in a month, less the share that goes to the family. */
-    val usualIncome: Long by lazy { usual { m -> income(m) } }
+    /** What usually comes into this book in a month, less the share that goes to the family. In the first month: what has come. */
+    val usualIncome: Long by lazy { if (before.isEmpty()) maxOf(0, income(YearMonth.from(today).toString())) else usual { m -> income(m) } }
 
     /** What the plan leaves without a purpose. */
     val unplanned: Long get() = usualIncome - limits

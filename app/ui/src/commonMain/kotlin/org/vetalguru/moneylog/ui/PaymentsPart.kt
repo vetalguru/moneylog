@@ -72,7 +72,8 @@ private fun Lowest(f: Forecast) {
         if (short) w.forecastShort(on, w.money(-sum / WHOLE * WHOLE)) else w.forecastLow(on, w.money(sum / WHOLE * WHOLE)),
         color = if (short) LocalPalette.current.bad else LocalPalette.current.ink,
     )
-    Quiet(w.forecastFrom(w.money(f.now), w.money(f.perDay / WHOLE * WHOLE)))
+    val perDay = f.perDay / WHOLE * WHOLE
+    Quiet(if (perDay == 0L) w.forecastPlain(w.money(f.now)) else w.forecastFrom(w.money(f.now), w.money(perDay)))
 }
 
 private const val WHOLE = 100L
