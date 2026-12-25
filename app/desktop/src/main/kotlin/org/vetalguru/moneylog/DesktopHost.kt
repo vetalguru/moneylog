@@ -4,7 +4,11 @@ import java.awt.FileDialog
 import java.awt.Frame
 import java.io.File
 import java.io.IOException
+import java.nio.file.Files
+import java.nio.file.StandardCopyOption
 import java.util.Locale
+import javax.swing.JFileChooser
+import org.vetalguru.moneylog.client.BackupFolder
 import org.vetalguru.moneylog.ui.Host
 
 /** Files through the system's own dialogs. */
@@ -38,10 +42,39 @@ class DesktopHost : Host {
         )
     }
 
+    override fun pickFolder(done: (String) -> Unit) {
+        val chooser = JFileChooser().apply { fileSelectionMode = JFileChooser.DIRECTORIES_ONLY }
+        if (chooser.showOpenDialog(owner) == JFileChooser.APPROVE_OPTION) done(chooser.selectedFile.path)
+    }
+
+    override fun open(id: String): BackupFolder = DiskFolder(File(id))
+    override fun label(id: String): String = id
+
     private fun ask(mode: Int, name: String?): File? {
         val dialog = FileDialog(owner, "moneylog", mode)
         dialog.file = name
         dialog.isVisible = true
         return dialog.file?.let { File(dialog.directory, it) }
+    }
+}
+
+/** A folder on a disk of this computer, or on a share that looks like one. */
+class DiskFolder(private val dir: File) : BackupFolder {
+    override fun list(): List<BackupFolder.Entry> {
+        val files = dir.listFiles() ?: throw IOException("the folder can't be read")
+        return files.filter { it.isFile }.map { BackupFolder.Entry(it.name, it.lastModified()) }
+    }
+
+    override fun read(name: String): ByteArray = File(dir, name).readBytes()
+
+    override fun write(name: String, bytes: ByteArray) {
+        // Whole or not at all.
+        val part = File(dir, "$name.part")
+        part.writeBytes(bytes)
+        Files.move(part.toPath(), File(dir, name).toPath(), StandardCopyOption.REPLACE_EXISTING)
+    }
+
+    override fun delete(name: String) {
+        Files.deleteIfExists(File(dir, name).toPath())
     }
 }

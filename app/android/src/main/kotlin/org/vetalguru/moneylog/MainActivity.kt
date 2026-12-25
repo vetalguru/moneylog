@@ -43,6 +43,8 @@ class MainActivity : ComponentActivity() {
 
     override fun onStop() {
         handler.removeCallbacks(sync)
+        // The process may not live until the copy's minute is over.
+        app.worker.execute { app.ui.model.copyNow() }
         super.onStop()
     }
 

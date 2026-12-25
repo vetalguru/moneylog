@@ -12,6 +12,7 @@ import androidx.compose.ui.window.rememberWindowState
 import java.net.InetAddress
 import java.nio.file.Path
 import java.util.concurrent.Executors
+import java.util.concurrent.TimeUnit
 import kotlin.system.exitProcess
 import kotlinx.coroutines.delay
 import org.vetalguru.moneylog.client.Store
@@ -31,13 +32,21 @@ fun main(args: Array<String>) {
         System.err.println("moneylog is open already")
         exitProcess(1)
     }
-    val worker = Executors.newSingleThreadExecutor { r -> Thread(r, "sync").apply { isDaemon = true } }
+    val worker = Executors.newSingleThreadScheduledExecutor { r -> Thread(r, "sync").apply { isDaemon = true } }
     val store = Store(JdbcDb.open(dir.resolve("moneylog.db").toFile()))
     val name = runCatching { InetAddress.getLocalHost().hostName }.getOrDefault("computer")
     val host = DesktopHost()
-    val ui = Ui(AppModel(store, FilePrefs(dir.resolve("settings.properties")), worker, deviceName = name), host)
+    val model = AppModel(
+        store,
+        FilePrefs(dir.resolve("settings.properties")),
+        worker,
+        deviceName = name,
+        folders = host,
+        later = { ms, f -> worker.schedule(f, ms, TimeUnit.MILLISECONDS) },
+    )
+    val ui = Ui(model, host)
     val icon = DesktopHost::class.java.getResourceAsStream("/moneylog.png")?.use { BitmapPainter(it.readAllBytes().decodeToImageBitmap()) }
-    application {
+    application(exitProcessOnExit = false) {
         Window(
             onCloseRequest = ::exitApplication,
             title = "moneylog",
@@ -54,4 +63,7 @@ fun main(args: Array<String>) {
             MoneylogApp(ui)
         }
     }
+    // The window is closed: what the last minute brought.
+    model.copyNow()
+    exitProcess(0)
 }

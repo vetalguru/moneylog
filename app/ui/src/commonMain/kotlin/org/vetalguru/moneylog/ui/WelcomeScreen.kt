@@ -41,6 +41,8 @@ fun WelcomeScreen(modifier: Modifier = Modifier) {
                 name.isNotBlank() && percent <= Settings.MAX_SHARE,
         )
         SmallButton(w.haveCopy, { loadCopy(ui) })
+        // Loads the newest copy from it and goes on copying there.
+        SmallButton(w.haveFolder, { ui.host.pickFolder(ui.model::pickFolder) })
         SmallButton(w.haveServer, { connecting = !connecting })
         if (connecting) Card { ConnectForm() }
     }

@@ -1,11 +1,13 @@
 package org.vetalguru.moneylog
 
 import android.content.Context
+import android.content.Intent
 import android.net.Uri
 import androidx.activity.ComponentActivity
 import androidx.activity.result.ActivityResultLauncher
 import androidx.activity.result.contract.ActivityResultContracts
 import java.io.IOException
+import org.vetalguru.moneylog.client.BackupFolder
 import org.vetalguru.moneylog.ui.Host
 
 /** Files through the system's own chooser: the app needs no access to storage. */
@@ -15,6 +17,8 @@ class AndroidHost(private val context: Context) : Host {
 
     private var create: ActivityResultLauncher<String>? = null
     private var open: ActivityResultLauncher<Array<String>>? = null
+    private var pick: ActivityResultLauncher<Uri?>? = null
+    private var onPicked: ((String) -> Unit)? = null
     private var toSave: Pair<String, (Boolean) -> Unit>? = null
     private var onOpened: ((String) -> Unit)? = null
 
@@ -31,6 +35,16 @@ class AndroidHost(private val context: Context) : Host {
             // An unreadable file is an empty one: the app says that it is not a copy.
             if (uri != null) done?.invoke(read(uri))
         }
+        pick = activity.registerForActivityResult(ActivityResultContracts.OpenDocumentTree()) { uri ->
+            val done = onPicked
+            onPicked = null
+            if (uri != null) {
+                // For good, not only until the phone restarts.
+                val both = Intent.FLAG_GRANT_READ_URI_PERMISSION or Intent.FLAG_GRANT_WRITE_URI_PERMISSION
+                context.contentResolver.takePersistableUriPermission(uri, both)
+                done?.invoke(uri.toString())
+            }
+        }
     }
 
     override fun saveFile(name: String, text: String, done: (Boolean) -> Unit) {
@@ -41,6 +55,19 @@ class AndroidHost(private val context: Context) : Host {
     override fun openFile(done: (String) -> Unit) {
         onOpened = done
         open?.launch(arrayOf("*/*"))
+    }
+
+    override fun pickFolder(done: (String) -> Unit) {
+        onPicked = done
+        pick?.launch(null)
+    }
+
+    override fun open(id: String): BackupFolder = SafFolder(context.contentResolver, Uri.parse(id))
+
+    /** `Documents/moneylog` from `.../tree/primary:Documents/moneylog`. */
+    override fun label(id: String): String {
+        val doc = Uri.decode(id.substringAfterLast("/tree/", id))
+        return doc.substringAfter(':').ifEmpty { doc.substringBefore(':') }
     }
 
     private fun write(uri: Uri, text: String): Boolean = try {

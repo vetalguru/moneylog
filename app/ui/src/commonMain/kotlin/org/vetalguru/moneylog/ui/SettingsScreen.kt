@@ -4,6 +4,7 @@ import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.padding
+import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
@@ -11,6 +12,7 @@ import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.semantics.Role
+import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import java.time.LocalDate
 import org.vetalguru.moneylog.client.Category
@@ -94,6 +96,27 @@ private fun CopyCard() {
             SmallButton(w.loadCopy, { loadCopy(ui) }, Modifier.weight(1f))
         }
         SmallButton(w.exportTable, { save("moneylog-$today.csv", ui.model.table(w)) })
+        AutoCopy()
+    }
+}
+
+/** Copies that make themselves, into a folder that outlives the app. */
+@Composable
+private fun AutoCopy() {
+    val ui = LocalUi.current
+    val w = ui.words
+    val c = ui.copy
+    Heading(w.autoCopy)
+    if (c.folder == null) {
+        Quiet(w.autoCopyText)
+        SmallButton(w.pickFolder, { ui.host.pickFolder(ui.model::pickFolder) })
+        return
+    }
+    Text(c.folder!!, fontWeight = FontWeight.SemiBold)
+    if (c.failed) Quiet(w.copyFailed, color = LocalPalette.current.bad) else c.last?.let { Quiet(w.lastCopy(clock(it))) }
+    Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+        SmallButton(w.pickFolder, { ui.host.pickFolder(ui.model::pickFolder) }, Modifier.weight(1f))
+        SmallButton(w.stopCopies, { ui.model.pickFolder(null) }, Modifier.weight(1f))
     }
 }
 

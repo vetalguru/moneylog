@@ -22,6 +22,7 @@ import javax.imageio.ImageIO
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
 import org.junit.Test
+import org.vetalguru.moneylog.client.BackupFolder
 import org.vetalguru.moneylog.client.Store
 import org.vetalguru.moneylog.core.Claim
 import org.vetalguru.moneylog.jdbc.JdbcDb
@@ -43,6 +44,7 @@ class ScreensTest {
             map[key] = value
         }
     }
+    private val copies = HashMap<String, ByteArray>()
     private var saved: Pair<String, String>? = null
     private val host = object : Host {
         override val version = "0.0.0"
@@ -52,8 +54,18 @@ class ScreensTest {
             done(true)
         }
         override fun openFile(done: (String) -> Unit) = done("not a copy")
+        override fun pickFolder(done: (String) -> Unit) = done("copies")
+        override fun label(id: String) = "Документы/$id"
+        override fun open(id: String) = object : BackupFolder {
+            override fun list() = copies.keys.map { BackupFolder.Entry(it, 0) }
+            override fun read(name: String) = copies.getValue(name)
+            override fun write(name: String, bytes: ByteArray) = copies.set(name, bytes)
+            override fun delete(name: String) {
+                copies.remove(name)
+            }
+        }
     }
-    private val model = AppModel(Store(JdbcDb.inMemory()), prefs, background = { it.run() })
+    private val model = AppModel(Store(JdbcDb.inMemory()), prefs, background = { it.run() }, folders = host)
 
     private fun started(): Ui {
         model.start(Russian, "Alex", 40, "Maria")
@@ -175,7 +187,11 @@ class ScreensTest {
         shot("phone-settings")
         onNodeWithText("Сохранить копию").performScrollTo().performClick()
         assertEquals(ui.model.copyText().length, saved!!.second.length)
-        onNodeWithText("Загрузить копию").performClick()
+        onNodeWithText("Выбрать папку").performScrollTo().performClick()
+        onNodeWithText("Документы/copies").assertIsDisplayed()
+        assertEquals(1, copies.size)
+        shot("phone-copies")
+        onNodeWithText("Загрузить копию").performScrollTo().performClick()
         onNodeWithText("Это не копия moneylog").assertIsDisplayed()
     }
 

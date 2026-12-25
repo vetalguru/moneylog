@@ -3,6 +3,7 @@ package org.vetalguru.moneylog
 import java.nio.file.Path
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertNull
+import org.junit.Assert.assertThrows
 import org.junit.Assert.assertTrue
 import org.junit.Rule
 import org.junit.Test
@@ -22,6 +23,19 @@ class DataDirTest {
         }
         assertNull(FilePrefs(file)["theme"])
         assertEquals("Олена = 1", FilePrefs(file)["name"])
+    }
+
+    @Test
+    fun `copies go to a folder on the disk`() {
+        val folder = DiskFolder(tmp.root)
+        folder.write("a.json", byteArrayOf(1))
+        folder.write("a.json", byteArrayOf(2))
+        assertEquals(listOf("a.json"), folder.list().map { it.name })
+        assertEquals(2.toByte(), folder.read("a.json").single())
+        folder.delete("a.json")
+        folder.delete("a.json")
+        assertTrue(folder.list().isEmpty())
+        assertThrows(java.io.IOException::class.java) { DiskFolder(java.io.File(tmp.root, "none")).list() }
     }
 
     @Test
