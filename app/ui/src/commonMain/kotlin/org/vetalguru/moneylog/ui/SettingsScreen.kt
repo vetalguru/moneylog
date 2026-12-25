@@ -26,7 +26,7 @@ fun SettingsScreen(modifier: Modifier = Modifier) {
     val w = ui.words
     Page(modifier) {
         Title(w.settings)
-        ServerCard()
+        SyncCard()
         CopyCard()
         BankCard()
         FamilyCard()
@@ -50,6 +50,20 @@ fun LanguagePick() {
     }
 }
 
+/** The way the devices meet: the one that is connected, or a choice of one. */
+@Composable
+private fun SyncCard() {
+    val ui = LocalUi.current
+    when {
+        ui.sync.server != null -> ServerCard()
+        ui.folder.address != null -> FolderCard()
+        else -> Card {
+            Heading(ui.words.sameRecords)
+            MeetForm()
+        }
+    }
+}
+
 @Composable
 private fun ServerCard() {
     val ui = LocalUi.current
@@ -57,12 +71,7 @@ private fun ServerCard() {
     val s = ui.sync
     Card {
         Heading(w.server)
-        if (s.server == null) {
-            Quiet(w.serverText)
-            ConnectForm()
-            return@Card
-        }
-        Line(s.server!!, "", below = s.login)
+        Line(s.server.orEmpty(), "", below = s.login)
         Quiet(syncLine(s, w), color = if (s.problem == null) LocalPalette.current.mute else LocalPalette.current.bad)
         if (s.problem == org.vetalguru.moneylog.screens.SyncProblem.SIGN_IN_AGAIN) ConnectForm()
         Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {

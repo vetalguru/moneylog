@@ -135,6 +135,22 @@ interface Words {
     val serverError: String
     val otherAccount: String
 
+    // The folder
+    val sameRecords: String
+    val folder: String
+    val folderText: String
+    val folderAddress: String
+    val folderAddressHint: String
+    val folderUser: String
+    val folderCode: String
+    val folderCodeHint: String
+    val codeForOthers: String
+    val codeText: String
+    val showCode: String
+    val copyCode: String
+    val codeCopied: String
+    val folderDisconnectText: String
+
     val copy: String
     val copyText: String
     val saveCopy: String
@@ -214,6 +230,8 @@ interface Words {
     fun type(t: TxType): String
     fun type(t: AccountType): String
     fun missing(m: Missing): String
+
+    fun problem(p: FolderProblem): String
 
     fun problem(p: SyncProblem): String = when (p) {
         SyncProblem.UNREACHABLE -> serverUnreachable

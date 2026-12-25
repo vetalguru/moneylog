@@ -41,8 +41,20 @@ The first start asks for a name and nothing else. Settings → Copy in a file
 saves everything to one file and loads it on another device. Pick a folder
 there and the copies make themselves after every change; the app installed
 anew takes the newest one from it. The newest ten stay, one for each of the
-last 30 days and one for each month. To see the same records on a phone and a
-computer, run the server (below) and connect both in Settings.
+last 30 days and one for each month.
+
+### The same records on a phone and a computer
+
+Two ways, both in Settings, both optional; with neither, or with no network,
+the app works all the same.
+
+- **A folder on a NAS.** Nothing to install there. Type its address on the
+  first device: `//nas/share/moneylog` for a network folder (SMB) or
+  `https://…` for WebDAV, with a NAS user and password. The device shows a
+  code; type it on the others along with the same address. The records in the
+  folder are encrypted with that code, so keep it somewhere safe. At home
+  only, unless the address is `https://` or goes through a VPN.
+- **The server** (below), for a Docker host.
 
 ### Purchases from monobank
 

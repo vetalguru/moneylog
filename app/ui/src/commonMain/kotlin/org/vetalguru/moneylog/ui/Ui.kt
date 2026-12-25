@@ -28,6 +28,9 @@ interface Host : Folders {
     /** Asks for a file. [done] gets its text; nothing happens when none is chosen. */
     fun openFile(done: (String) -> Unit)
 
+    /** Puts [text] on the clipboard. It is a secret: the system must not show it. */
+    fun copySecret(text: String)
+
     /** Asks for a folder. [done] gets its id for [Folders.open]; nothing happens when none is chosen. */
     fun pickFolder(done: (String) -> Unit)
 }
@@ -58,6 +61,8 @@ class Ui(val model: AppModel, val host: Host) {
     var books: Books by mutableStateOf(model.books)
         private set
     var sync by mutableStateOf(model.sync)
+        private set
+    var folder by mutableStateOf(model.folder.state)
         private set
     var copy by mutableStateOf(model.copy)
         private set
@@ -100,6 +105,7 @@ class Ui(val model: AppModel, val host: Host) {
         val before = books
         books = model.books
         sync = model.sync
+        folder = model.folder.state
         copy = model.copy
         bank = model.bank.state
         if (books !== before) inbox = Inbox(books).items()

@@ -83,7 +83,7 @@ object Ukrainian : Words {
     override val someoneHint = "Необовʼязково"
     override val start = "Почати"
     override val haveCopy = "У мене є копія у файлі"
-    override val haveServer = "Записи вже є на моєму сервері"
+    override val haveServer = "Записи вже є на NAS"
 
     override val opening = "Початковий залишок"
     override val name = "Назва"
@@ -128,6 +128,23 @@ object Ukrainian : Words {
     override val httpsOnly = "Без шифрування можна лише в домашній мережі"
     override val serverError = "Сервер відповів помилкою"
     override val otherAccount = "На цьому пристрої записи іншого користувача"
+
+    override val sameRecords = "Ті самі записи на всіх пристроях"
+    override val folder = "Тека на NAS"
+    override val folderText =
+        "Телефон і компʼютер обмінюються записами через спільну теку, програма на NAS не потрібна. " +
+            "Записи в теці зашифровані."
+    override val folderAddress = "Адреса теки"
+    override val folderAddressHint = "//nas/тека/moneylog або https://… для WebDAV"
+    override val folderUser = "Користувач NAS"
+    override val folderCode = "Код з іншого пристрою"
+    override val folderCodeHint = "На першому пристрої залиш порожнім."
+    override val codeForOthers = "Код для інших пристроїв"
+    override val codeText = "Збережи його не на телефоні й не на NAS: без коду записи в теці не відкрити."
+    override val showCode = "Показати код"
+    override val copyCode = "Скопіювати"
+    override val codeCopied = "Код скопійовано"
+    override val folderDisconnectText = "Записи залишаться і тут, і в теці."
 
     override val copy = "Копія у файлі"
     override val copyText = "Усі записи одним файлом. Завантаження нічого не стирає: з двох версій лишається новіша."
@@ -237,6 +254,19 @@ object Ukrainian : Words {
         Missing.NOT_YOURS -> "Чужі особисті витрати тут не ведуться"
         Missing.NOTHING_OWED -> "Сімʼя винна тобі менше"
         Missing.HRYVNIAS_ONLY -> "Між своїм і спільним лише гривні"
+    }
+
+    override fun problem(p: FolderProblem) = when (p) {
+        FolderProblem.BAD_ADDRESS -> "Це не схоже на адресу теки в домашній мережі або https"
+        FolderProblem.UNREACHABLE -> "Тека зараз недоступна. Записи збережено тут."
+        FolderProblem.DENIED -> "NAS не пустив: перевір імʼя, пароль і права на теку"
+        FolderProblem.FULL -> "На NAS закінчилося місце"
+        FolderProblem.TAKEN -> "У теці вже є записи. Введи код з того пристрою."
+        FolderProblem.WRONG_CODE -> "Код не підійшов"
+        FolderProblem.EMPTY -> "У теці немає записів moneylog: її очистили або підключено інший диск. Тут усе на місці."
+        FolderProblem.NEWER -> "Теку веде новіша версія. Онови застосунок."
+        FolderProblem.OTHER -> "NAS відповів помилкою"
+        FolderProblem.CLOCK -> "Годинники тут і на NAS розходяться. Перевір час."
     }
 
     override fun familyOwes(person: String) = "Сімʼя винна: $person"

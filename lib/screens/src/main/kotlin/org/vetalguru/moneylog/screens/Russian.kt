@@ -83,7 +83,7 @@ object Russian : Words {
     override val someoneHint = "Необязательно"
     override val start = "Начать"
     override val haveCopy = "У меня есть копия в файле"
-    override val haveServer = "Записи уже есть на моём сервере"
+    override val haveServer = "Записи уже есть на NAS"
 
     override val opening = "Начальный остаток"
     override val name = "Название"
@@ -128,6 +128,23 @@ object Russian : Words {
     override val httpsOnly = "Без шифрования можно только в домашней сети"
     override val serverError = "Сервер ответил ошибкой"
     override val otherAccount = "На этом устройстве записи другого пользователя"
+
+    override val sameRecords = "Одни записи на всех устройствах"
+    override val folder = "Папка на NAS"
+    override val folderText =
+        "Телефон и компьютер обмениваются записями через общую папку, программа на NAS не нужна. Записи " +
+            "в папке зашифрованы."
+    override val folderAddress = "Адрес папки"
+    override val folderAddressHint = "//nas/папка/moneylog или https://… для WebDAV"
+    override val folderUser = "Пользователь NAS"
+    override val folderCode = "Код с другого устройства"
+    override val folderCodeHint = "На первом устройстве оставь пустым."
+    override val codeForOthers = "Код для других устройств"
+    override val codeText = "Сохрани его не на телефоне и не на NAS: без кода записи в папке не открыть."
+    override val showCode = "Показать код"
+    override val copyCode = "Скопировать"
+    override val codeCopied = "Код скопирован"
+    override val folderDisconnectText = "Записи останутся и здесь, и в папке."
 
     override val copy = "Копия в файле"
     override val copyText = "Все записи одним файлом. Загрузка ничего не стирает: из двух версий остаётся более новая."
@@ -237,6 +254,19 @@ object Russian : Words {
         Missing.NOT_YOURS -> "Чужие личные траты здесь не ведутся"
         Missing.NOTHING_OWED -> "Семья должна тебе меньше"
         Missing.HRYVNIAS_ONLY -> "Между своим и общим только гривны"
+    }
+
+    override fun problem(p: FolderProblem) = when (p) {
+        FolderProblem.BAD_ADDRESS -> "Это не похоже на адрес папки в домашней сети или https"
+        FolderProblem.UNREACHABLE -> "Папка сейчас недоступна. Записи сохранены здесь."
+        FolderProblem.DENIED -> "NAS не пустил: проверь имя, пароль и права на папку"
+        FolderProblem.FULL -> "На NAS закончилось место"
+        FolderProblem.TAKEN -> "В папке уже есть записи. Введи код с того устройства."
+        FolderProblem.WRONG_CODE -> "Код не подошёл"
+        FolderProblem.EMPTY -> "В папке нет записей moneylog: её очистили или подключён другой диск. Здесь всё на месте."
+        FolderProblem.NEWER -> "Папку ведёт более новая версия. Обнови приложение."
+        FolderProblem.OTHER -> "NAS ответил ошибкой"
+        FolderProblem.CLOCK -> "Часы здесь и на NAS расходятся. Проверь время."
     }
 
     override fun familyOwes(person: String) = "Семья должна: $person"

@@ -41,7 +41,7 @@ compose.desktop {
             vendor = "vetalguru"
             copyright = "MIT"
             licenseFile.set(rootDir.resolve("../LICENSE"))
-            modules("java.sql", "java.naming", "jdk.crypto.ec", "java.instrument", "jdk.unsupported")
+            modules("java.sql", "java.naming", "jdk.crypto.ec", "java.instrument", "jdk.unsupported", "java.security.jgss")
             windows {
                 iconFile.set(project.file("icons/moneylog.ico"))
                 menu = true

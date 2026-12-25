@@ -4,6 +4,7 @@
 A made-up person starts with no server, records a purchase, connects a
 server, records another with no network, and sees what "a computer" (the
 same model the desktop app runs, lib/screens ComputerSideTest) recorded.
+Then the same with a WebDAV folder in place of the server.
 
   e2e-phone.py <the .apk> <folder for pictures>
 """
@@ -18,6 +19,8 @@ APK, SHOTS = sys.argv[1], sys.argv[2]
 APP = "org.vetalguru.moneylog.debug"
 # The machine that runs the emulator, as the emulator sees it.
 SERVER = "http://10.0.2.2:8090"
+# offline-sync/.github/scripts/webdav.sh apache
+FOLDER = "http://10.0.2.2:8088/share/sync"
 
 
 def adb(*args, check=True):
@@ -94,6 +97,15 @@ def scroll():
     time.sleep(1)
 
 
+def reach(text):
+    """Scrolls down until it is on the screen."""
+    for _ in range(6):
+        if any(said.lower() == text.lower() for said, _ in nodes()):
+            return
+        scroll()
+    find(text, wait=0)
+
+
 def shot(name):
     os.makedirs(SHOTS, exist_ok=True)
     with open(f"{SHOTS}/{name}.png", "wb") as f:
@@ -162,6 +174,7 @@ shot("3-operations")
 # A server, connected later.
 online()
 tap("Settings")
+tap("Server")
 write("Address", SERVER)
 write("Login", "alex")
 write("Password", "ci-password-1")
@@ -186,17 +199,49 @@ while not any(s.startswith("Synced") for s, _ in nodes()):
     tap("Sync now")
     time.sleep(3)
 
+
+def computer(**env):
+    subprocess.run(
+        ["./gradlew", "-p", "lib", ":screens:test", "--tests", "*ComputerSideTest*", "--rerun"],
+        check=True,
+        env={**os.environ, **env},
+    )
+
+
 # The computer sees both and records its own.
-subprocess.run(
-    ["./gradlew", "-p", "lib", ":screens:test", "--tests", "*ComputerSideTest*", "--rerun"],
-    check=True,
-    env={**os.environ, "MONEYLOG_E2E_URL": "http://127.0.0.1:8090"},
-)
+computer(MONEYLOG_E2E_URL="http://127.0.0.1:8090")
 tap("Sync now")
 time.sleep(3)
 tap("History")
 find("Computer")
 shot("6-both")
+
+# No server any more: a folder on a NAS, and a computer joins it by the code.
+tap("Settings")
+tap("Disconnect")
+write("Folder address", FOLDER)
+write("NAS user", "sync")
+write("Password", "sync-password")
+shot("6-folder-form")
+reach("Connect")
+tap("Connect")
+find("Disconnect", wait=60)
+reach("Code for other devices")
+shot("6-folder")
+codes = [re.sub(r"\s+", "-", said) for said, _ in nodes()]
+code = next((c for c in codes if re.fullmatch(r"([0-9A-Z]{4}-){6}[0-9A-Z]{4}", c)), None)
+if not code:
+    raise SystemExit(f"no code on the screen: {codes}")
+computer(MONEYLOG_E2E_FOLDER=FOLDER.replace("10.0.2.2", "127.0.0.1"), MONEYLOG_E2E_CODE=code)
+reach("Done")
+tap("Done")
+tap("History")
+tap("Settings")
+tap("Sync now")
+time.sleep(5)
+tap("History")
+find("Laptop")
+shot("6-folder-both")
 
 # Copies make themselves into a folder; the app, installed anew, takes the
 # newest one from it. Before Android 11 the picker hides the phone's storage.

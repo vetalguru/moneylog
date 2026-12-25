@@ -84,7 +84,7 @@ object English : Words {
     override val someoneHint = "Optional"
     override val start = "Start"
     override val haveCopy = "I have a copy in a file"
-    override val haveServer = "My records are on my server"
+    override val haveServer = "My records are on a NAS"
 
     override val opening = "Opening balance"
     override val name = "Name"
@@ -129,6 +129,23 @@ object English : Words {
     override val httpsOnly = "Without encryption only a home network will do"
     override val serverError = "The server answered with an error"
     override val otherAccount = "This device holds another user's records"
+
+    override val sameRecords = "The same records on every device"
+    override val folder = "Folder on a NAS"
+    override val folderText =
+        "Your phone and computer exchange records through a shared folder; nothing has to run on the " +
+            "NAS. The records in it are encrypted."
+    override val folderAddress = "Folder address"
+    override val folderAddressHint = "//nas/share/moneylog, or https://… for WebDAV"
+    override val folderUser = "NAS user"
+    override val folderCode = "Code from another device"
+    override val folderCodeHint = "Leave it empty on the first device."
+    override val codeForOthers = "Code for other devices"
+    override val codeText = "Keep it somewhere other than the phone and the NAS: without it the records in the folder cannot be opened."
+    override val showCode = "Show the code"
+    override val copyCode = "Copy"
+    override val codeCopied = "The code is copied"
+    override val folderDisconnectText = "The records stay both here and in the folder."
 
     override val copy = "Copy in a file"
     override val copyText = "All records in one file. Loading it erases nothing: of two versions the newer one stays."
@@ -238,6 +255,21 @@ object English : Words {
         Missing.NOT_YOURS -> "Other people's own expenses are not kept here"
         Missing.NOTHING_OWED -> "The family owes you less"
         Missing.HRYVNIAS_ONLY -> "Between yours and the family's, hryvnias only"
+    }
+
+    override fun problem(p: FolderProblem) = when (p) {
+        FolderProblem.BAD_ADDRESS -> "This does not look like a folder at home or an https address"
+        FolderProblem.UNREACHABLE -> "The folder cannot be reached now. The records are kept here."
+        FolderProblem.DENIED -> "The NAS said no: check the user, the password and the rights to the folder"
+        FolderProblem.FULL -> "The NAS is full"
+        FolderProblem.TAKEN -> "The folder has records already. Enter the code from that device."
+        FolderProblem.WRONG_CODE -> "The code does not fit"
+        FolderProblem.EMPTY ->
+            "There are no moneylog records in the folder: it was emptied, or another disk is " +
+                "there. Everything is safe here."
+        FolderProblem.NEWER -> "A newer version keeps this folder. Update the app."
+        FolderProblem.OTHER -> "The NAS answered with an error"
+        FolderProblem.CLOCK -> "The clocks here and on the NAS differ. Check the time."
     }
 
     override fun familyOwes(person: String) = "Family owes $person"

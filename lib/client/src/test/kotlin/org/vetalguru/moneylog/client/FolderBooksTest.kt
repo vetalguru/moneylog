@@ -39,11 +39,12 @@ class FolderBooksTest {
             ),
         )
 
-        val (first, code) = FolderBooks.start(phone.store, folder)
+        val code = FolderBooks.newCode()
+        val first = FolderBooks.start(phone.store, folder, code)
         first.sync()
         val second = FolderBooks.join(computer.store, folder, code)
         second.sync()
-        val third = FolderBooks.start(sam.store, folder, phone.books.setting(phone.books.me, "folder-family")).first
+        val third = FolderBooks.start(sam.store, folder, FolderBooks.newCode(), phone.books.setting(phone.books.me, "folder-family"))
         third.sync()
         first.sync()
         second.sync()
@@ -81,10 +82,27 @@ class FolderBooksTest {
 
     @Test
     fun `a wrong code opens nothing and changes nothing`() {
-        FolderBooks.start(Device("phone").store, folder)
+        FolderBooks.start(Device("phone").store, folder, FolderBooks.newCode())
         val other = Device("other")
         val before = other.store.backup().records
         assertThrows(IllegalArgumentException::class.java) { FolderBooks.join(other.store, folder, SpaceSecret.random().code) }
         assertEquals(before, other.store.backup().records)
+    }
+
+    @Test
+    fun `starting again goes on, and another person's folder is not taken`() {
+        val phone = Device("phone")
+        val code = FolderBooks.newCode()
+        FolderBooks.start(phone.store, folder, code)
+        phone.buy(shared = 100)
+        val again = FolderBooks.start(phone.store, folder, code)
+        again.sync()
+        assertEquals(0, again.unsent)
+        assertThrows(FolderBooks.Companion.FolderTakenException::class.java) { FolderBooks.start(phone.store, folder, FolderBooks.newCode()) }
+        assertThrows(FolderBooks.Companion.FolderTakenException::class.java) { FolderBooks.start(Device("x").store, folder, FolderBooks.newCode()) }
+        // An empty device joins and has everything.
+        val new = Device("new", start = false)
+        FolderBooks.join(new.store, folder, code.lowercase()).sync()
+        assertEquals(phone.seen(), new.seen())
     }
 }
