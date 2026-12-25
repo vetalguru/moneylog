@@ -30,12 +30,13 @@ def adb(*args, check=True):
 def nodes():
     """Everything on the screen: (what it says, its middle)."""
     for _ in range(10):
-        adb("shell", "uiautomator", "dump", "/sdcard/ui.xml", check=False)
+        said = adb("shell", "uiautomator", "dump", "/sdcard/ui.xml", check=False)
         raw = adb("exec-out", "cat", "/sdcard/ui.xml", check=False)
         adb("shell", "rm", "-f", "/sdcard/ui.xml")
         try:
             root = ET.fromstring(raw)
         except ET.ParseError:
+            print("no dump:", said.decode(errors="replace").strip(), flush=True)
             time.sleep(1)
             continue
         out = []
@@ -44,13 +45,14 @@ def nodes():
             for said in {n.get("text"), n.get("content-desc")} - {"", None}:
                 out.append((said.replace("\u00a0", " "), ((x1 + x2) // 2, (y1 + y2) // 2)))
         return out
+    shot("failed")
     raise SystemExit("the screen cannot be read")
 
 
 def find(text, last=False, wait=20):
     end = time.time() + wait
     while True:
-        hits = [p for said, p in nodes() if said == text]
+        hits = [p for said, p in nodes() if said.lower() == text.lower()]
         if hits:
             return hits[-1 if last else 0]
         if time.time() > end:
@@ -60,6 +62,7 @@ def find(text, last=False, wait=20):
 
 
 def tap(text, **how):
+    print("tap", text, flush=True)
     x, y = find(text, **how)
     adb("shell", "input", "tap", str(x), str(y))
     time.sleep(0.7)
@@ -96,6 +99,15 @@ def buy(keys, category, whose, button):
     tap(whose)
     tap(button)
     find("Введи сумму")
+
+
+def pick_folder():
+    """In the system's own picker."""
+    tap("Documents")
+    tap("copies")
+    tap("Use this folder")
+    tap("Allow")
+    time.sleep(3)
 
 
 def start():
@@ -166,6 +178,29 @@ time.sleep(3)
 tap("Операции")
 find("Computer")
 shot("6-both")
+
+# Copies make themselves into a folder; the app, installed anew, takes the
+# newest one from it. Before Android 11 the picker hides the phone's storage.
+if int(adb("shell", "getprop", "ro.build.version.sdk")) >= 30:
+    adb("shell", "mkdir", "-p", "/sdcard/Documents/copies")
+    tap("Настройки")
+    scroll()
+    tap("Выбрать папку")
+    pick_folder()
+    find("Documents/copies")
+    shot("7-copies")
+    made = adb("shell", "ls", "/sdcard/Documents/copies").decode().split()
+    if len(made) != 1 or not re.fullmatch(r"moneylog-auto-\w{8}-[\d-]+\.json", made[0]):
+        raise SystemExit(f"copies: {made}")
+    adb("uninstall", APP)
+    adb("install", APK)
+    start()
+    tap("Папка с копиями", wait=60)
+    pick_folder()
+    tap("Операции")
+    for sum in ("450 ₴", "95 ₴", "120 ₴"):
+        find(sum)
+    shot("8-from-the-copy")
 
 crash = adb("logcat", "-d", "-b", "crash").decode(errors="replace")
 if APP in crash:
