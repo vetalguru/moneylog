@@ -409,6 +409,7 @@ object English : Words {
     override val withLimits = "If you keep to the limits"
     override val whereFrom = "Where it comes from"
     override val haveNow = "You have now"
+    override fun minusLoans(sum: String) = "less the loans, $sum"
     override val toSettle = "To settle with the family"
     override val usualMonthIn = "Usual income in a month"
     override val usualMonthOut = "Usual spending in a month"

@@ -352,7 +352,7 @@ private fun Sources(e: Entry, onChange: (Entry) -> Unit, people: Boolean) {
     val ui = LocalUi.current
     val p = LocalPalette.current
     Row(Modifier.fillMaxWidth().horizontalScroll(rememberScrollState()), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-        for (a in Catalog.accounts(ui.books)) {
+        for (a in if (e.mode == Mode.TRANSFER) Catalog.accounts(ui.books) else Catalog.sources(ui.books)) {
             val s = Source.From(a.id)
             val mine = a.book == ui.books.mine
             Choice(a.name, e.source == s, {

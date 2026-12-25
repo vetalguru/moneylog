@@ -47,6 +47,7 @@ import org.vetalguru.moneylog.core.Claim
 import org.vetalguru.moneylog.core.Currency
 import org.vetalguru.moneylog.screens.AppModel
 import org.vetalguru.moneylog.screens.Budget
+import org.vetalguru.moneylog.screens.Catalog
 import org.vetalguru.moneylog.screens.Entry
 import org.vetalguru.moneylog.screens.Goals
 import org.vetalguru.moneylog.screens.Mode
@@ -337,6 +338,7 @@ class ScreensTest {
                 onAllNodesWithText(w.boughtIt).onFirst().performScrollTo().performClick()
                 waitForIdle()
                 shot("goal-$language-bought")
+                onAllNodesWithText(Catalog.name(model.books, "home")).onLast().performClick()
                 onAllNodesWithText(w.record).onLast().performClick()
                 waitForIdle()
                 assertEquals(28_000_00L, Operations.rows(model.books).first().amount)

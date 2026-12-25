@@ -3,6 +3,7 @@ package org.vetalguru.moneylog.screens
 import java.math.BigInteger
 import java.time.LocalDate
 import java.time.YearMonth
+import org.vetalguru.moneylog.client.AccountType
 import org.vetalguru.moneylog.client.Books
 import org.vetalguru.moneylog.core.Claim
 import org.vetalguru.moneylog.core.Currency
@@ -68,6 +69,9 @@ class Outlook(
     private val held = Rates(books).total(books.accounts.filter { it.book == book() && !it.closed })
     val now: Long = held.first
     val withoutRate: List<Currency> = held.second
+
+    /** What of it is owed on loans, in hryvnias. */
+    val loans: Long = -Rates(books).total(books.accounts.filter { it.book == book() && !it.closed && it.type == AccountType.LOAN }).first
 
     /** What the other book will give to this one, or below zero take from it, once people settle up. Taken as settled within a month. */
     val settling: Long = books.people.sumOf { p ->

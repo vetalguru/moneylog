@@ -173,8 +173,8 @@ class AppModel(
 
     /** An empty entry with the account of the last one. */
     fun newEntry(): Entry {
-        val last = prefs[LAST_SOURCE]?.takeIf { id -> Catalog.accounts(books).any { it.id == id } }
-        val source = last ?: Catalog.accounts(books).firstOrNull()?.id
+        val last = prefs[LAST_SOURCE]?.takeIf { id -> Catalog.sources(books).any { it.id == id } }
+        val source = last ?: Catalog.sources(books).firstOrNull()?.id
         return withRate(Entry(date = today().toString(), source = source?.let { Source.From(it) }))
     }
 

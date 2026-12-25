@@ -315,6 +315,7 @@ interface Words {
     val withLimits: String
     val whereFrom: String
     val haveNow: String
+    fun minusLoans(sum: String): String
     val toSettle: String
     val usualMonthIn: String
     val usualMonthOut: String
