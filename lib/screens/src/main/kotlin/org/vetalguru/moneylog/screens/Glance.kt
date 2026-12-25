@@ -31,7 +31,16 @@ data class Glance(
                 else -> w.overspent(w.money(-b.left / WHOLE * WHOLE))
             }
             val due = Payments(books).due(today).size
-            val below = listOf(if (due > 0) w.due(due) else "", if (b.lines.isEmpty()) "" else spent).firstOrNull { it.isNotEmpty() }.orEmpty()
+            val below = listOf(
+                if (due >
+                    0
+                ) {
+                    w.due(due)
+                } else {
+                    ""
+                },
+                if (b.lines.isEmpty()) "" else spent,
+            ).firstOrNull { it.isNotEmpty() }.orEmpty()
             return Glance(main, below, frequent(books, today))
         }
 

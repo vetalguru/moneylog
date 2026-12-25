@@ -26,7 +26,9 @@ class Rates(private val books: Books) {
     private fun all(c: Currency): List<RateOn> = known.getOrPut(c) {
         val recorded = books.operations.flatMap { t ->
             t.lines.filter { it.currency == c && it.amount != 0L }.mapNotNull { l ->
-                Keypad.rateOf(kotlin.math.abs(l.value), kotlin.math.abs(l.amount), c)?.takeIf { it.signum() > 0 }?.let { RateOn(it, t.date) }
+                Keypad.rateOf(kotlin.math.abs(l.value), kotlin.math.abs(l.amount), c)?.takeIf {
+                    it.signum() > 0
+                }?.let { RateOn(it, t.date) }
             }
         }
         // Of one day the newest operation comes last, and after it what was typed or came from the bank.
@@ -34,8 +36,7 @@ class Rates(private val books: Books) {
     }
 
     /** The last one known, or the last one by the end of [month]. */
-    fun of(c: Currency, month: String? = null): RateOn? =
-        all(c).lastOrNull { month == null || it.date.take(MONTH) <= month }
+    fun of(c: Currency, month: String? = null): RateOn? = all(c).lastOrNull { month == null || it.date.take(MONTH) <= month }
 
     /** In kopecks; null where no rate is known. */
     fun worth(c: Currency, sum: Long, month: String? = null): Long? = when {

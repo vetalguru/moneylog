@@ -104,7 +104,9 @@ class Budget(private val books: Books, private val shared: Boolean, val month: S
 
     /** Every category in use, those with a limit or a habit first. */
     val plan: List<PlanLine> by lazy {
-        spending.filter { !it.hidden || limit(it.id) != null }.map { PlanLine(it, limit(it.id), usual { m -> spent(m)[it.id] ?: 0 }, carries(it.id)) }
+        spending.filter {
+            !it.hidden || limit(it.id) != null
+        }.map { PlanLine(it, limit(it.id), usual { m -> spent(m)[it.id] ?: 0 }, carries(it.id)) }
             .sortedByDescending { maxOf(it.limit ?: 0, it.usual) }
     }
 

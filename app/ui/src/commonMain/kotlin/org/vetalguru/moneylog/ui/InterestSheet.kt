@@ -30,7 +30,8 @@ fun InterestSheet(a: Account, onClose: () -> Unit) {
     val targets = remember { Interest.targets(ui.books, a) }
     var target by remember { mutableStateOf(targets.first().id) }
     var back by remember { mutableStateOf(true) }
-    val interest = Interest(a, Keypad.number(percent) ?: BigDecimal.ZERO, Keypad.number(tax) ?: BigDecimal.ZERO, every, start, end, target, back)
+    val interest =
+        Interest(a, Keypad.number(percent) ?: BigDecimal.ZERO, Keypad.number(tax) ?: BigDecimal.ZERO, every, start, end, target, back)
     val payment = if (interest.isReady) interest.payment(ui.books) else 0
     Sheet(onClose, a.name) {
         Input(percent, { percent = it }, w.percentAYear, number = true, suffix = "%")

@@ -56,7 +56,10 @@ class Widget : AppWidgetProvider() {
 
         private fun open(context: Context, category: String?): PendingIntent {
             // The address makes each button's intent one of its own.
-            val intent = Intent(context, MainActivity::class.java).setAction(ENTRY).setData(Uri.fromParts("moneylog", category ?: "entry", null))
+            val intent = Intent(
+                context,
+                MainActivity::class.java,
+            ).setAction(ENTRY).setData(Uri.fromParts("moneylog", category ?: "entry", null))
             if (category != null) intent.putExtra(ENTRY, category)
             return PendingIntent.getActivity(context, 0, intent, PendingIntent.FLAG_IMMUTABLE or PendingIntent.FLAG_UPDATE_CURRENT)
         }

@@ -52,7 +52,7 @@ data class Interest(
             mode = "income",
             amount = payment(books),
             source = target,
-            category = INTEREST,
+            category = CATEGORY,
             party = account.name,
         )
         val back = PlannedBody(
@@ -71,7 +71,7 @@ data class Interest(
         private const val PERCENTS = 4
         private const val DAYS = 365L
         private const val MONTHS = 12L
-        private const val INTEREST = "interest"
+        private const val CATEGORY = "interest"
 
         /** Accounts that bring something by themselves. */
         fun fits(a: Account) = a.type == AccountType.DEPOSIT || a.type == AccountType.BOND
