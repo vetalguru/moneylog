@@ -8,6 +8,7 @@ import org.junit.Assert.assertTrue
 import org.junit.Test
 import org.vetalguru.moneylog.client.AutoBackup
 import org.vetalguru.moneylog.client.BackupFolder
+import org.vetalguru.moneylog.client.Retention
 
 private class MemoryFolder : BackupFolder {
     val files = LinkedHashMap<String, Pair<Long, ByteArray>>()
@@ -68,7 +69,7 @@ class AutoCopyTest {
     }
 
     @Test
-    fun `only the newest ten of this device stay`() {
+    fun `the newest ten of a day stay, and nothing of another device goes`() {
         val other = desk("computer")
         other.app.pickFolder("x")
         val d = desk("phone")
@@ -79,7 +80,7 @@ class AutoCopyTest {
             minute()
         }
         val mine = AutoBackup.prefix(d.store.deviceId)
-        assertEquals(AutoBackup.KEEP, folder.files.keys.count { it.startsWith(mine) })
+        assertEquals(Retention.LATEST, folder.files.keys.count { it.startsWith(mine) })
         assertEquals(1, folder.files.keys.count { it.startsWith(AutoBackup.prefix(other.store.deviceId)) })
     }
 

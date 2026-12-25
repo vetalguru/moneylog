@@ -209,7 +209,7 @@ if int(adb("shell", "getprop", "ro.build.version.sdk")) >= 30:
     find("Documents/copies")
     shot("7-copies")
     made = adb("shell", "ls", "/sdcard/Documents/copies").decode().split()
-    if len(made) != 1 or not re.fullmatch(r"moneylog-auto-\w{8}-[\d-]+\.json", made[0]):
+    if len(made) != 1 or not re.fullmatch(r"moneylog-auto-\w{8}-[\d-]+-n\d+\.json\.gz", made[0]):
         raise SystemExit(f"copies: {made}")
     adb("uninstall", APP)
     adb("install", APK)

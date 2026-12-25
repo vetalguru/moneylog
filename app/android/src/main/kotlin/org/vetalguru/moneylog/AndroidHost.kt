@@ -7,6 +7,7 @@ import androidx.activity.ComponentActivity
 import androidx.activity.result.ActivityResultLauncher
 import androidx.activity.result.contract.ActivityResultContracts
 import java.io.IOException
+import org.vetalguru.moneylog.client.Backup
 import org.vetalguru.moneylog.client.BackupFolder
 import org.vetalguru.moneylog.ui.Host
 
@@ -77,7 +78,7 @@ class AndroidHost(private val context: Context) : Host {
     }
 
     private fun read(uri: Uri): String = try {
-        context.contentResolver.openInputStream(uri)?.use { it.readBytes().decodeToString() }.orEmpty()
+        context.contentResolver.openInputStream(uri)?.use { Backup.text(it.readBytes()) }.orEmpty()
     } catch (_: IOException) {
         ""
     }
