@@ -80,9 +80,9 @@ def tap(text, **how):
 
 
 def keyboard(up):
-    """Waits for it: on a slow emulator "back" would come before the keyboard."""
+    """Waits for it: on a slow emulator "back" would come before the keyboard. The question itself fails at times there."""
     for _ in range(30):
-        if (b"mInputShown=true" in adb("shell", "dumpsys", "input_method")) == up:
+        if (b"mInputShown=true" in adb("shell", "dumpsys", "input_method", check=False)) == up:
             time.sleep(0.5)
             return
         time.sleep(0.5)
