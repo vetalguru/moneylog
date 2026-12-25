@@ -60,7 +60,7 @@ wait under History → Sort; nothing is recorded without a tap.
 | `lib/core/` | the accounting rules, plain Kotlin with no dependencies |
 | `lib/client/` | the store on a device, sync, a copy in a file |
 | `lib/screens/` | what the screens hold and do, in Russian, Ukrainian and English |
-| `lib/jdbc/` | SQLite on a computer for `lib/client` |
+| `offline-sync/` | [the library](https://github.com/vetalguru/offline-sync) that keeps the records and syncs them, a git submodule |
 | `app/ui/` | the screens, Compose Multiplatform |
 | `app/android/`, `app/desktop/` | the phone app; the Linux and Windows app |
 | `server/` | the sync server: Go, SQLite |
@@ -69,6 +69,9 @@ wait under History → Sort; nothing is recorded without a tap.
 | `docs/` | how the books work |
 
 ## Build
+
+`git clone --recurse-submodules`, or `git submodule update --init` in a clone
+made without it.
 
 The Kotlin part, with JDK 17 or newer:
 

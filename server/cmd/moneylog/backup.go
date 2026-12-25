@@ -10,8 +10,8 @@ import (
 	"strconv"
 	"time"
 
-	"github.com/vetalguru/moneylog/server/internal/backup"
 	"github.com/vetalguru/moneylog/server/internal/store"
+	"github.com/vetalguru/offline-sync/go/backup"
 )
 
 func itoa(n int64) string { return strconv.FormatInt(n, 10) }
@@ -48,7 +48,7 @@ func backupCmd(ctx context.Context, args []string, stdout, stderr io.Writer, dbP
 		return 1
 	}
 	defer st.Close()
-	res, err := backup.Run(ctx, st, dir, *keep, now)
+	res, err := backup.Run(ctx, "moneylog", st.DB, dir, *keep, now)
 	printResult(stdout, res)
 	if err != nil {
 		fmt.Fprintln(stderr, err)
@@ -79,7 +79,7 @@ func nightly(ctx context.Context, log *slog.Logger, st *store.Store, dir string,
 			return
 		case <-after(wait):
 		}
-		res, err := backup.Run(ctx, st, dir, keep, now())
+		res, err := backup.Run(ctx, "moneylog", st.DB, dir, keep, now())
 		if err != nil {
 			log.Error("backup", "err", err, "path", res.Path)
 			continue

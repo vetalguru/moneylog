@@ -58,6 +58,7 @@ base.archivesName.set("moneylog-$appVersion-android")
 dependencies {
     implementation(project(":ui"))
     implementation(libs.androidx.activity.compose)
+    implementation("org.vetalguru.offlinesync:android")
 
     testImplementation(libs.junit)
     testImplementation(libs.robolectric)

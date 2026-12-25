@@ -32,7 +32,6 @@ import org.vetalguru.moneylog.client.BackupFolder
 import org.vetalguru.moneylog.client.BankLine
 import org.vetalguru.moneylog.client.Store
 import org.vetalguru.moneylog.core.Claim
-import org.vetalguru.moneylog.jdbc.JdbcDb
 import org.vetalguru.moneylog.screens.AppModel
 import org.vetalguru.moneylog.screens.Budget
 import org.vetalguru.moneylog.screens.Entry
@@ -41,6 +40,7 @@ import org.vetalguru.moneylog.screens.Prefs
 import org.vetalguru.moneylog.screens.Source
 import org.vetalguru.moneylog.screens.Whose
 import org.vetalguru.moneylog.screens.Words
+import org.vetalguru.offlinesync.jdbc.JdbcDb
 
 /** The screens as a person sees them, with made-up people and sums. */
 @OptIn(ExperimentalTestApi::class)

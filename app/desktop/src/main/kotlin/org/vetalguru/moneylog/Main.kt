@@ -16,11 +16,11 @@ import java.util.concurrent.TimeUnit
 import kotlin.system.exitProcess
 import kotlinx.coroutines.delay
 import org.vetalguru.moneylog.client.Store
-import org.vetalguru.moneylog.jdbc.JdbcDb
 import org.vetalguru.moneylog.screens.AppModel
 import org.vetalguru.moneylog.screens.Outside
 import org.vetalguru.moneylog.ui.MoneylogApp
 import org.vetalguru.moneylog.ui.Ui
+import org.vetalguru.offlinesync.jdbc.JdbcDb
 
 private const val SYNC_EVERY_MS = 60_000L
 

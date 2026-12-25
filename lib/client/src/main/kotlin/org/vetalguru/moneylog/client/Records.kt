@@ -10,6 +10,7 @@ import org.vetalguru.moneylog.core.Currency
 import org.vetalguru.moneylog.core.Line
 import org.vetalguru.moneylog.core.Tx
 import org.vetalguru.moneylog.core.TxType
+import org.vetalguru.offlinesync.Stamp
 
 /** The records as they travel and as they are stored: api/openapi.yaml. */
 internal val wire = Json {
@@ -44,12 +45,17 @@ data class Record(
 ) {
     val key get() = Key(book, kind, id)
 
-    /** The later change wins, on a tie the larger device id; the server decides the same way. */
-    fun isNewerThan(o: Record) = compareValuesBy(this, o, { it.updatedAt }, { it.deviceId }) > 0
+    internal fun toLibrary() = org.vetalguru.offlinesync.Record(book, kind, id, body, Stamp(updatedAt, deviceId), deleted)
 }
 
+internal fun org.vetalguru.offlinesync.Record.toWire() = Record(space, kind, id, body, stamp.at, stamp.by, deleted)
+internal fun org.vetalguru.offlinesync.Record.toItem() = Item.of(toWire())
+
+typealias Key = org.vetalguru.offlinesync.Key
+
+/** The name of a record as it travels. */
 @Serializable
-data class Key(val book: String, val kind: String, val id: String)
+data class WireKey(val book: String, val kind: String, val id: String)
 
 /** Kinds of records. A kind this version does not know is kept and synced, but not shown. */
 object Kinds {

@@ -25,4 +25,5 @@ dependencyResolutionManagement {
 }
 
 includeBuild("../lib")
+includeBuild("../offline-sync")
 include(":ui", ":android", ":desktop")

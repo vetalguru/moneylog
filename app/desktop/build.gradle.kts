@@ -12,7 +12,7 @@ kotlin { jvmToolchain(17) }
 
 dependencies {
     implementation(project(":ui"))
-    implementation("org.vetalguru.moneylog:jdbc")
+    implementation("org.vetalguru.offlinesync:jdbc")
     implementation(compose.desktop.currentOs)
     testImplementation(libs.junit)
 }

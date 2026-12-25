@@ -3,7 +3,7 @@ package org.vetalguru.moneylog.screens
 import java.time.LocalDate
 import org.vetalguru.moneylog.client.Mono
 import org.vetalguru.moneylog.client.Store
-import org.vetalguru.moneylog.jdbc.JdbcDb
+import org.vetalguru.offlinesync.jdbc.JdbcDb
 
 val DAY: LocalDate = LocalDate.of(2027, 1, 15)
 

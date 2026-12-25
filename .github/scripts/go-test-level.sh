@@ -9,8 +9,8 @@
 # Every package with tests must be in exactly one level.
 set -euo pipefail
 
-unit=(./internal/records ./internal/auth ./internal/config)
-integration=(./internal/store ./internal/backup ./internal/httpapi ./cmd/moneylog)
+unit=(./internal/records ./internal/config)
+integration=(./internal/store ./internal/httpapi ./cmd/moneylog)
 
 level="$1"
 out="$2"

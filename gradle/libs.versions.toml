@@ -1,7 +1,6 @@
 [versions]
 kotlin = "2.4.20"
 kotlinx-serialization = "1.13.0"
-sqlite-jdbc = "3.55.0.0"
 junit = "4.13.2"
 # app/ only
 agp = "9.4.1"
@@ -16,7 +15,6 @@ android-targetSdk = "36"
 
 [libraries]
 kotlinx-serialization-json = { module = "org.jetbrains.kotlinx:kotlinx-serialization-json", version.ref = "kotlinx-serialization" }
-sqlite-jdbc = { module = "org.xerial:sqlite-jdbc", version.ref = "sqlite-jdbc" }
 junit = { module = "junit:junit", version.ref = "junit" }
 compose-runtime = { module = "org.jetbrains.compose.runtime:runtime", version.ref = "compose-multiplatform" }
 compose-foundation = { module = "org.jetbrains.compose.foundation:foundation", version.ref = "compose-multiplatform" }

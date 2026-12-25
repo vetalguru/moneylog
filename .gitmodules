@@ -1,0 +1,3 @@
+[submodule "offline-sync"]
+	path = offline-sync
+	url = https://github.com/vetalguru/offline-sync

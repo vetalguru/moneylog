@@ -6,6 +6,13 @@ All notable changes, newest first. The format follows
 
 ## [Unreleased]
 
+### Changed
+
+- The records are kept by [offline-sync](https://github.com/vetalguru/offline-sync),
+  the library that babylog uses too. The first start moves what 0.1 to 0.3
+  kept into its tables and leaves the old ones as they were. A version before
+  this one does not open the new database.
+
 ## [0.3.0] - 2026-12-25
 
 ### Added

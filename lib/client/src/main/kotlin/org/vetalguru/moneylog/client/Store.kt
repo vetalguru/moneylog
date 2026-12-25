@@ -5,18 +5,24 @@ import kotlinx.serialization.json.JsonObject
 import org.vetalguru.moneylog.core.Rules
 import org.vetalguru.moneylog.core.Tx
 import org.vetalguru.moneylog.core.TxCheck
+import org.vetalguru.offlinesync.Db
+import org.vetalguru.offlinesync.Draft
+import org.vetalguru.offlinesync.RecordStore
+import org.vetalguru.offlinesync.Stamp
 
 /**
- * Everything on this device: the records of both books, which of them the
- * server has not seen yet, and how far the last sync got. Works with no
- * network; [SyncEngine] sends and fetches when there is one. Any thread may
- * call it: one at a time gets to the database.
+ * Everything on this device: the books and the operations in them, kept by
+ * offline-sync. Works with no network; [SyncEngine] sends and fetches when
+ * there is one. Any thread may call it.
  */
 class Store(private val db: Db, private val now: () -> Long = System::currentTimeMillis, private val newId: () -> String = ::uuid) {
     private var listener: (() -> Unit)? = null
 
     // What is not deleted, ready to show. Years of history are read once.
     private val items = HashMap<Key, Item>()
+
+    /** The records; the sync works on them. */
+    val records = RecordStore(db, linked = setOf(Kinds.TX), now = now, newId = newId)
 
     /** What the screens show. Replaced as a whole after every change. */
     @Volatile
@@ -25,9 +31,9 @@ class Store(private val db: Db, private val now: () -> Long = System::currentTim
 
     init {
         migrate()
-        if (meta(DEVICE) == null) setMeta(DEVICE, newId())
-        readAll()
+        records.all().forEach { r -> r.toItem()?.let { items[it.key] = it } }
         books = Books.of(ownBooks(), items.values)
+        records.onChange = ::changed
     }
 
     /** Called after every change, on the thread that made it. */
@@ -35,7 +41,7 @@ class Store(private val db: Db, private val now: () -> Long = System::currentTim
         listener = f
     }
 
-    val deviceId: String @Synchronized get() = meta(DEVICE)!!
+    val deviceId: String get() = records.deviceId
 
     /** Nothing to work with yet: a new device, or one that met a server with no records. */
     val isEmpty: Boolean get() = books.accounts.isEmpty()
@@ -48,13 +54,13 @@ class Store(private val db: Db, private val now: () -> Long = System::currentTim
      */
     fun start(starter: Starter) {
         check(isEmpty) { "the books are open already" }
-        change {
-            val (mine, family) = BookKind.entries.map { kind -> ownBooks().find { it.kind == kind } ?: Book(newId(), kind).also(::open) }
-            starter.records(mine.id, family.id).forEach { write(it.copy(updatedAt = OLDEST, deviceId = STARTER_DEVICE), pending = true) }
+        records.together {
+            val (mine, family) = BookKind.entries.map { kind -> ownBooks().find { it.kind == kind } ?: open(Book(newId(), kind)) }
+            records.seed(starter.records(mine.id, family.id).map { Draft(it.book, it.kind, it.id, it.body) }, by = STARTER_DEVICE)
         }
     }
 
-    private fun open(b: Book) = db.exec("INSERT INTO books (id, kind) VALUES (?, ?)", b.id, b.kind.name)
+    private fun open(b: Book) = b.also { records.openSpace(it.kind.name, it.id) }
 
     /** The accounting rules for the person who keeps this device. */
     fun rules(): Rules = Rules(me = books.me, mine = books.me, family = books.family!!)
@@ -71,13 +77,7 @@ class Store(private val db: Db, private val now: () -> Long = System::currentTim
     fun saveAll(all: List<List<Tx>>) {
         val operations = all.map { o -> o.map { it.copy(party = it.party.fit(MAX_PARTY), note = it.note.fit(MAX_NOTE)) } }
         for (t in operations.flatten()) TxCheck.problem(t)?.let { throw IllegalArgumentException(it) }
-        change {
-            for (halves in operations) {
-                val id = halves.map { it.id }.distinct().single()
-                val gone = live(Kinds.TX, id).filter { old -> halves.none { it.book == old.book } }
-                stamp(gone.map { it.copy(deleted = true) } + halves.map { record(it.book, Kinds.TX, id, TxBody.serializer(), it.body()) })
-            }
-        }
+        records.save(operations.flatMap { o -> o.map { draft(it.book, Kinds.TX, it.id, TxBody.serializer(), it.body()) } })
     }
 
     /** Deletes an operation in both books. [restore] brings it back. */
@@ -86,10 +86,12 @@ class Store(private val db: Db, private val now: () -> Long = System::currentTim
     /** Undoes [delete]. Only what was deleted last, not a half given up in an earlier change. */
     fun restore(id: String) = mark(id, deleted = false)
 
-    private fun mark(id: String, deleted: Boolean) = change {
-        val halves = both(Kinds.TX, id).filter { it.deleted != deleted }
-        val last = halves.maxOfOrNull { it.updatedAt }
-        stamp(halves.filter { it.updatedAt == last }.map { it.copy(deleted = deleted) })
+    private fun mark(id: String, deleted: Boolean) {
+        records.together {
+            val halves = ownBooks().mapNotNull { records.get(Key(it.id, Kinds.TX, id)) }.filter { it.deleted != deleted }
+            val last = halves.maxOfOrNull { it.stamp }
+            records.save(halves.filter { it.stamp == last }.map { Draft(it.space, it.kind, it.id, it.body, deleted) })
+        }
     }
 
     fun save(a: Account) = put(
@@ -118,23 +120,23 @@ class Store(private val db: Db, private val now: () -> Long = System::currentTim
      * What the person said about a line stays; what the bank says of it may
      * change while the money is only held.
      */
-    fun addBank(lines: List<BankLine>): Int = change {
-        val before = lines.associate { it.id to one(Key(it.book, Kinds.BANK, it.id)) }
+    fun addBank(lines: List<BankLine>): Int = records.together {
+        val before = lines.associate { it.id to records.get(Key(it.book, Kinds.BANK, it.id)) }
         val fresh = lines.distinctBy { it.id }.mapNotNull { l ->
-            val old = before[l.id] ?: return@mapNotNull record(l)
-            val known = Item.of(old)?.value as? BankLine ?: return@mapNotNull null
-            val now = record(l.copy(tx = known.tx, skip = known.skip))
-            now.takeIf { it.body != old.body }
+            val old = before[l.id] ?: return@mapNotNull draft(l)
+            val known = old.toItem()?.value as? BankLine ?: return@mapNotNull null
+            draft(l.copy(tx = known.tx, skip = known.skip)).takeIf { it.body != old.body }
         }
-        // Each on its own: they are not halves of anything.
-        fresh.forEach { stamp(listOf(it)) }
+        records.save(fresh)
         fresh.count { before[it.id] == null }
     }
 
     /** What the person said about lines of a statement. */
-    fun saveBank(lines: List<BankLine>) = change { stamp(lines.map(::record)) }
+    fun saveBank(lines: List<BankLine>) {
+        records.save(lines.map(::draft))
+    }
 
-    private fun record(l: BankLine) = record(
+    private fun draft(l: BankLine): Draft = draft(
         l.book,
         Kinds.BANK,
         l.id,
@@ -146,98 +148,43 @@ class Store(private val db: Db, private val now: () -> Long = System::currentTim
     private fun String.fit(max: Int) = trim().take(max).trim()
     private fun name(s: String) = s.fit(MAX_NAME)
 
-    private fun <T> put(book: String, kind: String, id: String, ser: KSerializer<T>, body: T) =
-        change { stamp(listOf(record(book, kind, id, ser, body))) }
-
-    // One time for all: the halves of an operation win or lose together.
-    // Never earlier than what they replace, even if the clock went back.
-    private fun stamp(rs: List<Record>) {
-        val before = rs.mapNotNull { one(it.key) }.maxOfOrNull { it.updatedAt } ?: 0
-        val time = maxOf(now(), before + 1)
-        val device = deviceId
-        rs.forEach { write(it.copy(updatedAt = time, deviceId = device), pending = true) }
+    private fun <T> put(book: String, kind: String, id: String, ser: KSerializer<T>, body: T) {
+        records.save(draft(book, kind, id, ser, body))
     }
 
-    private fun <T> record(book: String, kind: String, id: String, ser: KSerializer<T>, body: T) =
-        Record(book, kind, id, wire.encodeToJsonElement(ser, body) as JsonObject, updatedAt = 0, deviceId = "")
+    private fun <T> draft(book: String, kind: String, id: String, ser: KSerializer<T>, body: T) =
+        Draft(book, kind, id, wire.encodeToJsonElement(ser, body) as JsonObject)
 
     // --- Sync ------------------------------------------------------------
 
-    val cursor: Long @Synchronized get() = meta(CURSOR)?.toLong() ?: 0
-    val lastSync: Long? @Synchronized get() = meta(LAST_SYNC)?.toLong()
-    val pendingCount: Int @Synchronized get() = db.query("SELECT count(*) FROM records WHERE pending = 1") { it.long(0) }.single().toInt()
+    /** When the last sync with [server] ended; null before the first one. */
+    fun lastSync(server: String): Long? = meta(LAST_SYNC + server)?.toLong()
+    internal fun synced(server: String) = setMeta(LAST_SYNC + server, now().toString())
 
-    @Synchronized
-    fun ownBooks(): List<Book> = db.query("SELECT id, kind FROM books ORDER BY kind DESC") {
-        Book(it.text(0), BookKind.valueOf(it.text(1)))
-    }
-
-    /** Up to [limit] changes the server has not seen, oldest first, never half an operation. */
-    @Synchronized
-    fun pending(limit: Int): List<Record> {
-        val rs = select("pending = 1 ORDER BY updated_at, kind, id, book LIMIT ${limit + 1}")
-        if (rs.size <= limit) return rs
-        val next = rs.last()
-        return rs.dropLast(1).dropLastWhile { it.kind == next.kind && it.id == next.id && it.updatedAt == next.updatedAt }
-    }
-
-    /**
-     * Takes in one answer of the server. A change made here while the
-     * request was on its way stays and waits for the next sync.
-     */
-    fun apply(cursor: Long, records: List<Record>, dropped: List<Key>, pushed: List<Record>) = change {
-        for (p in pushed) {
-            db.exec(
-                "UPDATE records SET pending = 0 WHERE book = ? AND kind = ? AND id = ? AND updated_at = ? AND device_id = ?",
-                p.book,
-                p.kind,
-                p.id,
-                p.updatedAt,
-                p.deviceId,
-            )
-        }
-        for (r in records) {
-            val here = one(r.key)
-            if (here == null || !here.isNewerThan(r)) write(r, pending = false)
-        }
-        for (k in dropped) {
-            val sent = pushed.find { it.key == k }
-            if (sent == null || one(k)?.updatedAt != sent.updatedAt) continue
-            db.exec("DELETE FROM records WHERE book = ? AND kind = ? AND id = ?", k.book, k.kind, k.id)
-            items.remove(k)
-        }
-        setMeta(CURSOR, cursor.toString())
-        setMeta(LAST_SYNC, now().toString())
-    }
+    fun ownBooks(): List<Book> = records.spaces().map { Book(it.id, BookKind.valueOf(it.role)) }.sortedByDescending { it.kind.name }
 
     /**
      * Before the first sync: where the server already has a book of the
      * same kind, the records here move into it. The own book's id is also
      * the id of its owner, so it changes inside the records too.
      */
-    fun adopt(server: List<Book>) = change {
-        for (b in ownBooks()) {
-            val theirs = server.find { it.kind == b.kind && it.id != b.id } ?: continue
-            db.exec("UPDATE books SET id = ? WHERE id = ?", theirs.id, b.id)
-            db.exec("UPDATE records SET book = ? WHERE book = ?", theirs.id, b.id)
-            db.exec("UPDATE records SET id = ? WHERE id = ?", theirs.id, b.id)
-            db.exec("UPDATE records SET body = replace(body, ?, ?)", b.id, theirs.id)
+    fun adopt(server: List<Book>) = records.together {
+        for (theirs in server) {
+            val from = records.space(theirs.kind.name)?.id
+            if (from == null) {
+                open(theirs)
+            } else {
+                records.moveSpace(theirs.kind.name, theirs.id, editId = { if (it == from) theirs.id else it }) {
+                    wire.decodeFromString(it.toString().replace(from, theirs.id))
+                }
+            }
         }
-        for (b in server) if (ownBooks().none { it.id == b.id }) open(b)
-        readAll()
-    }
-
-    /** After signing in to another server or account: everything here is new to it. */
-    fun forgetServer() = change {
-        db.exec("UPDATE records SET pending = 1")
-        db.exec("DELETE FROM meta WHERE key IN (?, ?)", CURSOR, LAST_SYNC)
     }
 
     // --- A copy in a file ------------------------------------------------
 
-    @Synchronized
     fun backup(): Backup = db.transaction {
-        Backup(exportedAt = now(), books = ownBooks(), records = select("1 = 1 ORDER BY kind, id, book"))
+        Backup(exportedAt = now(), books = ownBooks(), records = records.all(deleted = null).map { it.toWire() })
     }
 
     /**
@@ -245,72 +192,20 @@ class Store(private val db: Db, private val now: () -> Long = System::currentTim
      * books that are here. Returns how many records it changed; they go to
      * the server with the next sync.
      */
-    fun load(copy: Backup): Int = change {
+    fun load(copy: Backup): Int = records.together {
         if (ownBooks().isEmpty()) copy.books.forEach(::open)
-        copy.moved(ownBooks()).records.count { r ->
-            val here = one(r.key)
-            (here == null || r.isNewerThan(here)).also { if (it) write(r, pending = true) }
-        }
+        records.load(copy.moved(ownBooks()).records.map { it.toLibrary() })
     }
 
     // --- Database --------------------------------------------------------
 
-    private fun <T> change(block: () -> T): T {
-        val r = synchronized(this) {
-            try {
-                db.transaction(block)
-            } catch (@Suppress("TooGenericExceptionCaught") e: Throwable) {
-                // Nothing was written, so nothing changed on the screens.
-                readAll()
-                throw e
-            }.also { books = Books.of(ownBooks(), items.values) }
+    // Two threads may come here at once, so each reads what is there now.
+    private fun changed(keys: Set<Key>) {
+        synchronized(items) {
+            for (k in keys) records.get(k)?.toItem().let { if (it == null) items.remove(k) else items[k] = it }
+            books = Books.of(ownBooks(), items.values)
         }
         listener?.invoke()
-        return r
-    }
-
-    private fun readAll() {
-        items.clear()
-        select("deleted = 0").forEach(::keep)
-    }
-
-    private fun keep(r: Record) {
-        val item = Item.of(r)
-        if (item == null) items.remove(r.key) else items[r.key] = item
-    }
-
-    // By book first: that is how the table is ordered, so no scan.
-    private fun both(kind: String, id: String) = select("book IN (SELECT id FROM books) AND kind = ? AND id = ?", kind, id)
-    private fun live(kind: String, id: String) = both(kind, id).filterNot { it.deleted }
-    private fun one(k: Key) = select("book = ? AND kind = ? AND id = ?", k.book, k.kind, k.id).firstOrNull()
-
-    private fun select(where: String, vararg args: Any?): List<Record> =
-        db.query("SELECT book, kind, id, body, updated_at, device_id, deleted FROM records WHERE $where", *args) { r ->
-            Record(
-                book = r.text(COL_BOOK),
-                kind = r.text(COL_KIND),
-                id = r.text(COL_ID),
-                body = wire.parseToJsonElement(r.text(COL_BODY)) as JsonObject,
-                updatedAt = r.long(COL_UPDATED),
-                deviceId = r.text(COL_DEVICE),
-                deleted = r.long(COL_DELETED) != 0L,
-            )
-        }
-
-    private fun write(r: Record, pending: Boolean) {
-        db.exec(
-            "INSERT OR REPLACE INTO records (book, kind, id, body, updated_at, device_id, deleted, pending) " +
-                "VALUES (?, ?, ?, ?, ?, ?, ?, ?)",
-            r.book,
-            r.kind,
-            r.id,
-            r.body.toString(),
-            r.updatedAt,
-            r.deviceId,
-            if (r.deleted) 1L else 0L,
-            if (pending) 1L else 0L,
-        )
-        keep(r)
     }
 
     private fun meta(key: String): String? = db.query("SELECT value FROM meta WHERE key = ?", key) { it.text(0) }.firstOrNull()
@@ -318,47 +213,38 @@ class Store(private val db: Db, private val now: () -> Long = System::currentTim
 
     private fun migrate() {
         val version = db.query("PRAGMA user_version") { it.long(0) }.single().toInt()
-        check(version <= MIGRATIONS.size) { "the database is from a newer version of the app" }
-        for (i in version until MIGRATIONS.size) {
-            db.transaction {
-                MIGRATIONS[i].forEach { db.exec(it) }
-                db.exec("PRAGMA user_version = ${i + 1}")
-            }
+        check(version <= VERSION) { "the database is from a newer version of the app" }
+        if (version == VERSION) return
+        db.transaction {
+            db.exec("CREATE TABLE IF NOT EXISTS meta (key TEXT PRIMARY KEY, value TEXT NOT NULL)")
+            if (version == BEFORE_LIBRARY) takeOver()
+            db.exec("PRAGMA user_version = $VERSION")
         }
     }
 
+    /** The tables of the versions before offline-sync. */
+    private fun takeOver() {
+        db.query("SELECT id, kind FROM books") { records.openSpace(it.text(1), it.text(0)) }
+        val old = db.query("SELECT book, kind, id, body, updated_at, device_id, deleted FROM records") { r ->
+            @Suppress("MagicNumber")
+            Record(r.text(0), r.text(1), r.text(2), wire.decodeFromString(r.text(3)), r.long(4), r.text(5), r.long(6) != 0L)
+        }
+        records.load(old.map { it.toLibrary() })
+        check(old.all { it.deleted || records.get(it.key)?.body == it.body }) { "not all records were taken over" }
+        // Kept aside for a version or two: nobody reads them, and nothing is lost if a mistake turns up.
+        db.exec("ALTER TABLE records RENAME TO records_before_4")
+        db.exec("ALTER TABLE books RENAME TO books_before_4")
+        db.exec("DELETE FROM meta")
+    }
+
     companion object {
-        /** 2000-01-01, the earliest time the server accepts. */
-        const val OLDEST = 946_684_800_000L
         private const val MAX_NAME = 64
         private const val MAX_PARTY = 200
         private const val MAX_NOTE = 2000
         private const val STARTER_DEVICE = "starter"
-        private const val DEVICE = "device_id"
-        private const val CURSOR = "cursor"
-        private const val LAST_SYNC = "last_sync"
-
-        private const val COL_BOOK = 0
-        private const val COL_KIND = 1
-        private const val COL_ID = 2
-        private const val COL_BODY = 3
-        private const val COL_UPDATED = 4
-        private const val COL_DEVICE = 5
-        private const val COL_DELETED = 6
-
-        // Never edit an applied step: add a new one.
-        private val MIGRATIONS = listOf(
-            listOf(
-                "CREATE TABLE meta (key TEXT PRIMARY KEY, value TEXT NOT NULL)",
-                "CREATE TABLE books (id TEXT PRIMARY KEY, kind TEXT NOT NULL UNIQUE)",
-                """CREATE TABLE records (
-                    book TEXT NOT NULL, kind TEXT NOT NULL, id TEXT NOT NULL, body TEXT NOT NULL,
-                    updated_at INTEGER NOT NULL, device_id TEXT NOT NULL,
-                    deleted INTEGER NOT NULL, pending INTEGER NOT NULL,
-                    PRIMARY KEY (book, kind, id)) WITHOUT ROWID""",
-                "CREATE INDEX records_pending ON records (pending, updated_at)",
-            ),
-        )
+        private const val LAST_SYNC = "last_sync "
+        private const val BEFORE_LIBRARY = 1
+        private const val VERSION = 2
     }
 }
 

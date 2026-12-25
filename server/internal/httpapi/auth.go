@@ -9,8 +9,8 @@ import (
 	"strings"
 	"unicode/utf8"
 
-	"github.com/vetalguru/moneylog/server/internal/auth"
 	"github.com/vetalguru/moneylog/server/internal/store"
+	"github.com/vetalguru/offline-sync/go/auth"
 )
 
 const loginBodyLimit = 4096
@@ -64,7 +64,7 @@ func (a *api) login(w http.ResponseWriter, r *http.Request) {
 	}
 
 	now := a.now()
-	if wait := a.limit.wait(login, now); wait > 0 {
+	if wait := a.limit.Wait(login, now); wait > 0 {
 		a.log.Warn("sign-in refused: too many attempts", "login", login)
 		w.Header().Set("Retry-After", strconv.Itoa(int(math.Ceil(wait.Seconds()))))
 		a.fail(w, http.StatusTooManyRequests, apiError{Error: "too_many_attempts", Message: "too many wrong passwords: try again later"})
@@ -76,7 +76,7 @@ func (a *api) login(w http.ResponseWriter, r *http.Request) {
 	switch {
 	case errors.Is(err, store.ErrNotFound):
 		_, _ = auth.VerifyPassword(req.Password, dummyHash)
-		a.limit.fail(login, now)
+		a.limit.Fail(login, now)
 		a.unauthorized(w, "wrong login or password")
 		return
 	case err != nil:
@@ -90,11 +90,11 @@ func (a *api) login(w http.ResponseWriter, r *http.Request) {
 	}
 	if !ok {
 		a.log.Info("sign-in refused", "login", login)
-		a.limit.fail(login, now)
+		a.limit.Fail(login, now)
 		a.unauthorized(w, "wrong login or password")
 		return
 	}
-	a.limit.reset(login)
+	a.limit.Reset(login)
 
 	tok, sum, err := auth.NewToken()
 	if err != nil {

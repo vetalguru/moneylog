@@ -13,7 +13,7 @@ import org.junit.rules.TemporaryFolder
 import org.vetalguru.moneylog.core.Claim
 import org.vetalguru.moneylog.core.Facts
 import org.vetalguru.moneylog.core.Line
-import org.vetalguru.moneylog.jdbc.JdbcDb
+import org.vetalguru.offlinesync.jdbc.JdbcDb
 
 class StoreTest {
     @get:Rule
@@ -118,18 +118,8 @@ class StoreTest {
         val id = d.buy(shared = 100)
         d.clock = 1
         s.save(s.books.operation(id).map { it.copy(note = "later") })
-        val times = s.pending(100).filter { it.id == id }.map { it.updatedAt }.distinct()
+        val times = s.backup().records.filter { it.id == id }.map { it.updatedAt }.distinct()
         assertEquals(listOf(1_798_000_001_001L), times)
-    }
-
-    @Test
-    fun `half an operation never waits at the end of a batch`() {
-        repeat(5) { d.buy(shared = 1) }
-        val all = s.pending(1000).size
-        val starters = all - 10
-        assertEquals(starters + 2, s.pending(starters + 3).size)
-        assertEquals(starters + 4, s.pending(starters + 4).size)
-        assertEquals(all, s.pending(all).size)
     }
 
     @Test
@@ -151,31 +141,9 @@ class StoreTest {
             Record(b.me, Kinds.TX, "t9", body, 1_798_000_000_000, "other"),
             Record(b.me, Kinds.ACCOUNT, "a9", body, 1_798_000_000_000, "other"),
         )
-        s.apply(cursor = 7, unknown, emptyList(), emptyList())
+        s.load(s.backup().copy(records = unknown))
         assertEquals(b.accounts, s.books.accounts)
-        assertEquals(7L, s.cursor)
-        s.forgetServer()
-        assertTrue(s.pending(100).map { it.key }.containsAll(unknown.map { it.key }))
-        assertEquals(0L, s.cursor)
-    }
-
-    @Test
-    fun `a change made during a sync waits for the next one`() {
-        val id = d.buy(shared = 100)
-        val sent = s.pending(1000)
-        d.buy(shared = 200, id = id)
-        s.apply(1, sent, emptyList(), sent)
-        assertEquals(200_00L, d.books.claim(Claim.BACK, d.books.me))
-        assertEquals(listOf(id, id), s.pending(1000).map { it.id })
-    }
-
-    @Test
-    fun `a half that the server dropped goes here too`() {
-        val id = d.buy(shared = 100)
-        val sent = s.pending(1000)
-        s.apply(1, emptyList(), listOf(Key(d.books.me, Kinds.TX, id)), sent)
-        assertEquals(listOf(d.books.family), d.books.operation(id).map { it.book })
-        assertEquals(0, s.pendingCount)
+        assertTrue(s.backup().records.containsAll(unknown))
     }
 
     @Test
@@ -197,17 +165,55 @@ class StoreTest {
         assertThrows(IllegalStateException::class.java) { Store(db) }
     }
 
+    /** The file was made by 0.2.0 itself, with a copy taken at the same moment. */
     @Test
-    fun `a failed transaction leaves nothing`() {
+    fun `a database of 0_2_0 opens with everything in it`() {
+        fun resource(name: String) = javaClass.getResource("/$name")!!.readBytes()
+        val file = dir.newFile("moneylog.db").apply { writeBytes(resource("moneylog-0.2.0.sqlite")) }
+        val copy = Backup.parse(resource("moneylog-0.2.0.json").decodeToString())!!
+        val now = Store(JdbcDb.open(file))
+        assertEquals(copy.records.toSet(), now.backup().records.toSet())
+        assertEquals(copy.books.toSet(), now.ownBooks().toSet())
+        assertEquals(2, now.books.operations.map { it.id }.distinct().size)
+        assertEquals(-1335_00L, now.books.balance(now.books.account("my-card")!!))
+        assertEquals(860_00L, now.books.claim(Claim.BACK, now.books.me))
+        assertEquals("SHOP 12", now.books.bank.single().description)
+        assertEquals("2027-01:100000", now.books.setting(now.books.me, "limit-food"))
+        // What was deleted there can still be brought back here.
+        now.restore(copy.records.first { it.kind == Kinds.TX && it.deleted }.id)
+        assertEquals(3, now.books.operations.map { it.id }.distinct().size)
+        assertEquals("the second start changes nothing", now.backup().records, Store(JdbcDb.open(file)).backup().records)
+    }
+
+    @Test
+    fun `the tables of 0_1 are taken over`() {
+        val id = d.buy(shared = 860, own = 380)
+        val gone = d.buy(shared = 5)
+        s.delete(gone)
         val db = JdbcDb.inMemory()
-        db.exec("CREATE TABLE t (x INTEGER)")
-        assertThrows(IllegalStateException::class.java) {
-            db.transaction {
-                db.exec("INSERT INTO t VALUES (1)")
-                error("stop")
-            }
+        listOf(
+            "CREATE TABLE meta (key TEXT PRIMARY KEY, value TEXT NOT NULL)",
+            "CREATE TABLE books (id TEXT PRIMARY KEY, kind TEXT NOT NULL UNIQUE)",
+            """CREATE TABLE records (
+                    book TEXT NOT NULL, kind TEXT NOT NULL, id TEXT NOT NULL, body TEXT NOT NULL,
+                    updated_at INTEGER NOT NULL, device_id TEXT NOT NULL,
+                    deleted INTEGER NOT NULL, pending INTEGER NOT NULL,
+                    PRIMARY KEY (book, kind, id)) WITHOUT ROWID""",
+            "INSERT INTO meta VALUES ('device_id', 'old')",
+            "PRAGMA user_version = 1",
+        ).forEach { db.exec(it) }
+        s.ownBooks().forEach { db.exec("INSERT INTO books VALUES (?, ?)", it.id, it.kind.name) }
+        val all = s.backup().records
+        for (r in all) {
+            val gone = if (r.deleted) 1L else 0L
+            db.exec("INSERT INTO records VALUES (?, ?, ?, ?, ?, ?, ?, 0)", r.book, r.kind, r.id, r.body.toString(), r.updatedAt, r.deviceId, gone)
         }
-        assertEquals(0L, db.query("SELECT count(*) FROM t") { it.long(0) }.single())
-        assertThrows(IllegalStateException::class.java) { db.transaction { db.transaction { } } }
+        val now = Store(db)
+        assertEquals(all, now.backup().records)
+        assertEquals(d.books.operations, now.books.operations)
+        assertEquals(2, now.books.operation(id).size)
+        now.restore(gone)
+        assertEquals(2, now.books.operation(gone).size)
+        assertEquals(now.backup().records, Store(db).backup().records)
     }
 }

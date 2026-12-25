@@ -56,7 +56,7 @@ class Books private constructor(
     companion object {
         // Down to the book, so that the two halves never change places.
         private val newestFirst = compareByDescending<Item> { (it.value as Tx).date }.thenByDescending { it.updatedAt }
-            .thenBy { it.key.id }.thenBy { it.key.book }
+            .thenBy { it.key.id }.thenBy { it.key.space }
 
         internal fun of(books: List<Book>, items: Collection<Item>): Books {
             fun id(k: BookKind) = books.find { it.kind == k }?.id
@@ -71,7 +71,7 @@ class Books private constructor(
                     .map { it.value as Tx },
                 bank = items.mapNotNull { it.value as? BankLine }.sortedWith(compareByDescending<BankLine> { it.at }.thenBy { it.id }),
                 settings = items.filter { it.value is SettingBody }
-                    .associate { (it.key.book to it.key.id) to (it.value as SettingBody).value },
+                    .associate { (it.key.space to it.key.id) to (it.value as SettingBody).value },
             )
         }
     }

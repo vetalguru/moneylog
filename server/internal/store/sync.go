@@ -13,6 +13,7 @@ import (
 	sqlite3 "modernc.org/sqlite/lib"
 
 	"github.com/vetalguru/moneylog/server/internal/records"
+	"github.com/vetalguru/offline-sync/go/sqlitedb"
 )
 
 // SyncError is a pushed book or record the server refuses; Field is its JSON
@@ -174,7 +175,7 @@ func pushBooks(ctx context.Context, tx *sql.Tx, u User, books []Book, now time.T
 		}
 		_, err := tx.ExecContext(ctx, `INSERT INTO books (id, household_id, kind, owner_user_id, created_at)
 			VALUES (?, ?, ?, ?, ?)`, b.ID, u.HouseholdID, b.Kind, owner, ms(now))
-		if sqliteCode(err) == sqlite3.SQLITE_CONSTRAINT_PRIMARYKEY {
+		if sqlitedb.Code(err) == sqlite3.SQLITE_CONSTRAINT_PRIMARYKEY {
 			return &SyncError{Field: field + ".id", Message: "is used by another book"}
 		}
 		if err != nil {

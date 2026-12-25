@@ -7,7 +7,7 @@ import (
 	"path/filepath"
 	"strconv"
 
-	"github.com/vetalguru/moneylog/server/internal/backup"
+	"github.com/vetalguru/offline-sync/go/backup"
 )
 
 // Config is the server configuration.

@@ -38,7 +38,7 @@ data class SyncResponse(
     val more: Boolean,
     val books: List<Book>,
     val records: List<Record>,
-    val dropped: List<Key> = emptyList(),
+    val dropped: List<WireKey> = emptyList(),
 )
 
 @Serializable

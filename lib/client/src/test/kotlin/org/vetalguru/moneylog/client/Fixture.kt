@@ -4,7 +4,8 @@ import org.vetalguru.moneylog.core.AccountRef
 import org.vetalguru.moneylog.core.Facts
 import org.vetalguru.moneylog.core.Part
 import org.vetalguru.moneylog.core.Payer
-import org.vetalguru.moneylog.jdbc.JdbcDb
+import org.vetalguru.offlinesync.Db
+import org.vetalguru.offlinesync.jdbc.JdbcDb
 
 /** Made-up accounts and categories for the tests. */
 val STARTER = Starter(

@@ -10,8 +10,8 @@ import (
 	"strings"
 	"testing"
 
-	"github.com/vetalguru/moneylog/server/internal/auth"
 	"github.com/vetalguru/moneylog/server/internal/store"
+	"github.com/vetalguru/offline-sync/go/auth"
 )
 
 // seedUser adds household "Home" and user maria / correct-horse.
