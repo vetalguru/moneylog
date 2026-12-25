@@ -110,6 +110,7 @@ private fun EntryLine() {
     val w = ui.words
     val p = LocalPalette.current
     var full by remember { mutableStateOf(false) }
+    var picking by remember { mutableStateOf(false) }
     val e = ui.entry
     val line = e.mode == Mode.EXPENSE && e.whose != Whose.SPLIT && !e.needsRate(ui.books)
     val plan = remember(e, ui.books) { ui.model.plan(e) }
@@ -119,7 +120,14 @@ private fun EntryLine() {
         horizontalArrangement = Arrangement.spacedBy(8.dp),
         verticalAlignment = Alignment.Bottom,
     ) {
-        Labelled(w.amount, Modifier.width(120.dp)) {
+        Labelled(w.date, Modifier.width(104.dp)) {
+            Box(
+                Modifier.fillMaxWidth().height(48.dp).clip(RoundedCornerShape(14.dp)).background(p.card)
+                    .clickable(role = Role.Button) { picking = true }.padding(horizontal = 12.dp),
+                contentAlignment = Alignment.CenterStart,
+            ) { Text(w.nearDay(e.date), fontWeight = FontWeight.SemiBold, maxLines = 1) }
+        }
+        Labelled(w.amount, Modifier.width(110.dp)) {
             Input(e.amount, { ui.entry = e.copy(amount = it) }, "", number = true, background = p.card, onDone = { record() })
         }
         Labelled(w.category, Modifier.weight(1f)) {
@@ -144,6 +152,12 @@ private fun EntryLine() {
         FullEntry {
             full = false
             ui.entry = ui.model.newEntry()
+        }
+    }
+    if (picking) {
+        DayPicker(e.date, { picking = false }) {
+            ui.entry = e.copy(date = it)
+            picking = false
         }
     }
 }

@@ -95,6 +95,10 @@ interface Words {
     val kind: String
     val balanceNow: String
     val balanceHint: String
+    val openingHint: String
+    val fillBalances: String
+    val fillBalancesText: String
+    val otherDay: String
     val newAccount: String
     val closeAccount: String
     val reopenAccount: String

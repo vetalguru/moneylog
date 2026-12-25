@@ -98,6 +98,19 @@ class ListsTest {
     }
 
     @Test
+    fun `a balance told after the first purchases is still the one at the start`() {
+        d.put(d.type("450").copy(category = "groceries", whose = Whose.MINE, date = "2027-01-10"))
+        d.put(d.type("50").copy(category = "cafe", whose = Whose.MINE, date = "2027-01-12"))
+        val a = d.books.account("my-card")!!
+        d.store.save(Accounts.count(d.books, d.store.rules(), facts, a, 9_500_00, Rate.BASE)!!)
+        val opening = d.books.operations.single { it.type == TxType.OPENING }
+        assertEquals(10_000_00L, d.books.balance(a) + 500_00)
+        assertEquals("before the first purchase", "2027-01-10", opening.date)
+        assertEquals("it is no spending and no income", 500_00L, Operations.spent(d.books, Scope.MINE, "2027-01"))
+        assertEquals(TxType.ADJUSTMENT, Accounts.count(d.books, d.store.rules(), facts, a, 9_000_00, Rate.BASE)!!.single().type)
+    }
+
+    @Test
     fun `counting an account opens it, then corrects it`() {
         val a = d.books.account("my-cash")!!
         fun count(sum: Long) = Accounts.count(d.books, d.store.rules(), facts, a, sum, Rate.BASE)

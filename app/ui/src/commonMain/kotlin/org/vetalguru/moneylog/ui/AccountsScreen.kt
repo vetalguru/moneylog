@@ -18,6 +18,7 @@ import org.vetalguru.moneylog.core.Amounts
 import org.vetalguru.moneylog.core.Currency
 import org.vetalguru.moneylog.core.Facts
 import org.vetalguru.moneylog.core.Rate
+import org.vetalguru.moneylog.core.TxType
 import org.vetalguru.moneylog.screens.Accounts
 import org.vetalguru.moneylog.screens.Entry
 import org.vetalguru.moneylog.screens.Keypad
@@ -30,6 +31,12 @@ fun AccountsScreen(modifier: Modifier = Modifier) {
     var open: Account? by remember { mutableStateOf(null) }
     Page(modifier) {
         ScreenTitle(w.accounts)
+        if (ui.books.operations.none { it.type == TxType.OPENING }) {
+            Card(color = p.mineSoft) {
+                Heading(w.fillBalances, color = p.mineText)
+                Quiet(w.fillBalancesText, color = p.ink)
+            }
+        }
         for ((book, name, tone) in listOf(Triple(ui.books.mine, w.mine, p.mineText), Triple(ui.books.family, w.shared, p.sharedText))) {
             if (book != null) BookCard(book, name, tone) { open = it }
         }
@@ -99,7 +106,7 @@ private fun AccountSheet(a: Account, onClose: () -> Unit) {
             }
         }
         Input(balance, { balance = it }, w.balanceNow, number = true, suffix = currency.sign)
-        if (used) Quiet(w.balanceHint)
+        if (used) Quiet(if (Accounts.isOpened(ui.books, a.id)) w.balanceHint else w.openingHint)
         if (currency != Currency.BASE && counts) Input(rate, { rate = it }, w.rate, number = true, suffix = "₴")
         BigButton(w.saveChange, {
             val saved = a.copy(name = name, type = type, currency = currency)

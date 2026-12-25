@@ -13,6 +13,7 @@ import androidx.compose.foundation.layout.ColumnScope
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.RowScope
 import androidx.compose.foundation.layout.fillMaxHeight
+import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
@@ -124,6 +125,20 @@ private fun typedKey(key: Key, code: Int): String? = when (key) {
     }
 }
 
+/** The day of an operation; any day before today can be picked too. */
+@Composable
+internal fun DayButton(date: String, modifier: Modifier = Modifier, onClick: () -> Unit) {
+    val p = LocalPalette.current
+    Text(
+        LocalUi.current.words.nearDay(date),
+        modifier.clip(RoundedCornerShape(12.dp)).background(p.line).clickable(role = Role.Button, onClick = onClick)
+            .padding(horizontal = 12.dp, vertical = 8.dp),
+        color = p.ink,
+        fontWeight = FontWeight.SemiBold,
+        maxLines = 1,
+    )
+}
+
 @Composable
 private fun Head(e: Entry, onChange: (Entry) -> Unit) {
     val ui = LocalUi.current
@@ -144,15 +159,8 @@ private fun Head(e: Entry, onChange: (Entry) -> Unit) {
                 maxLines = 1,
             )
         }
-        Text(
-            ui.words.nearDay(e.date),
-            Modifier.weight(1f).clip(RoundedCornerShape(10.dp)).clickable(role = Role.Button) {
-                picking = true
-            }.padding(horizontal = 6.dp, vertical = 8.dp),
-            color = p.mute,
-            textAlign = TextAlign.End,
-            maxLines = 1,
-        )
+        Spacer(Modifier.weight(1f))
+        DayButton(e.date) { picking = true }
     }
     if (picking) {
         DayPicker(e.date, { picking = false }) {
