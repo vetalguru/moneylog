@@ -91,7 +91,7 @@ private fun GoalCard(v: GoalView, tone: Color, first: Boolean, onOpen: () -> Uni
         PictureOf(v.goal.id, b.name)
         Row(Modifier.fillMaxWidth().clickable(role = Role.Button, onClick = onOpen)) {
             Heading(b.name, Modifier.weight(1f))
-            Text("${(v.part * PERCENT).toInt()}%", fontWeight = FontWeight.Bold, color = tone)
+            Text("${(v.part * PERCENT).toInt()}%", fontWeight = FontWeight.Bold, color = if (tone == p.shared) p.sharedText else p.mineText)
         }
         Progress(v.part, tone)
         Quiet(w.savedOf(w.money(v.saved, b.currency), w.money(b.price, b.currency)))
