@@ -8,6 +8,13 @@ All notable changes, newest first. The format follows
 
 ### Added
 
+- Payments to come: pick a day ahead, or a repeat (week, month, quarter,
+  year), and the operation waits for its day. Then one tap records it, with
+  another sum if need be, or skips it. Paid on two devices with no network,
+  it is still recorded once.
+- What will be left: day by day for 60 days, with the planned payments, usual
+  spending and the family's share of an income, and the day when it is least
+  or not enough.
 - The same records on a phone and a computer through a folder on a NAS, with
   no server on it: SMB (`//nas/share/moneylog`) or WebDAV. What is in the
   folder is encrypted; the first device shows a code and the others join

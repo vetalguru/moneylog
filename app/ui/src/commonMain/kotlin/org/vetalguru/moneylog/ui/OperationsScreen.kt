@@ -58,6 +58,7 @@ fun OperationsScreen(modifier: Modifier = Modifier) {
                         Scope.SHARED -> p.shared
                     }
                 })
+                PaymentsBanner()
                 InboxBanner()
                 Input(query, { query = it }, "", placeholder = w.search, background = p.card, onDone = {})
             }
@@ -149,13 +150,20 @@ fun OperationSheet(r: OperationRow) {
 
 /** The entry screen over a list, with [below] under it. */
 @Composable
-private fun EntryDialog(e: Entry, onChange: (Entry) -> Unit, onRecord: () -> Unit, close: () -> Unit, below: @Composable () -> Unit) {
+internal fun EntryDialog(
+    e: Entry,
+    onChange: (Entry) -> Unit,
+    onRecord: () -> Unit,
+    close: () -> Unit,
+    button: String? = null,
+    below: @Composable () -> Unit,
+) {
     val p = LocalPalette.current
     Dialog(onDismissRequest = close, properties = DialogProperties(usePlatformDefaultWidth = false)) {
         Column(
             Modifier.widthIn(max = 460.dp).heightIn(max = 900.dp).padding(8.dp).clip(RoundedCornerShape(24.dp)).background(p.background),
         ) {
-            EntryScreen(e, onChange, Modifier.weight(1f, fill = false), onRecord)
+            EntryScreen(e, onChange, Modifier.weight(1f, fill = false), button, onRecord)
             Column(Modifier.padding(start = 16.dp, end = 16.dp, bottom = 12.dp)) { below() }
         }
     }

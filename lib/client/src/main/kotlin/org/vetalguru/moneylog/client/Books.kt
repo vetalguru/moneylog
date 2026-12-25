@@ -20,6 +20,8 @@ class Books private constructor(
     val operations: List<Tx>,
     /** Lines of bank statements, newest first. */
     val bank: List<BankLine>,
+    /** Operations to come, of the person who keeps this book. */
+    val planned: List<Planned>,
     private val settings: Map<Pair<String, String>, String>,
 ) {
     val me: String get() = mine!!
@@ -70,6 +72,7 @@ class Books private constructor(
                     .sortedWith(newestFirst)
                     .map { it.value as Tx },
                 bank = items.mapNotNull { it.value as? BankLine }.sortedWith(compareByDescending<BankLine> { it.at }.thenBy { it.id }),
+                planned = items.filter { it.key.space == id(BookKind.PERSONAL) }.mapNotNull { it.value as? Planned }.sortedBy { it.id },
                 settings = items.filter { it.value is SettingBody }
                     .associate { (it.key.space to it.key.id) to (it.value as SettingBody).value },
             )
@@ -77,7 +80,7 @@ class Books private constructor(
     }
 }
 
-/** A record as the screens need it: an [Account], a [Category], a [Person], a [Tx], a [BankLine] or a setting. */
+/** A record as the screens need it: an [Account], a [Category], a [Person], a [Tx], a [BankLine], a [Planned] or a setting. */
 internal class Item(val key: Key, val updatedAt: Long, val value: Any) {
     companion object {
         /** Null for what is deleted and what this version does not know. */
@@ -99,6 +102,8 @@ internal class Item(val key: Key, val updatedAt: Long, val value: Any) {
                 Kinds.BANK -> decode(BankBody.serializer(), r.body)?.let {
                     BankLine(r.id, r.book, it.account, it.at, it.amount, it.description, it.mcc, it.hold, it.tx, it.skip)
                 }
+
+                Kinds.PLANNED -> decode(PlannedBody.serializer(), r.body)?.let { Planned(r.id, it) }
 
                 Kinds.SETTING -> decode(SettingBody.serializer(), r.body)
 

@@ -145,7 +145,7 @@ private fun EntryLine() {
         Labelled(w.note, Modifier.weight(1.4f)) {
             Input(e.party, { ui.entry = e.copy(party = it) }, "", background = p.card, onDone = { record() })
         }
-        SmallButton(w.record, { record() }, color = p.card, enabled = plan is Plan.Ready && line)
+        SmallButton(if (ui.model.isLater(e)) w.schedule else w.record, { record() }, color = p.card, enabled = plan is Plan.Ready && line)
         SmallButton("…", { full = true }, Modifier.semantics { contentDescription = "${w.income}, ${w.transfer}" }, color = p.card)
     }
     if (full || !line) {
@@ -155,7 +155,7 @@ private fun EntryLine() {
         }
     }
     if (picking) {
-        DayPicker(e.date, { picking = false }) {
+        DayPicker(e.date, { picking = false }, e.every, { ui.entry = e.copy(every = it) }) {
             ui.entry = e.copy(date = it)
             picking = false
         }

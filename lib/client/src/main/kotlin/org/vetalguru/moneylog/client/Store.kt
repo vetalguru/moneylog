@@ -113,6 +113,18 @@ class Store(private val db: Db, private val now: () -> Long = System::currentTim
     /** People belong to the family book. */
     fun save(p: Person) = put(books.family!!, Kinds.PERSON, p.id, PersonBody.serializer(), PersonBody(name(p.name)))
 
+    fun save(p: Planned) = records.save(draft(p))
+
+    fun delete(p: Planned) = records.save(draft(p).copy(deleted = true))
+
+    private fun draft(p: Planned) = draft(
+        books.me,
+        Kinds.PLANNED,
+        p.id,
+        PlannedBody.serializer(),
+        p.body.copy(party = p.body.party.fit(MAX_PARTY), note = p.body.note.fit(MAX_NOTE)),
+    )
+
     fun setSetting(book: String, name: String, value: String) = put(book, Kinds.SETTING, name, SettingBody.serializer(), SettingBody(value))
 
     /**

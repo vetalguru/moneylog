@@ -2,6 +2,7 @@ package org.vetalguru.moneylog.screens
 
 import java.util.Locale
 import org.vetalguru.moneylog.client.AccountType
+import org.vetalguru.moneylog.client.Every
 import org.vetalguru.moneylog.core.TxType
 
 @Suppress("TooManyFunctions")
@@ -189,6 +190,19 @@ object Ukrainian : Words {
     override val planHint = "Ліміт діє з цього місяця й далі, доки не зміниш. Минулі місяці не змінюються."
     override val noLimit = "немає"
     override val limitForMonth = "Скільки можна витратити за місяць"
+    override val payments = "Платежі"
+    override val repeat = "Повторювати"
+    override val schedule = "Запланувати"
+    override val scheduled = "Заплановано"
+    override val noPayments = "Поки нічого не заплановано"
+    override val noPaymentsText = "Введи суму і вибери день попереду або повтор: оренда, підписка, зарплата."
+    override val payNow = "Записати"
+    override val payOther = "Записати з іншою сумою"
+    override val skipOnce = "Пропустити цього разу"
+    override val changePlan = "Змінити план"
+    override val deletePlan = "Видалити план"
+    override val tomorrow = "Завтра"
+    override val sumUnknown = "потрібен курс"
     override val sort = "Розібрати"
     override val sortedAll = "Усе розібрано."
     override val monobank = "monobank"
@@ -268,6 +282,23 @@ object Ukrainian : Words {
         FolderProblem.OTHER -> "NAS відповів помилкою"
         FolderProblem.CLOCK -> "Годинники тут і на NAS розходяться. Перевір час."
     }
+
+    override fun every(e: Every) = when (e) {
+        Every.ONCE -> "один раз"
+        Every.WEEK -> "щотижня"
+        Every.MONTH -> "щомісяця"
+        Every.QUARTER -> "кожні 3 місяці"
+        Every.YEAR -> "щороку"
+    }
+
+    override fun recordAndRepeat(e: Every) = "Записати й повторювати ${every(e)}"
+    override fun due(count: Int) = plural(count, "платіж чекає", "платежі чекають", "платежів чекають")
+    override fun forecastLow(day: String, sum: String) = "Найменше буде $day: $sum"
+    override fun forecastShort(day: String, sum: String) = "$day забракне $sum"
+    override fun forecastFrom(now: String, perDay: String) =
+        "Зараз на картках і готівкою $now. Звичайні витрати $perDay на день і планові платежі " +
+            "враховано на 60 днів уперед."
+    override fun leftAfter(sum: String) = "залишиться $sum"
 
     override fun familyOwes(person: String) = "Сімʼя винна: $person"
     override fun pledged(person: String) = "Частка з доходу: $person"

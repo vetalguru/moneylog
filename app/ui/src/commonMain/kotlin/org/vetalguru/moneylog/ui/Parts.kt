@@ -74,8 +74,8 @@ fun Fitted(text: String, color: Color, size: TextUnit, weight: FontWeight, modif
 }
 
 @Composable
-fun Title(text: String, modifier: Modifier = Modifier) {
-    Text(text, modifier, fontSize = 28.sp, lineHeight = 34.sp, fontWeight = FontWeight.Bold)
+fun Title(text: String, modifier: Modifier = Modifier, color: Color = LocalPalette.current.ink) {
+    Text(text, modifier, color = color, fontSize = 28.sp, lineHeight = 34.sp, fontWeight = FontWeight.Bold)
 }
 
 /** The name of a screen; on a phone the settings open from its corner. */

@@ -97,6 +97,25 @@ type Bank struct {
 	Skip        bool   `json:"skip,omitempty"`
 }
 
+// Planned is the body of a planned payment, in the book of the person who
+// keeps the accounts: an operation to come, once or again and again. Done is
+// the last day that was dealt with and needs no operation.
+type Planned struct {
+	First    string `json:"first"`
+	Every    string `json:"every"`
+	Done     string `json:"done,omitempty"`
+	Mode     string `json:"mode"`
+	Amount   int64  `json:"amount"`
+	Own      int64  `json:"own,omitempty"`
+	Source   string `json:"source,omitempty"`
+	Person   string `json:"person,omitempty"`
+	Target   string `json:"target,omitempty"`
+	Category string `json:"category,omitempty"`
+	Whose    string `json:"whose,omitempty"`
+	Party    string `json:"party,omitempty"`
+	Note     string `json:"note,omitempty"`
+}
+
 // Kinds of records.
 const (
 	KindTx       = "tx"
@@ -105,6 +124,7 @@ const (
 	KindPerson   = "person"
 	KindSetting  = "setting"
 	KindBank     = "bank"
+	KindPlanned  = "planned"
 )
 
 // Kinds of books.
@@ -192,6 +212,8 @@ func Validate(r Record, now time.Time) *FieldError {
 		err = check(r.Body, checkSetting)
 	case KindBank:
 		err = check(r.Body, checkBank)
+	case KindPlanned:
+		err = check(r.Body, checkPlanned)
 	default:
 		return fail("kind", "is not known to this server: it may need an upgrade")
 	}
@@ -359,6 +381,35 @@ func checkBank(b Bank) *FieldError {
 		return fail("tx", "is not an id")
 	case b.Tx != "" && b.Skip:
 		return fail("skip", "it is recorded already")
+	}
+	return nil
+}
+
+func checkPlanned(p Planned) *FieldError {
+	switch {
+	case !validDate(p.First):
+		return fail("first", "is not a date")
+	case !oneOf(p.Every, "once", "week", "month", "quarter", "year"):
+		return fail("every", "is not known to this server: it may need an upgrade")
+	case p.Done != "" && !validDate(p.Done):
+		return fail("done", "is not a date")
+	case !oneOf(p.Mode, "expense", "income", "transfer"):
+		return fail("mode", "must be expense, income or transfer")
+	case p.Amount <= 0 || !bounded(p.Amount):
+		return fail("amount", "is out of range")
+	case p.Own < 0 || p.Own >= p.Amount:
+		return fail("own", "is out of range")
+	case !oneOf(p.Whose, "", "mine", "shared", "split"):
+		return fail("whose", "must be mine, shared or split")
+	case utf8.RuneCountInString(p.Party) > maxParty:
+		return fail("party", "is too long")
+	case utf8.RuneCountInString(p.Note) > maxNote:
+		return fail("note", "is too long")
+	}
+	for name, id := range map[string]string{"source": p.Source, "person": p.Person, "target": p.Target, "category": p.Category} {
+		if id != "" && !idRe.MatchString(id) {
+			return fail(name, "is not an id")
+		}
 	}
 	return nil
 }

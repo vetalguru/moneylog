@@ -13,10 +13,12 @@ import org.vetalguru.moneylog.client.Backup
 import org.vetalguru.moneylog.client.BackupFolder
 import org.vetalguru.moneylog.client.BankLine
 import org.vetalguru.moneylog.client.Books
+import org.vetalguru.moneylog.client.Every
 import org.vetalguru.moneylog.client.FolderAddress
 import org.vetalguru.moneylog.client.Mono
 import org.vetalguru.moneylog.client.NotMoneylogException
 import org.vetalguru.moneylog.client.Person
+import org.vetalguru.moneylog.client.Planned
 import org.vetalguru.moneylog.client.ServerUrl
 import org.vetalguru.moneylog.client.Settings
 import org.vetalguru.moneylog.client.Store
@@ -179,6 +181,11 @@ class AppModel(
     /** Records it and returns the next empty entry, or null when something is missing. */
     fun record(e: Entry): Entry? {
         val ready = plan(e) as? Plan.Ready ?: return null
+        val later = isLater(e)
+        if (later || (e.id == null && e.every != Every.ONCE)) {
+            store.save(Planned(store.newOperationId(), Payments(books).body(e, done = e.date.takeUnless { later })))
+        }
+        if (later) return withRate(e.next().copy(date = today().toString()))
         store.saveAll(ready.operations)
         if (e.lines.isNotEmpty()) {
             val id = ready.operations.first().first().id
@@ -188,6 +195,46 @@ class AppModel(
         (e.source as? Source.From)?.let { prefs[LAST_SOURCE] = it.account }
         if (e.mode == Mode.EXPENSE && e.whose != Whose.SPLIT) prefs["$WHOSE${e.category}"] = e.whose.name
         return withRate(e.next().copy(date = if (e.id == null) e.date else today().toString()))
+    }
+
+    /** It is to come: recording it makes a plan and no operation. */
+    fun isLater(e: Entry): Boolean = e.id == null && LocalDate.parse(e.date) > today()
+
+    // --- What is to come -------------------------------------------------
+
+    val payments: Payments get() = Payments(books)
+
+    /** Payments that wait for a word. */
+    val due: List<Payment> get() = payments.due(today())
+
+    /**
+     * Records the payment as it was planned, on its own day or today if that is sooner. Returns how to
+     * take it back, or null when something has to be typed first, such as
+     * the rate of a currency.
+     */
+    fun pay(x: Payment): (() -> Unit)? {
+        val ready = plan(payEntry(x)) as? Plan.Ready ?: return null
+        store.saveAll(ready.operations)
+        return { store.delete(x.operation) }
+    }
+
+    /** The payment on the entry screen, to be changed before it is recorded. */
+    fun payEntry(x: Payment): Entry = payments.entry(x).copy(date = minOf(x.date, today()).toString())
+
+    fun forecast(shared: Boolean) = Forecast(books, shared, today(), ::plan)
+
+    /** It does not happen this time. Returns how to take it back. */
+    fun skip(x: Payment): () -> Unit {
+        val p = x.planned
+        store.save(p.copy(body = p.body.copy(done = x.date.toString())))
+        return { store.save(p) }
+    }
+
+    /** Changes what is to come; what was recorded stays. Null when something is missing. */
+    fun replan(p: Planned, e: Entry): Unit? {
+        if (plan(e) !is Plan.Ready) return null
+        store.save(p.copy(body = payments.body(e)))
+        return Unit
     }
 
     // --- What the bank knows ---------------------------------------------

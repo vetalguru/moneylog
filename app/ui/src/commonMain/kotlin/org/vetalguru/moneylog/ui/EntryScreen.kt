@@ -52,6 +52,7 @@ import androidx.compose.ui.unit.sp
 import java.math.BigDecimal
 import org.vetalguru.moneylog.client.Account
 import org.vetalguru.moneylog.client.Books
+import org.vetalguru.moneylog.client.Every
 import org.vetalguru.moneylog.core.Amounts
 import org.vetalguru.moneylog.core.Claim
 import org.vetalguru.moneylog.core.Currency
@@ -74,7 +75,14 @@ private const val SHOWN_CATEGORIES = 8
 
 /** A purchase in a few taps: the sum, the category, done. */
 @Composable
-fun EntryScreen(e: Entry, onChange: (Entry) -> Unit, modifier: Modifier = Modifier, onRecord: () -> Unit) {
+fun EntryScreen(
+    e: Entry,
+    onChange: (Entry) -> Unit,
+    modifier: Modifier = Modifier,
+    /** What the button says when it is not a new operation. */
+    button: String? = null,
+    onRecord: () -> Unit,
+) {
     val ui = LocalUi.current
     val books = ui.books
     val plan = remember(e, books) { ui.model.plan(e) }
@@ -105,7 +113,7 @@ fun EntryScreen(e: Entry, onChange: (Entry) -> Unit, modifier: Modifier = Modifi
                 }
             }
             Keys(Modifier.weight(1f)) { onChange(e.press(it)) }
-            RecordButton(e, plan, onRecord)
+            RecordButton(e, plan, button, onRecord)
         }
     }
 }
@@ -164,7 +172,8 @@ private fun Head(e: Entry, onChange: (Entry) -> Unit) {
         DayButton(e.date) { picking = true }
     }
     if (picking) {
-        DayPicker(e.date, { picking = false }) {
+        val repeat = { x: Every -> onChange(e.copy(every = x)) }
+        DayPicker(e.date, { picking = false }, e.every, repeat.takeIf { e.id == null && e.lines.isEmpty() }) {
             onChange(e.copy(date = it))
             picking = false
         }
@@ -498,13 +507,19 @@ private fun KeyButton(k: String, modifier: Modifier, onClick: () -> Unit) {
 }
 
 @Composable
-private fun RecordButton(e: Entry, plan: Plan, onRecord: () -> Unit) {
+private fun RecordButton(e: Entry, plan: Plan, button: String?, onRecord: () -> Unit) {
     val ui = LocalUi.current
     val w = ui.words
     val p = LocalPalette.current
     val text = when (plan) {
         is Plan.Not -> w.missing(plan.missing)
-        is Plan.Ready -> if (e.id != null) w.saveChange else recordText(plan.effect, ui.books, w)
+        is Plan.Ready -> button ?: when {
+            // A payment on its way to be recorded has the number of its operation already.
+            e.id != null -> if (ui.books.operation(e.id!!).isEmpty()) recordText(plan.effect, ui.books, w) else w.saveChange
+            ui.model.isLater(e) -> w.schedule
+            e.every != Every.ONCE -> w.recordAndRepeat(e.every)
+            else -> recordText(plan.effect, ui.books, w)
+        }
     }
     val color = when {
         e.mode == Mode.EXPENSE && e.whose != Whose.MINE -> p.shared

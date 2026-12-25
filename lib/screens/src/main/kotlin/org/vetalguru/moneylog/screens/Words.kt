@@ -5,6 +5,7 @@ import java.time.format.DateTimeFormatter
 import java.time.format.TextStyle
 import java.util.Locale
 import org.vetalguru.moneylog.client.AccountType
+import org.vetalguru.moneylog.client.Every
 import org.vetalguru.moneylog.core.Amounts
 import org.vetalguru.moneylog.core.Currency
 import org.vetalguru.moneylog.core.TxType
@@ -196,6 +197,28 @@ interface Words {
     val noLimit: String
     val limitForMonth: String
 
+    // Planned payments
+    val payments: String
+    val repeat: String
+    val schedule: String
+    val scheduled: String
+    val noPayments: String
+    val noPaymentsText: String
+    val payNow: String
+    val payOther: String
+    val skipOnce: String
+    val changePlan: String
+    val deletePlan: String
+    val tomorrow: String
+    val sumUnknown: String
+    fun every(e: Every): String
+    fun recordAndRepeat(e: Every): String
+    fun due(count: Int): String
+    fun forecastLow(day: String, sum: String): String
+    fun forecastShort(day: String, sum: String): String
+    fun forecastFrom(now: String, perDay: String): String
+    fun leftAfter(sum: String): String
+
     // monobank
     val sort: String
     val sortedAll: String
@@ -287,6 +310,7 @@ interface Words {
     fun nearDay(date: String, today: LocalDate = LocalDate.now()): String = when (LocalDate.parse(date)) {
         today -> this.today
         today.minusDays(1) -> yesterday
+        today.plusDays(1) -> tomorrow
         else -> day(date, today)
     }
 
