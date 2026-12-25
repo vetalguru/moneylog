@@ -217,7 +217,7 @@ components:
       required: [book, kind, id, body, updated_at, device_id, deleted]
       properties:
         book: { $ref: "#/components/schemas/Id" }
-        kind: { type: string, enum: [tx, account, category, person, setting, bank, planned] }
+        kind: { type: string, enum: [tx, account, category, person, setting, bank, planned, goal, saving, loan, picture] }
         id: { $ref: "#/components/schemas/Id" }
         body:
           oneOf:
@@ -228,6 +228,10 @@ components:
             - $ref: "#/components/schemas/Setting"
             - $ref: "#/components/schemas/Bank"
             - $ref: "#/components/schemas/Planned"
+            - $ref: "#/components/schemas/Goal"
+            - $ref: "#/components/schemas/Saving"
+            - $ref: "#/components/schemas/Loan"
+            - $ref: "#/components/schemas/Picture"
         updated_at: { type: integer, format: int64, description: Milliseconds since the Unix epoch }
         device_id: { type: string, minLength: 1, maxLength: 64 }
         deleted: { type: boolean }
@@ -270,7 +274,7 @@ components:
       required: [name, type, currency]
       properties:
         name: { type: string, minLength: 1, maxLength: 64 }
-        type: { type: string, enum: [card, cash, deposit, bond, crypto, other] }
+        type: { type: string, enum: [card, cash, deposit, bond, crypto, other, loan] }
         currency: { $ref: "#/components/schemas/Currency" }
         order: { type: integer, minimum: 0 }
         closed: { type: boolean }
@@ -326,6 +330,48 @@ components:
         whose: { type: string, enum: [mine, shared, split] }
         party: { type: string, maxLength: 200 }
         note: { type: string, maxLength: 2000 }
+    Goal:
+      type: object
+      description: A purchase to save for.
+      additionalProperties: false
+      required: [name, price, currency]
+      properties:
+        name: { type: string, minLength: 1, maxLength: 64 }
+        price: { type: integer, format: int64, minimum: 1 }
+        currency: { $ref: "#/components/schemas/Currency" }
+        by: { type: string, format: date, description: The day it is wanted by }
+        monthly: { type: integer, format: int64, minimum: 0, description: What is meant to be put aside each month }
+        order: { type: integer, minimum: 0, maximum: 1000000 }
+        link: { type: string, maxLength: 500 }
+        bought: { $ref: "#/components/schemas/Id" }
+    Saving:
+      type: object
+      description: Money put aside for a goal, or taken back when below zero. It moves nothing on the accounts.
+      additionalProperties: false
+      required: [goal, date, amount]
+      properties:
+        goal: { $ref: "#/components/schemas/Id" }
+        date: { type: string, format: date }
+        amount: { type: integer, format: int64 }
+    Loan:
+      type: object
+      description: How the debt on the account of the same id is paid back. Either months or payment is given.
+      additionalProperties: false
+      required: [percent, kind, next]
+      properties:
+        percent: { type: string, pattern: "^\\d{1,4}(\\.\\d{1,6})?$", description: A year }
+        kind: { type: string, enum: [annuity, equal_parts] }
+        next: { type: string, format: date, description: The first payment that is counted }
+        months: { type: integer, minimum: 1, maximum: 600 }
+        payment: { type: integer, format: int64, minimum: 1 }
+        total: { type: integer, format: int64, minimum: 0, description: What was owed at first }
+    Picture:
+      type: object
+      description: A small picture of the goal or the loan of the same id.
+      additionalProperties: false
+      required: [jpeg]
+      properties:
+        jpeg: { type: string, maxLength: 200000, contentEncoding: base64, contentMediaType: image/jpeg }
     Setting:
       type: object
       additionalProperties: false
