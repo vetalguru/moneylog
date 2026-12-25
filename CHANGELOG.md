@@ -15,3 +15,6 @@ All notable changes, newest first. The format follows
   books with every earlier version kept, both halves of an operation taken
   or refused together, a nightly backup, a container image for `arm/v7` and
   `amd64`.
+- The store on a device: works with no network and no server, syncs with a
+  server when one is connected, takes over the books that are already there,
+  and can write everything to a file and load it back.

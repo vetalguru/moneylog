@@ -1,0 +1,213 @@
+package org.vetalguru.moneylog.client
+
+import java.io.File
+import kotlinx.serialization.json.JsonPrimitive
+import kotlinx.serialization.json.buildJsonObject
+import org.junit.Assert.assertEquals
+import org.junit.Assert.assertFalse
+import org.junit.Assert.assertThrows
+import org.junit.Assert.assertTrue
+import org.junit.Rule
+import org.junit.Test
+import org.junit.rules.TemporaryFolder
+import org.vetalguru.moneylog.core.Claim
+import org.vetalguru.moneylog.core.Facts
+import org.vetalguru.moneylog.core.Line
+import org.vetalguru.moneylog.jdbc.JdbcDb
+
+class StoreTest {
+    @get:Rule
+    val dir = TemporaryFolder()
+
+    private val d = Device("phone")
+    private val s = d.store
+
+    @Test
+    fun `starts with two books and what the starter says`() {
+        val b = s.books
+        assertEquals(listOf("Card", "Cash"), b.accounts.filter { it.book == b.mine }.map { it.name })
+        assertEquals(listOf("Common card"), b.accounts.filter { it.book == b.family }.map { it.name })
+        assertEquals("Alex", b.person(b.me)?.name)
+        assertEquals(40, b.sharePercent)
+        assertTrue(b.category(b.me, "salary")!!.income)
+        assertFalse(s.isEmpty)
+        assertThrows(IllegalStateException::class.java) { s.start(STARTER) }
+    }
+
+    @Test
+    fun `a new database is empty`() {
+        val e = Device("new", start = false).store
+        assertTrue(e.isEmpty)
+        assertEquals(null, e.books.family)
+        assertEquals(emptyList<String>(), e.books.operations.map { it.id })
+    }
+
+    @Test
+    fun `a purchase shows in both books at once`() {
+        val id = d.buy(shared = 860, own = 380, party = "Shop")
+        val b = d.books
+        assertEquals(2, b.operation(id).size)
+        assertEquals(-1240_00L, b.balance(b.account("my-card")!!))
+        assertEquals(860_00L, b.claim(Claim.BACK, b.me))
+        assertEquals("Shop", b.operations(b.family!!).single().party)
+    }
+
+    @Test
+    fun `everything is there after a restart`() {
+        val file = File(dir.root, "deep/er/moneylog.db")
+        val first = Device("phone", JdbcDb.open(file))
+        val id = first.buy(shared = 100)
+        val device = first.store.deviceId
+        first.db.close()
+
+        val again = Store(JdbcDb.open(file))
+        assertEquals(2, again.books.operation(id).size)
+        assertEquals(device, again.deviceId)
+        assertEquals(first.store.books.accounts, again.books.accounts)
+    }
+
+    @Test
+    fun `a purchase that turns out to be all mine leaves the family book`() {
+        val id = d.buy(shared = 100)
+        d.buy(shared = 0, own = 100, id = id)
+        assertEquals(listOf(d.books.me), d.books.operation(id).map { it.book })
+        assertEquals(0L, d.books.claim(Claim.BACK, d.books.me))
+        // And back again.
+        d.buy(shared = 70, id = id)
+        assertEquals(70_00L, d.books.claim(Claim.BACK, d.books.me))
+    }
+
+    @Test
+    fun `a deleted operation goes from both books and comes back whole`() {
+        val id = d.buy(shared = 100, own = 5)
+        s.delete(id)
+        assertEquals(0, d.books.operations.size)
+        assertEquals(0L, d.books.balance(d.books.account("my-card")!!))
+        s.restore(id)
+        assertEquals(-105_00L, d.books.balance(d.books.account("my-card")!!))
+        assertEquals(100_00L, d.books.claim(Claim.BACK, d.books.me))
+    }
+
+    @Test
+    fun `undo does not bring back a half given up earlier`() {
+        val id = d.buy(shared = 100)
+        d.buy(shared = 0, own = 100, id = id)
+        s.delete(id)
+        s.restore(id)
+        assertEquals(listOf(d.books.me), d.books.operation(id).map { it.book })
+    }
+
+    @Test
+    fun `newest day first, and the last entered first within a day`() {
+        val a = d.buy(shared = 1, date = "2027-01-10")
+        val b = d.buy(shared = 1, date = "2027-01-12")
+        val c = d.buy(shared = 1, date = "2027-01-10")
+        assertEquals(listOf(b, c, a), d.books.operations(d.books.family!!).map { it.id })
+    }
+
+    @Test
+    fun `a broken operation is refused and nothing changes`() {
+        val good = s.rules().gift(Facts("x", "2027-01-15"), d.ref("my-card"), d.ref("common-card"), 100)
+        val bad = good.map { t -> t.copy(lines = t.lines + Line(t.lines[0].acc, 1)) }
+        assertThrows(IllegalArgumentException::class.java) { s.save(bad) }
+        assertEquals(0, d.books.operations.size)
+    }
+
+    @Test
+    fun `the time of a change never goes back`() {
+        val id = d.buy(shared = 100)
+        d.clock = 1
+        s.save(s.books.operation(id).map { it.copy(note = "later") })
+        val times = s.pending(100).filter { it.id == id }.map { it.updatedAt }.distinct()
+        assertEquals(listOf(1_798_000_001_001L), times)
+    }
+
+    @Test
+    fun `half an operation never waits at the end of a batch`() {
+        repeat(5) { d.buy(shared = 1) }
+        val all = s.pending(1000).size
+        val starters = all - 10
+        assertEquals(starters + 2, s.pending(starters + 3).size)
+        assertEquals(starters + 4, s.pending(starters + 4).size)
+        assertEquals(all, s.pending(all).size)
+    }
+
+    @Test
+    fun `tells when something changed`() {
+        var n = 0
+        s.onChange { n++ }
+        d.buy(shared = 1)
+        s.save(Person("sam", "Sam"))
+        assertEquals(2, n)
+        assertEquals("Sam", s.books.person("sam")?.name)
+    }
+
+    @Test
+    fun `keeps what a newer version of the app wrote`() {
+        val b = s.books
+        val body = buildJsonObject { put("x", JsonPrimitive(1)) }
+        val unknown = listOf(
+            Record(b.me, "plan", "p1", body, 1_798_000_000_000, "other"),
+            Record(b.me, Kinds.TX, "t9", body, 1_798_000_000_000, "other"),
+            Record(b.me, Kinds.ACCOUNT, "a9", body, 1_798_000_000_000, "other"),
+        )
+        s.apply(cursor = 7, unknown, emptyList(), emptyList())
+        assertEquals(b.accounts, s.books.accounts)
+        assertEquals(7L, s.cursor)
+        s.forgetServer()
+        assertTrue(s.pending(100).map { it.key }.containsAll(unknown.map { it.key }))
+        assertEquals(0L, s.cursor)
+    }
+
+    @Test
+    fun `a change made during a sync waits for the next one`() {
+        val id = d.buy(shared = 100)
+        val sent = s.pending(1000)
+        d.buy(shared = 200, id = id)
+        s.apply(1, sent, emptyList(), sent)
+        assertEquals(200_00L, d.books.claim(Claim.BACK, d.books.me))
+        assertEquals(listOf(id, id), s.pending(1000).map { it.id })
+    }
+
+    @Test
+    fun `a half that the server dropped goes here too`() {
+        val id = d.buy(shared = 100)
+        val sent = s.pending(1000)
+        s.apply(1, emptyList(), listOf(Key(d.books.me, Kinds.TX, id)), sent)
+        assertEquals(listOf(d.books.family), d.books.operation(id).map { it.book })
+        assertEquals(0, s.pendingCount)
+    }
+
+    @Test
+    fun `takes over the books that the server has`() {
+        val id = d.buy(shared = 100)
+        s.adopt(listOf(Book("mine-there", BookKind.PERSONAL), Book("family-there", BookKind.FAMILY)))
+        val b = s.books
+        assertEquals("mine-there" to "family-there", b.mine to b.family)
+        assertEquals("Alex", b.person("mine-there")?.name)
+        assertEquals(100_00L, b.claim(Claim.BACK, "mine-there"))
+        assertEquals(setOf("mine-there", "family-there"), b.operation(id).map { it.pair }.toSet())
+        assertEquals(2, b.operation(id).size)
+    }
+
+    @Test
+    fun `a database from a newer app is left alone`() {
+        val db = JdbcDb.inMemory()
+        db.exec("PRAGMA user_version = 99")
+        assertThrows(IllegalStateException::class.java) { Store(db) }
+    }
+
+    @Test
+    fun `a failed transaction leaves nothing`() {
+        val db = JdbcDb.inMemory()
+        db.exec("CREATE TABLE t (x INTEGER)")
+        assertThrows(IllegalStateException::class.java) {
+            db.transaction {
+                db.exec("INSERT INTO t VALUES (1)")
+                error("stop")
+            }
+        }
+        assertEquals(0L, db.query("SELECT count(*) FROM t") { it.long(0) }.single())
+        assertThrows(IllegalStateException::class.java) { db.transaction { db.transaction { } } }
+    }
+}

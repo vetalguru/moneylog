@@ -6,7 +6,8 @@ A personal finance manager: my own book and the family book side by side,
 kept on a phone and a computer and synced through a small server at home.
 
 - **Clients**: Android, Linux and Windows from one Kotlin code base
-  (Compose Multiplatform). Everything works offline.
+  (Compose Multiplatform). Everything works offline and without the
+  server; a server can be connected later, and nothing is lost or doubled.
 - **Server**: Go and SQLite in one static binary, for a NAS
   (`linux/arm/v7`) and `linux/amd64`. No open ports: Tailscale from
   outside, plain HTTP at home.
@@ -21,6 +22,8 @@ Status: the foundation. Not usable yet. What changed:
 | Directory | What |
 |---|---|
 | `lib/core/` | the accounting rules, plain Kotlin with no dependencies |
+| `lib/client/` | the store on a device, sync, a copy in a file |
+| `lib/jdbc/` | SQLite on a computer for `lib/client` |
 | `server/` | the sync server: Go, SQLite |
 | `api/` | `openapi.yaml`, the contract between the app and the server |
 | `deploy/` | `compose.yaml` for running the server on a NAS |
@@ -32,6 +35,9 @@ The Kotlin part, with JDK 17 or newer:
 
 ```bash
 ./gradlew -p lib test
+# also with the real server between the devices:
+(cd server && go build -o /tmp/moneylog-server ./cmd/moneylog)
+MONEYLOG_SERVER_BIN=/tmp/moneylog-server ./gradlew -p lib test
 ```
 
 The server, with Go 1.26 or newer:

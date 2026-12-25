@@ -25,4 +25,4 @@ dependencyResolutionManagement {
     }
 }
 
-include(":core")
+include(":core", ":client", ":jdbc")

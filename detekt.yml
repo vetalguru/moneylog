@@ -16,6 +16,7 @@ complexity:
     ignoreAnnotated: ['Composable']
   LongParameterList:
     functionThreshold: 9
+    constructorThreshold: 9
     ignoreAnnotated: ['Composable']
   TooManyFunctions:
     # The local store is the one place for each kind of record.

@@ -1,0 +1,176 @@
+package org.vetalguru.moneylog.client
+
+import kotlinx.serialization.SerialName
+import kotlinx.serialization.Serializable
+import kotlinx.serialization.json.Json
+import kotlinx.serialization.json.JsonObject
+import org.vetalguru.moneylog.core.Acc
+import org.vetalguru.moneylog.core.AccountRef
+import org.vetalguru.moneylog.core.Currency
+import org.vetalguru.moneylog.core.Line
+import org.vetalguru.moneylog.core.Tx
+import org.vetalguru.moneylog.core.TxType
+
+/** The records as they travel and as they are stored: api/openapi.yaml. */
+internal val wire = Json {
+    encodeDefaults = false
+    explicitNulls = false
+    // A newer version of the app may have written more.
+    ignoreUnknownKeys = true
+}
+
+@Serializable
+enum class BookKind {
+    @SerialName("personal")
+    PERSONAL,
+
+    @SerialName("family")
+    FAMILY,
+}
+
+@Serializable
+data class Book(val id: String, val kind: BookKind)
+
+@Serializable
+data class Record(
+    val book: String,
+    val kind: String,
+    val id: String,
+    val body: JsonObject,
+    @SerialName("updated_at") val updatedAt: Long,
+    @SerialName("device_id") val deviceId: String,
+    // Always written: the server wants it said.
+    @kotlinx.serialization.EncodeDefault val deleted: Boolean = false,
+) {
+    val key get() = Key(book, kind, id)
+
+    /** The later change wins, on a tie the larger device id; the server decides the same way. */
+    fun isNewerThan(o: Record) = compareValuesBy(this, o, { it.updatedAt }, { it.deviceId }) > 0
+}
+
+@Serializable
+data class Key(val book: String, val kind: String, val id: String)
+
+/** Kinds of records. A kind this version does not know is kept and synced, but not shown. */
+object Kinds {
+    const val TX = "tx"
+    const val ACCOUNT = "account"
+    const val CATEGORY = "category"
+    const val PERSON = "person"
+    const val SETTING = "setting"
+}
+
+@Serializable
+enum class AccountType {
+    @SerialName("card")
+    CARD,
+
+    @SerialName("cash")
+    CASH,
+
+    @SerialName("deposit")
+    DEPOSIT,
+
+    @SerialName("bond")
+    BOND,
+
+    @SerialName("crypto")
+    CRYPTO,
+
+    @SerialName("other")
+    OTHER,
+}
+
+data class Account(
+    val id: String,
+    val book: String,
+    val name: String,
+    val type: AccountType,
+    val currency: Currency = Currency.BASE,
+    val order: Int = 0,
+    val closed: Boolean = false,
+) {
+    val ref get() = AccountRef(id, book, currency)
+}
+
+data class Category(
+    val id: String,
+    val book: String,
+    val name: String,
+    val income: Boolean = false,
+    val parent: String? = null,
+    val icon: String? = null,
+    val order: Int = 0,
+    val hidden: Boolean = false,
+)
+
+data class Person(val id: String, val name: String)
+
+@Serializable
+internal data class AccountBody(
+    val name: String,
+    val type: AccountType,
+    val currency: Currency,
+    val order: Int = 0,
+    val closed: Boolean = false,
+)
+
+@Serializable
+internal data class CategoryBody(
+    val name: String,
+    val side: String,
+    val parent: String? = null,
+    val icon: String? = null,
+    val order: Int = 0,
+    val hidden: Boolean = false,
+)
+
+@Serializable
+internal data class PersonBody(val name: String)
+
+@Serializable
+internal data class SettingBody(val value: String)
+
+@Serializable
+internal data class LineBody(val acc: String, val amount: Long, val currency: Currency, val value: Long)
+
+@Serializable
+internal data class TxBody(
+    val type: String,
+    val date: String,
+    val party: String = "",
+    val note: String = "",
+    val payer: String = "",
+    val pair: String? = null,
+    val settles: String? = null,
+    val lines: List<LineBody>,
+)
+
+internal fun Tx.body() = TxBody(
+    type = type.name.lowercase(),
+    date = date,
+    party = party,
+    note = note,
+    payer = payer,
+    pair = pair,
+    settles = settles,
+    lines = lines.map { LineBody(it.acc.key, it.amount, it.currency, it.value) },
+)
+
+/** Null for a type or an account name this version does not know. */
+internal fun TxBody.toTx(id: String, book: String): Tx? {
+    val t = TxType.entries.find { it.name.lowercase() == type } ?: return null
+    if (lines.any { !Acc.isValid(it.acc) }) return null
+    return Tx(
+        id = id,
+        book = book,
+        type = t,
+        date = date,
+        lines = lines.map { Line(Acc(it.acc), it.amount, it.currency, it.value) },
+        party = party,
+        note = note,
+        payer = payer,
+        pair = pair,
+        settles = settles,
+    )
+}

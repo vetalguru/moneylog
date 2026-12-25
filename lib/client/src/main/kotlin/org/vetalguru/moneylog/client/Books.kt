@@ -1,0 +1,127 @@
+package org.vetalguru.moneylog.client
+
+import org.vetalguru.moneylog.core.Acc
+import org.vetalguru.moneylog.core.Balances
+import org.vetalguru.moneylog.core.Claim
+import org.vetalguru.moneylog.core.Tx
+
+/** Both books as they stand, for reading only. */
+class Books private constructor(
+    /** The own book. Null before the start. Its id is also its owner's. */
+    val mine: String?,
+    val family: String?,
+    val accounts: List<Account>,
+    val categories: List<Category>,
+    val people: List<Person>,
+    /** Newest day first. */
+    val operations: List<Tx>,
+    private val settings: Map<Pair<String, String>, String>,
+) {
+    val me: String get() = mine!!
+
+    private val inBook = operations.groupBy { it.book }
+    private val sums = inBook.mapValues { (book, txs) -> Balances.all(txs, book) }
+    private val byId = operations.groupBy { it.id }
+
+    fun operations(book: String): List<Tx> = inBook[book].orEmpty()
+
+    /** All halves of an operation. */
+    fun operation(id: String): List<Tx> = byId[id].orEmpty()
+
+    fun account(id: String): Account? = accounts.find { it.id == id }
+    fun category(book: String, id: String): Category? = categories.find { it.book == book && it.id == id }
+    fun person(id: String): Person? = people.find { it.id == id }
+    fun setting(book: String?, name: String): String? = settings[(book ?: return null) to name]
+
+    /** What an account holds, in its own currency. */
+    fun balance(a: Account): Long = sums[a.book]?.get(a.ref.acc) ?: 0
+
+    /** What is owed between a person and the family. */
+    fun claim(kind: Claim, person: String): Long {
+        val b = sums[family]?.get(Acc.claim(kind, person)) ?: 0
+        return if (kind == Claim.BACK) -b else b
+    }
+
+    /** What is still to pass on from each income of a person, oldest first. */
+    fun openPledges(person: String): Map<String, Long> = Balances.openPledges(operations(family ?: return emptyMap()), person)
+
+    /** The per cent of an income that goes to the family. */
+    val sharePercent: Int get() = setting(family, Settings.SHARE)?.toIntOrNull()?.takeIf { it in 0..Settings.MAX_SHARE } ?: 0
+
+    companion object {
+        internal fun of(books: List<Book>, records: List<Record>): Books {
+            fun id(k: BookKind) = books.find { it.kind == k }?.id
+            val byKind = records.groupBy { it.kind }
+            return Books(
+                mine = id(BookKind.PERSONAL),
+                family = id(BookKind.FAMILY),
+                accounts = byKind[Kinds.ACCOUNT].orEmpty().mapNotNull(::account).sortedWith(compareBy({ it.order }, { it.name })),
+                categories = byKind[Kinds.CATEGORY].orEmpty().mapNotNull(::category).sortedWith(compareBy({ it.order }, { it.name })),
+                people = byKind[Kinds.PERSON].orEmpty().mapNotNull { r ->
+                    Store.decode(PersonBody.serializer(), r.body)?.let { Person(r.id, it.name) }
+                },
+                operations = byKind[Kinds.TX].orEmpty()
+                    .mapNotNull { r -> Store.decode(TxBody.serializer(), r.body)?.toTx(r.id, r.book)?.let { it to r.updatedAt } }
+                    .sortedWith(compareByDescending<Pair<Tx, Long>> { it.first.date }.thenByDescending { it.second }.thenBy { it.first.id })
+                    .map { it.first },
+                settings = byKind[Kinds.SETTING].orEmpty().mapNotNull { r ->
+                    Store.decode(SettingBody.serializer(), r.body)?.let { (r.book to r.id) to it.value }
+                }.toMap(),
+            )
+        }
+
+        private fun account(r: Record) = Store.decode(AccountBody.serializer(), r.body)?.let {
+            Account(r.id, r.book, it.name, it.type, it.currency, it.order, it.closed)
+        }
+
+        private fun category(r: Record) = Store.decode(CategoryBody.serializer(), r.body)?.let {
+            Category(r.id, r.book, it.name, it.side == "income", it.parent, it.icon, it.order, it.hidden)
+        }
+    }
+}
+
+/** Names of settings that sync. */
+object Settings {
+    /** In the family book: the per cent of an income that goes to the family. */
+    const val SHARE = "share_percent"
+    const val MAX_SHARE = 100
+}
+
+/** What a new user starts with, in their language. */
+data class Starter(
+    val me: String,
+    val sharePercent: Int,
+    /** Accounts and categories; `book` tells which one: [MINE] or [FAMILY]. */
+    val accounts: List<Account>,
+    val categories: List<Category>,
+) {
+    internal fun records(mine: String, family: String): List<Record> {
+        fun book(b: String) = if (b == MINE) mine else family
+        fun <T> r(b: String, kind: String, id: String, ser: kotlinx.serialization.KSerializer<T>, body: T) =
+            Record(b, kind, id, wire.encodeToJsonElement(ser, body) as kotlinx.serialization.json.JsonObject, 0, "")
+        return accounts.map {
+            r(
+                book(it.book),
+                Kinds.ACCOUNT,
+                it.id,
+                AccountBody.serializer(),
+                AccountBody(it.name, it.type, it.currency, it.order, it.closed),
+            )
+        } + categories.map {
+            val side = if (it.income) "income" else "expense"
+            r(
+                book(it.book),
+                Kinds.CATEGORY,
+                it.id,
+                CategoryBody.serializer(),
+                CategoryBody(it.name, side, it.parent, it.icon, it.order, it.hidden),
+            )
+        } + r(family, Kinds.PERSON, mine, PersonBody.serializer(), PersonBody(me)) +
+            r(family, Kinds.SETTING, Settings.SHARE, SettingBody.serializer(), SettingBody(sharePercent.toString()))
+    }
+
+    companion object {
+        const val MINE = "mine"
+        const val FAMILY = "family"
+    }
+}
