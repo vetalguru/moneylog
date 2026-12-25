@@ -37,6 +37,8 @@ class Inbox(private val books: Books, private val zone: ZoneId = ZoneId.systemDe
 
     // One operation moves an account once, so one line of its statement is enough for it.
     private val taken = books.bank.mapNotNull { l -> l.tx?.let { it to l.account } }.toSet()
+    private val payments = Payments(books)
+    private val coming by lazy { payments.next }
     private val byDay = books.operations.groupBy { it.date }
 
     /** Newest first. A transfer that stands in two statements is one item. */
@@ -71,7 +73,7 @@ class Inbox(private val books: Books, private val zone: ZoneId = ZoneId.systemDe
 
     fun day(l: BankLine): String = Instant.ofEpochMilli(l.at).atZone(zone).toLocalDate().toString()
 
-    private fun guess(l: BankLine): Guess = operation(l)?.let { Guess.Recorded(it) } ?: recorded(l) ?: transfer(l) ?: new(l)
+    private fun guess(l: BankLine): Guess = operation(l)?.let { Guess.Recorded(it) } ?: recorded(l) ?: planned(l) ?: transfer(l) ?: new(l)
 
     // --- Recorded already ------------------------------------------------
 
@@ -81,12 +83,27 @@ class Inbox(private val books: Books, private val zone: ZoneId = ZoneId.systemDe
             .flatMap { byDay[d.plusDays(it).toString()].orEmpty() }
             .filter { (it.id to l.account) !in taken }
             .mapNotNull { t -> moved(t, l.account)?.let { t to it } }
-            .filter { (_, sum) -> sum > 0 == l.amount > 0 && abs(sum - l.amount) <= slack(l) }
+            .filter { (t, sum) -> sum > 0 == l.amount > 0 && (abs(sum - l.amount) <= slack(l) || paid(t) && ComingModel.near(sum, l.amount)) }
             .toList()
         val exact = near.filter { it.second == l.amount }
         if (exact.size == 1) return Guess.Recorded(row(exact[0].first))
         val list = exact.ifEmpty { near }
         return if (list.isEmpty()) null else Guess.Similar(list.sortedBy { distance(it.first, l) }.take(MOST).map { row(it.first) })
+    }
+
+    // Confirmed by hand on a reminder, perhaps not to the kopeck.
+    private fun paid(t: Tx) = t.id.startsWith(ComingModel.PLANNED)
+
+    /** The bank brought a planned payment before it was confirmed: recording the line pays it. */
+    private fun planned(l: BankLine): Guess? {
+        val d = LocalDate.parse(day(l)).toEpochDay()
+        val x = coming.filter { x ->
+            val b = x.planned.body
+            b.source == l.account && b.mode == (if (l.amount > 0) Mode.INCOME else Mode.EXPENSE).name.lowercase() && b.own == 0L &&
+                abs(x.date.toEpochDay() - d) <= ComingModel.DAYS && ComingModel.near(l.amount, if (l.amount > 0) b.amount else -b.amount)
+        }.minByOrNull { abs(it.planned.body.amount - abs(l.amount)) } ?: return null
+        val e = payments.entry(x)
+        return Guess.New(e.copy(date = day(l), amount = sum(l), party = e.party.ifEmpty { l.description.take(PARTY) }), known = true)
     }
 
     private fun moved(t: Tx, account: String): Long? =

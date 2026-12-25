@@ -205,7 +205,6 @@ interface Words {
     val nbuText: String
     val nbuStart: String
     val nbuStop: String
-    val nbuFailed: String
     val rateUnknown: String
     val rateNow: String
     fun allTogether(sum: String): String
@@ -236,6 +235,77 @@ interface Words {
     val wealth: String
     val wealthHint: String
     val nothingSpent: String
+
+    // Rates
+    val ratesNow: String
+
+    // Reminders
+    val later: String
+    val remindBefore: String
+    val onTheDay: String
+    val reminders: String
+    val remindersText: String
+    val showSum: String
+    val hideSum: String
+    val maybeRecorded: String
+    val changePlanToo: String
+
+    // Charts by period
+    val quarter: String
+    val allTime: String
+    val yearBefore: String
+    val yearAfter: String
+    val byKind: String
+    val tapCategory: String
+
+    // The guide
+    val guide: String
+    val guideOpen: String
+    val guideText: String
+    val next: String
+    val goBack: String
+    val skipAll: String
+    val startUsing: String
+    val whatIsAccount: String
+    val whatIsAccountText: String
+    val whyAccounts: String
+    val whyAccountsText: String
+    val mineAndShared: String
+    val mineAndSharedText: String
+    val yourAccounts: String
+    val yourAccountsText: String
+    val startHint: String
+    val sumNotSet: String
+    val addAccount: String
+    val addAccountText: String
+    val credit: String
+    val savings: String
+    val dollars: String
+    val euros: String
+    val ownAccount: String
+    val whatElse: String
+    val whatElseText: String
+    val aboutEntry: String
+    val aboutOperations: String
+    val aboutLimits: String
+    val aboutPlan: String
+    val aboutPayments: String
+    val aboutCharts: String
+    val aboutFamily: String
+    val aboutBank: String
+    val aboutCopies: String
+    val aboutDevices: String
+    val widget: String
+    val aboutWidget: String
+    fun ratesFrom(time: String): String
+    fun rateProblem(p: RateProblem): String
+    fun notTraded(codes: String): String
+    fun daysBefore(days: Int): String
+    fun planWas(sum: String): String
+    fun stepOf(step: Int, all: Int): String
+
+    /** What an account of this kind is for. */
+    fun about(t: AccountType): String
 
     // The year
     val year: String
@@ -403,6 +473,9 @@ interface Words {
         }
     }
 }
+
+/** The name of who was asked. */
+internal fun who(s: RateSource, bank: String, market: String) = if (s == RateSource.BANK) bank else market
 
 /** The word for [n] things: 1 запись, 2 записи, 5 записей. */
 @Suppress("MagicNumber") // The rule itself is about these numbers.

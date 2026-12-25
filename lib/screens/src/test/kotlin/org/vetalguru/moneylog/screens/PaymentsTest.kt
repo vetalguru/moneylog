@@ -159,4 +159,64 @@ class PaymentsTest {
         val r = desk.store.backup().records.single { it.kind == Kinds.PLANNED }
         assertEquals(desk.books.me, r.book)
     }
+
+    @Test
+    fun `paid more than planned, and the plan stays unless asked`() {
+        val x = due()
+        val e = app.coming.entry(x)
+        assertEquals("the planned sum is filled in", "450", e.amount)
+        assertNull("the same sum", app.coming.otherSum(x, e))
+        val paid = desk.type("512,40", e).copy(source = Source.From("my-cash"))
+        assertEquals("the first digit starts anew", "512,40", paid.amount)
+        assertEquals("4500", e.copy(fresh = false).press("0").amount)
+        assertEquals("45", e.press(Entry.BACK).press("5").press(Entry.BACK).amount)
+        assertNotNull(app.coming.pay(x, paid))
+        val row = Operations.rows(desk.books).single()
+        assertEquals(512_40L to desk.books.account("my-cash")!!.name, row.amount to row.account)
+        assertEquals(450_00L, app.coming.payments.next.single().planned.body.amount)
+        val sum = app.coming.otherSum(x, paid)!!
+        val undo = app.coming.plan(x, sum)
+        assertEquals(512_40L, app.coming.payments.next.single().planned.body.amount)
+        assertEquals("next month, not again now", DAY.minusDays(1).plusMonths(1), app.coming.payments.next.single().date)
+        undo()
+        assertEquals(450_00L, app.coming.payments.next.single().planned.body.amount)
+    }
+
+    @Test
+    fun `reminds some days before, and later means tomorrow`() {
+        app.record(rent(DAY.plusDays(3), Every.MONTH))
+        assertTrue(app.coming.reminders.isEmpty())
+        app.coming.remind(desk.books.planned.single(), 3)
+        val x = app.coming.reminders.single()
+        assertTrue("it is not due yet", app.coming.due.isEmpty())
+        app.coming.later(x)
+        assertTrue(app.coming.reminders.isEmpty())
+        desk.prefs["reminders_later"] = "${x.operation}:$DAY"
+        assertEquals("the day has come", listOf(x), app.coming.reminders)
+        app.coming.replan(x.planned, app.coming.payments.template(x.planned).copy(amount = "500"))
+        assertEquals("a change keeps it", 3, desk.books.planned.single().body.remind)
+        assertFalse(app.coming.sumInReminder)
+        app.coming.sumInReminder = true
+        assertTrue(app.coming.sumInReminder)
+    }
+
+    @Test
+    fun `finds what was recorded already, even for another sum`() {
+        val x = due()
+        assertTrue(app.coming.recorded(x).isEmpty())
+        desk.buy("700", Whose.MINE, "groceries")
+        desk.buy("470", Whose.MINE, "home", from = Source.From("my-cash"))
+        assertTrue("another sum, another account", app.coming.recorded(x).isEmpty())
+        val it = desk.buy("498,70", Whose.MINE, "home")
+        assertEquals(listOf(it), app.coming.recorded(x).map { r -> r.id })
+        app.coming.skip(x)
+        assertTrue(app.coming.due.isEmpty())
+        assertEquals("not a second time", 3, Operations.rows(desk.books).size)
+    }
+
+    @Test
+    fun `the 31st in a short month is its last day`() {
+        app.record(rent(LocalDate.of(2027, 1, 31), Every.MONTH))
+        assertEquals(listOf("2027-01-31", "2027-02-28", "2027-03-31", "2027-04-30"), days.take(4).map { it.toString() })
+    }
 }

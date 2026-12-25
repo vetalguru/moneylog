@@ -106,6 +106,7 @@ type Planned struct {
 	Every    string `json:"every"`
 	Done     string `json:"done,omitempty"`
 	Last     string `json:"last,omitempty"`
+	Remind   int    `json:"remind,omitempty"`
 	Mode     string `json:"mode"`
 	Amount   int64  `json:"amount"`
 	Own      int64  `json:"own,omitempty"`
@@ -163,6 +164,7 @@ const (
 	maxOrder   = 1_000_000
 	maxMCC     = 9999
 	base       = "UAH"
+	maxRemind  = 31
 )
 
 var (
@@ -400,6 +402,8 @@ func checkPlanned(p Planned) *FieldError {
 		return fail("done", "is not a date")
 	case p.Last != "" && !validDate(p.Last):
 		return fail("last", "is not a date")
+	case p.Remind < 0 || p.Remind > maxRemind:
+		return fail("remind", "must be 0 to 31 days")
 	case !oneOf(p.Mode, "expense", "income", "transfer"):
 		return fail("mode", "must be expense, income or transfer")
 	case p.Amount <= 0 || !bounded(p.Amount):

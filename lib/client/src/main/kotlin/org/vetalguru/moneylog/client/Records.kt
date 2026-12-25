@@ -169,6 +169,8 @@ data class PlannedBody(
     val done: String? = null,
     /** No more after this day. */
     val last: String? = null,
+    /** How many days before it to remind. */
+    val remind: Int = 0,
     val mode: String,
     /** In the smallest units of the source's currency. */
     val amount: Long,
