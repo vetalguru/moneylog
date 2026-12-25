@@ -84,7 +84,7 @@ class Inbox(private val books: Books, private val zone: ZoneId = ZoneId.systemDe
             .filter { (it.id to l.account) !in taken }
             .mapNotNull { t -> moved(t, l.account)?.let { t to it } }
             .filter { (t, sum) ->
-                sum > 0 == l.amount > 0 && (abs(sum - l.amount) <= slack(l) || paid(t) && ComingModel.near(sum, l.amount))
+                sum > 0 == l.amount > 0 && (abs(sum - l.amount) <= slack(l) || (paid(t) && ComingModel.near(sum, l.amount)))
             }
             .toList()
         val exact = near.filter { it.second == l.amount }
