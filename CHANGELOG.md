@@ -6,6 +6,8 @@ All notable changes, newest first. The format follows
 
 ## [Unreleased]
 
+## [0.3.0] - 2026-12-25
+
 ### Added
 
 - Limits by category for my book and the family's: what is left, how it goes

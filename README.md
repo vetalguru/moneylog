@@ -23,8 +23,10 @@ kept on a phone and a computer and synced through a small server at home.
 The people and sums in the pictures are made up; CI draws them from the
 tests on every change of `main`.
 
-Status: 0.2, the first published version; purchases from monobank come by
-themselves. Budgets, plans, charts, files from other banks come next. What changed: [`CHANGELOG.md`](CHANGELOG.md).
+Status: 0.3. Purchases, the family's debts, monobank, limits and the plan of
+a month work; it speaks Russian, Ukrainian and English. The plan of a year,
+charts and files from other banks come next. What changed:
+[`CHANGELOG.md`](CHANGELOG.md).
 
 ## Install
 
@@ -49,7 +51,7 @@ Settings → monobank: get a personal token on
 here each bank account is. The token can read statements and nothing else;
 it stays on the device. The bank answers once a minute and gives a month at a
 time, so three months take a few minutes with the app open. New purchases
-wait under Operations → Sort; nothing is recorded without a tap.
+wait under History → Sort; nothing is recorded without a tap.
 
 ## Layout
 
