@@ -471,6 +471,8 @@ class ScreensTest {
             fits("phone-$language-limits")
             onNodeWithText(Words.of(language).plan).performClick()
             fits("phone-$language-plan")
+            onNodeWithText(Words.of(language).year).performClick()
+            fits("phone-$language-year")
             val today = LocalDate.now()
             val rent = Entry(today.plusDays(3).toString(), Mode.EXPENSE, "14500", category = "home", source = Source.From("my-card"))
             model.record(rent.copy(whose = Whose.MINE, every = Every.QUARTER))
@@ -479,7 +481,7 @@ class ScreensTest {
             model.store.save(due.copy(body = due.body.copy(first = today.minusDays(1).toString())))
             onNodeWithText(Words.of(language).payments).performClick()
             fits("phone-$language-payments")
-            ui.payment = model.due.single()
+            ui.payment = model.coming.due.single()
             fits("phone-$language-payment")
             ui.payment = null
             ui.entry = rent.copy(date = today.toString(), every = Every.QUARTER)
@@ -490,6 +492,14 @@ class ScreensTest {
         runDesktopComposeUiTest(width = 1280, height = 820) {
             setContent { MoneylogApp(Ui(model, host)) }
             fits("desktop-$language")
+        }
+        runDesktopComposeUiTest(width = 1280, height = 1100) {
+            val ui = Ui(model, host)
+            setContent { MoneylogApp(ui) }
+            ui.budgetPart = BudgetPart.PLAN
+            ui.planMonth = null
+            ui.go(Tab.BUDGET)
+            fits("desktop-$language-year")
         }
     }
 

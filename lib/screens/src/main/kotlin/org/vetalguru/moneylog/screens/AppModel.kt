@@ -112,6 +112,8 @@ class AppModel(
 
     val folder = FolderModel(store, prefs, background, { changed() }, outside.storage)
 
+    val coming = ComingModel(store, today, ::plan)
+
     val bank = BankModel(store, prefs, background, { changed() }, outside.mono, outside.clock)
 
     @Volatile
@@ -199,45 +201,6 @@ class AppModel(
 
     /** It is to come: recording it makes a plan and no operation. */
     fun isLater(e: Entry): Boolean = e.id == null && LocalDate.parse(e.date) > today()
-
-    // --- What is to come -------------------------------------------------
-
-    val payments: Payments get() = Payments(books)
-
-    /** Payments that wait for a word. */
-    val due: List<Payment> get() = payments.due(today())
-
-    /**
-     * Records the payment as it was planned, on its own day or today if that is sooner. Returns how to
-     * take it back, or null when something has to be typed first, such as
-     * the rate of a currency.
-     */
-    fun pay(x: Payment): (() -> Unit)? {
-        val ready = plan(payEntry(x)) as? Plan.Ready ?: return null
-        store.saveAll(ready.operations)
-        return { store.delete(x.operation) }
-    }
-
-    /** The payment on the entry screen, to be changed before it is recorded. */
-    fun payEntry(x: Payment): Entry = payments.entry(x).copy(date = minOf(x.date, today()).toString())
-
-    fun forecast(shared: Boolean) = Forecast(books, shared, today(), ::plan)
-
-    fun year(shared: Boolean, year: Int) = YearPlan(books, shared, year, today(), ::plan)
-
-    /** It does not happen this time. Returns how to take it back. */
-    fun skip(x: Payment): () -> Unit {
-        val p = x.planned
-        store.save(p.copy(body = p.body.copy(done = x.date.toString())))
-        return { store.save(p) }
-    }
-
-    /** Changes what is to come; what was recorded stays. Null when something is missing. */
-    fun replan(p: Planned, e: Entry): Unit? {
-        if (plan(e) !is Plan.Ready) return null
-        store.save(p.copy(body = payments.body(e)))
-        return Unit
-    }
 
     // --- What the bank knows ---------------------------------------------
 

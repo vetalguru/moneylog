@@ -11,7 +11,7 @@ import org.vetalguru.moneylog.client.Every
 class YearPlanTest {
     private val desk = Desk("phone")
     private val app get() = desk.app
-    private fun year(shared: Boolean = false, y: Int = 2027) = app.year(shared, y)
+    private fun year(shared: Boolean = false, y: Int = 2027) = app.coming.year(shared, y)
     private fun YearPlan.sums(category: String) = rows.single { it.category.id == category }.cells.map { it.sum / 100 }
 
     private fun december() {

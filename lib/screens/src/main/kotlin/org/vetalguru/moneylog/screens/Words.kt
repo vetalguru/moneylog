@@ -197,6 +197,17 @@ interface Words {
     val noLimit: String
     val limitForMonth: String
 
+    // The year
+    val year: String
+    val onlyThisMonth: String
+    val fromThisMonth: String
+    val total: String
+    val yearHint: String
+    fun yearLeft(sum: String): String
+    fun yearShort(sum: String): String
+    fun setAside(month: String, sum: String): String
+    fun inAndOut(income: String, spending: String): String
+
     // Planned payments
     val payments: String
     val repeat: String

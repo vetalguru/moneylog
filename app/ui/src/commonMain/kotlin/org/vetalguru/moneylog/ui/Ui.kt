@@ -5,6 +5,7 @@ import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.setValue
 import androidx.compose.runtime.snapshots.Snapshot
 import androidx.compose.runtime.staticCompositionLocalOf
+import java.time.YearMonth
 import org.vetalguru.moneylog.client.Books
 import org.vetalguru.moneylog.screens.AppModel
 import org.vetalguru.moneylog.screens.Entry
@@ -92,6 +93,11 @@ class Ui(val model: AppModel, val host: Host) {
 
     var budgetPart by mutableStateOf(BudgetPart.LIMITS)
 
+    /** The month whose plan is open; null for the whole year. */
+    var planMonth: String? by mutableStateOf(YearMonth.now().toString())
+
+    val yearOpen: Boolean get() = budgetPart == BudgetPart.PLAN && planMonth == null
+
     /** A planned payment that is open over the list. */
     var payment: Payment? by mutableStateOf(null)
 
@@ -153,7 +159,7 @@ class Ui(val model: AppModel, val host: Host) {
 
     /** Records a planned payment. False where something has to be typed first. */
     fun pay(x: Payment): Boolean {
-        val undo = model.pay(x) ?: return false
+        val undo = model.coming.pay(x) ?: return false
         took(words.recorded, undo)
         return true
     }

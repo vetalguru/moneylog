@@ -2,6 +2,7 @@ package org.vetalguru.moneylog.screens
 
 import java.time.LocalDate
 import org.junit.Assert.assertEquals
+import org.junit.Assert.assertFalse
 import org.junit.Assert.assertNotNull
 import org.junit.Assert.assertNull
 import org.junit.Assert.assertTrue
@@ -12,10 +13,9 @@ import org.vetalguru.moneylog.client.Kinds
 class PaymentsTest {
     private val desk = Desk("phone")
     private val app get() = desk.app
-    private fun rent(date: LocalDate, every: Every = Every.MONTH, whose: Whose = Whose.MINE) =
-        desk.type("450").copy(category = "home", whose = whose, date = date.toString(), every = every, party = "Rent")
+    private fun rent(date: LocalDate, every: Every = Every.MONTH, whose: Whose = Whose.MINE) = desk.type("450").copy(category = "home", whose = whose, date = date.toString(), every = every, party = "Rent")
 
-    private val days get() = app.payments.until(DAY.plusYears(1)).map { it.date }
+    private val days get() = app.coming.payments.until(DAY.plusYears(1)).map { it.date }
 
     @Test
     fun `a day to come makes a plan and no operation`() {
@@ -23,7 +23,7 @@ class PaymentsTest {
         val next = app.record(rent(DAY.plusDays(3), Every.ONCE))!!
         assertEquals(DAY.toString(), next.date)
         assertEquals(before, desk.balance("my-card"))
-        assertTrue(app.due.isEmpty())
+        assertTrue(app.coming.due.isEmpty())
         assertEquals(listOf(DAY.plusDays(3)), days)
     }
 
@@ -52,7 +52,7 @@ class PaymentsTest {
         )) {
             val d = Desk("d")
             d.app.record(rent(DAY, every))
-            assertEquals(second, d.app.payments.next.single().date)
+            assertEquals(second, d.app.coming.payments.next.single().date)
         }
     }
 
@@ -61,42 +61,42 @@ class PaymentsTest {
         app.record(rent(DAY.plusDays(1), every, whose))
         val p = desk.books.planned.single()
         desk.store.save(p.copy(body = p.body.copy(first = DAY.minusDays(1).toString())))
-        return app.due.single()
+        return app.coming.due.single()
     }
 
     @Test
     fun `one tap records it on its own day, and can be taken back`() {
         val x = due(Whose.SHARED)
-        val undo = app.pay(x)!!
+        val undo = app.coming.pay(x)!!
         val rows = Operations.rows(desk.books)
         assertEquals(listOf(DAY.minusDays(1).toString() to 450_00L), rows.map { it.date to it.amount })
         assertEquals("the family owes for it", Whose.SHARED, rows.single().whose)
-        assertTrue(app.due.isEmpty())
+        assertTrue(app.coming.due.isEmpty())
         undo()
-        assertEquals(x, app.due.single())
+        assertEquals(x, app.coming.due.single())
         assertTrue(desk.books.operations.isEmpty())
     }
 
     @Test
     fun `another sum this time, the plan stays`() {
         val x = due()
-        app.record(app.payments.entry(x).copy(amount = "512", date = DAY.toString()))
+        app.record(app.coming.payments.entry(x).copy(amount = "512", date = DAY.toString()))
         assertEquals(512_00L, Operations.rows(desk.books).single().amount)
-        assertTrue(app.due.isEmpty())
-        assertEquals(450_00L, app.payments.next.single().planned.body.amount)
+        assertTrue(app.coming.due.isEmpty())
+        assertEquals(450_00L, app.coming.payments.next.single().planned.body.amount)
     }
 
     @Test
     fun `skipped, and taken back`() {
         val x = due()
-        val undo = app.skip(x)
-        assertEquals(DAY.minusDays(1).plusMonths(1), app.payments.next.single().date)
+        val undo = app.coming.skip(x)
+        assertEquals(DAY.minusDays(1).plusMonths(1), app.coming.payments.next.single().date)
         undo()
-        assertEquals(x, app.due.single())
+        assertEquals(x, app.coming.due.single())
         app.record(rent(DAY.plusDays(2), Every.ONCE))
-        val once = app.payments.next.last()
-        app.skip(once)
-        assertEquals("a single one is over", 1, app.payments.next.size)
+        val once = app.coming.payments.next.last()
+        app.coming.skip(once)
+        assertEquals("a single one is over", 1, app.coming.payments.next.size)
     }
 
     @Test
@@ -104,8 +104,8 @@ class PaymentsTest {
         val x = due()
         val computer = Desk("computer", start = false)
         computer.store.load(desk.store.backup())
-        assertNotNull(app.pay(x))
-        assertNotNull(computer.app.pay(computer.app.due.single()))
+        assertNotNull(app.coming.pay(x))
+        assertNotNull(computer.app.coming.pay(computer.app.coming.due.single()))
         computer.store.load(desk.store.backup())
         assertEquals(1, computer.books.operations.size)
         assertEquals(desk.books.operation(x.operation).map { it.id }, computer.books.operation(x.operation).map { it.id })
@@ -113,13 +113,13 @@ class PaymentsTest {
 
     @Test
     fun `changed and deleted, what was paid stays`() {
-        app.pay(due())
+        app.coming.pay(due())
         val p = desk.books.planned.single()
-        val e = app.payments.template(p)
+        val e = app.coming.payments.template(p)
         assertEquals(DAY.minusDays(1).plusMonths(1).toString(), e.date)
-        assertNull(app.replan(p, e.copy(amount = "")))
-        app.replan(p, e.copy(amount = "500", every = Every.QUARTER))
-        val x = app.payments.until(DAY.plusMonths(5))
+        assertFalse(app.coming.replan(p, e.copy(amount = "")))
+        app.coming.replan(p, e.copy(amount = "500", every = Every.QUARTER))
+        val x = app.coming.payments.until(DAY.plusMonths(5))
         assertEquals(listOf(500_00L, 500_00L), x.map { it.planned.body.amount })
         desk.store.delete(desk.books.planned.single())
         assertTrue(desk.books.planned.isEmpty())
@@ -136,10 +136,10 @@ class PaymentsTest {
         for (e in listOf(income, transfer, hers, split)) {
             val before = desk.books.planned
             assertNotNull(app.record(e))
-            val again = app.payments.template(desk.books.planned.single { it !in before })
+            val again = app.coming.payments.template(desk.books.planned.single { it !in before })
             assertEquals(e.copy(id = null), again.copy(whose = e.whose))
         }
-        assertEquals(4, app.payments.until(DAY.plusDays(1)).map { app.pay(it) }.filterNotNull().size)
+        assertEquals(4, app.coming.payments.until(DAY.plusDays(1)).map { app.coming.pay(it) }.filterNotNull().size)
         assertEquals(4, Operations.rows(desk.books).size)
     }
 
@@ -147,9 +147,9 @@ class PaymentsTest {
     fun `dollars ask for the rate where none is known`() {
         val e = desk.type("100", app.newEntry()).copy(source = Source.From("envelope-usd"), category = "gifts", rate = "41,5", date = DAY.plusDays(1).toString())
         app.record(e)
-        val x = app.payments.next.single()
-        assertNull(app.pay(x))
-        assertEquals(Missing.RATE, desk.missing(app.payments.entry(x)))
+        val x = app.coming.payments.next.single()
+        assertNull(app.coming.pay(x))
+        assertEquals(Missing.RATE, desk.missing(app.coming.payments.entry(x)))
         assertEquals(100_00L, x.planned.body.amount)
     }
 

@@ -191,6 +191,13 @@ object English : Words {
     override val planHint = "A limit holds from this month on, until you change it. Past months stay as they were."
     override val noLimit = "none"
     override val limitForMonth = "How much can be spent in a month"
+    override val year = "Year"
+    override val onlyThisMonth = "This month only"
+    override val fromThisMonth = "And on"
+    override val total = "Total"
+    override val yearHint =
+        "Past months show what was spent. Ahead are the limits; with no limit, the planned " +
+            "payments or the usual sum, whichever is more."
     override val payments = "Payments"
     override val repeat = "Repeat"
     override val schedule = "Plan it"
@@ -285,6 +292,11 @@ object English : Words {
         FolderProblem.OTHER -> "The NAS answered with an error"
         FolderProblem.CLOCK -> "The clocks here and on the NAS differ. Check the time."
     }
+
+    override fun yearLeft(sum: String) = "$sum left in the year"
+    override fun yearShort(sum: String) = "$sum short in the year"
+    override fun setAside(month: String, sum: String) = "$month costs more than it brings. Put aside $sum a month until then."
+    override fun inAndOut(income: String, spending: String) = "income $income, spending $spending"
 
     override fun every(e: Every) = when (e) {
         Every.ONCE -> "once"
