@@ -29,4 +29,5 @@ case "$level" in
   integration) pkgs=("${integration[@]}") ;;
   *) echo "level must be unit or integration, got '$level'" >&2; exit 2 ;;
 esac
-go test -race -covermode=atomic -coverpkg=./... -coverprofile="$out" "${pkgs[@]}"
+# Never from the cache: a cached result carries the lines of older code.
+go test -count=1 -race -covermode=atomic -coverpkg=./... -coverprofile="$out" "${pkgs[@]}"
