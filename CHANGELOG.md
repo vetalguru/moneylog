@@ -6,7 +6,15 @@ All notable changes, newest first. The format follows
 
 ## [Unreleased]
 
+## [0.1.0] - 2026-12-25
+
+The first version to use every day.
+
 ### Added
+
+- The app for Android, Linux and Windows: entry, operations, family,
+  accounts and settings on a phone; a table with a line to type into on a
+  computer; light and dark; Russian and Ukrainian.
 
 - The rules of the personal and the family book: purchases with a split
   receipt, the share of an income, compensations, refunds, transfers and
@@ -18,3 +26,6 @@ All notable changes, newest first. The format follows
 - The store on a device: works with no network and no server, syncs with a
   server when one is connected, takes over the books that are already there,
   and can write everything to a file and load it back.
+- What the screens hold and do: quick entry with a keypad that adds up,
+  split receipts, exchange, family debts, accounts, search, a table for
+  spreadsheets, Russian and Ukrainian.
