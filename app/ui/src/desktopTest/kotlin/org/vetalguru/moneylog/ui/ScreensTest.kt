@@ -296,16 +296,16 @@ class ScreensTest {
             put(3_000 + n * 250, "cafe")
             put(2_500, "bills")
         }
-        val bike = Goal("bike", store.mine.id, GoalBody("Велосипед", 28_000_00, by = today.plusMonths(4).toString(), monthly = 3_000_00))
-        val trip = Goal("trip", store.mine.id, GoalBody("Горы", 1_200_00, Currency.USD, order = 1))
+        val bike = Goal("bike", store.books.mine!!, GoalBody("Велосипед", 28_000_00, by = today.plusMonths(4).toString(), monthly = 3_000_00))
+        val trip = Goal("trip", store.books.mine!!, GoalBody("Горы", 1_200_00, Currency.USD, order = 1))
         store.save(bike)
         store.save(trip)
-        store.setPicture(store.mine.id, bike.id, photo)
+        store.setPicture(store.books.mine!!, bike.id, photo)
         Goals.put(store, bike, 9_500_00, today)
-        val laptop = model.guide.make(ReadyAccount("Ноутбук", AccountType.LOAN), store.mine.id)
+        val laptop = model.guide.make(ReadyAccount("Ноутбук", AccountType.LOAN), store.books.mine!!)
         val terms = LoanBody("18.5", "annuity", today.plusDays(9).toString(), months = 14, total = 48_000_00)
         model.saveLoan(laptop, 36_000_00, terms, "my-card")
-        store.setPicture(store.mine.id, laptop.id, photo)
+        store.setPicture(store.books.mine!!, laptop.id, photo)
         val w = Words.of(language)
         for ((theme, width) in listOf("light" to 360, "dark" to 360, "light" to 1280)) {
             runDesktopComposeUiTest(width = width, height = if (width == 360) 3000 else 1700) {
