@@ -54,12 +54,13 @@ fun AccountsScreen(modifier: Modifier = Modifier) {
 @Composable
 private fun BookCard(book: String, name: String, tone: Color, onOpen: (Account) -> Unit) {
     val ui = LocalUi.current
+    val w = ui.words
     Card {
         Heading(name, color = tone)
-        Quiet(Accounts.totals(ui.books, book).joinToString(" · ") { (c, sum) -> money(sum, c) })
+        Quiet(Accounts.totals(ui.books, book).joinToString(" · ") { (c, sum) -> w.money(sum, c) })
         val list = ui.books.accounts.filter { it.book == book && !it.closed }
         for (a in list) AccountLine(a) { onOpen(a) }
-        SmallButton(ui.words.newAccount, {
+        SmallButton(w.newAccount, {
             val order = (ui.books.accounts.filter { it.book == book }.maxOfOrNull { it.order } ?: 0) + 1
             onOpen(Account(ui.model.store.newOperationId(), book, "", AccountType.CARD, order = order))
         })
@@ -69,11 +70,12 @@ private fun BookCard(book: String, name: String, tone: Color, onOpen: (Account) 
 @Composable
 private fun AccountLine(a: Account, onOpen: () -> Unit) {
     val ui = LocalUi.current
+    val w = ui.words
     Line(
         a.name,
-        money(ui.books.balance(a), a.currency),
+        w.money(ui.books.balance(a), a.currency),
         Modifier.clickable(role = Role.Button, onClick = onOpen).padding(vertical = 6.dp),
-        below = ui.words.type(a.type).takeIf { it != a.name },
+        below = w.type(a.type).takeIf { it != a.name },
     )
 }
 

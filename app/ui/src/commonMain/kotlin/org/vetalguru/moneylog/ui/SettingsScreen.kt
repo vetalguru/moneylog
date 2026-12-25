@@ -18,6 +18,7 @@ import java.time.LocalDate
 import org.vetalguru.moneylog.client.Category
 import org.vetalguru.moneylog.client.Person
 import org.vetalguru.moneylog.screens.Catalog
+import org.vetalguru.moneylog.screens.Words
 
 @Composable
 fun SettingsScreen(modifier: Modifier = Modifier) {
@@ -32,11 +33,20 @@ fun SettingsScreen(modifier: Modifier = Modifier) {
         CategoriesCard()
         Card {
             Heading(w.language)
-            Segments(listOf(null to w.asInSystem, "ru" to "Русский", "uk" to "Українська"), ui.model.language, { ui.model.language = it })
+            LanguagePick()
             Heading(w.theme)
             Segments(listOf(null to w.asInSystem, "light" to w.light, "dark" to w.dark), ui.theme, { ui.model.theme = it })
         }
         Quiet("moneylog, ${w.version.lowercase()} ${ui.host.version}")
+    }
+}
+
+/** The system's language, or one of ours, each named in itself. */
+@Composable
+fun LanguagePick() {
+    val ui = LocalUi.current
+    Tiles(listOf<Pair<String?, String>>(null to ui.words.asInSystem) + Words.languages, 2) { (code, name), m ->
+        Choice(name, code == ui.language, { ui.model.language = code }, m)
     }
 }
 
@@ -112,7 +122,7 @@ private fun AutoCopy() {
         return
     }
     Text(c.folder!!, fontWeight = FontWeight.SemiBold)
-    if (c.failed) Quiet(w.copyFailed, color = LocalPalette.current.bad) else c.last?.let { Quiet(w.lastCopy(clock(it))) }
+    if (c.failed) Quiet(w.copyFailed, color = LocalPalette.current.bad) else c.last?.let { Quiet(w.lastCopy(clock(it, w))) }
     Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
         SmallButton(w.pickFolder, { ui.host.pickFolder(ui.model::pickFolder) }, Modifier.weight(1f))
         SmallButton(w.stopCopies, { ui.model.pickFolder(null) }, Modifier.weight(1f))

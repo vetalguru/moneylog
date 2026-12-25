@@ -57,7 +57,7 @@ wait under Operations → Sort; nothing is recorded without a tap.
 |---|---|
 | `lib/core/` | the accounting rules, plain Kotlin with no dependencies |
 | `lib/client/` | the store on a device, sync, a copy in a file |
-| `lib/screens/` | what the screens hold and do, in Russian and Ukrainian |
+| `lib/screens/` | what the screens hold and do, in Russian, Ukrainian and English |
 | `lib/jdbc/` | SQLite on a computer for `lib/client` |
 | `app/ui/` | the screens, Compose Multiplatform |
 | `app/android/`, `app/desktop/` | the phone app; the Linux and Windows app |

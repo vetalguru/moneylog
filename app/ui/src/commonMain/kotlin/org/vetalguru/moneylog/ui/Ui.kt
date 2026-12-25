@@ -69,6 +69,8 @@ class Ui(val model: AppModel, val host: Host) {
         private set
     var words by mutableStateOf(words())
         private set
+    var language by mutableStateOf(model.language)
+        private set
     var theme by mutableStateOf(model.theme)
         private set
 
@@ -103,6 +105,7 @@ class Ui(val model: AppModel, val host: Host) {
         if (books !== before) inbox = Inbox(books).items()
         isNew = model.isNew
         words = words()
+        language = model.language
         theme = model.theme
         if (started) entry = model.newEntry()
     }

@@ -50,7 +50,7 @@ fun OperationsScreen(modifier: Modifier = Modifier) {
     LazyColumn(modifier, contentPadding = PaddingValues(16.dp), verticalArrangement = Arrangement.spacedBy(2.dp)) {
         item {
             Column(Modifier.padding(bottom = 8.dp), verticalArrangement = Arrangement.spacedBy(12.dp)) {
-                ScreenTitle(w.spentIn(w.month(month), money(Operations.spent(ui.books, ui.scope, month))))
+                ScreenTitle(w.spentIn(w.month(month), w.money(Operations.spent(ui.books, ui.scope, month))))
                 Segments(listOf(Scope.ALL to w.all, Scope.MINE to w.mine, Scope.SHARED to w.shared), ui.scope, { ui.scope = it }, color = {
                     when (it) {
                         Scope.ALL -> null
@@ -94,11 +94,11 @@ private fun OperationLine(r: OperationRow, onClick: () -> Unit) {
             Text(name(r, ui.words), fontWeight = FontWeight.SemiBold, maxLines = 1, overflow = TextOverflow.Ellipsis)
             Quiet(details(r, ui.words))
         }
-        Text(sum(r), fontWeight = FontWeight.SemiBold, maxLines = 1)
+        Text(sum(r, ui.words), fontWeight = FontWeight.SemiBold, maxLines = 1)
     }
 }
 
-internal fun sum(r: OperationRow) = (if (r.income) "+" else "") + money(r.amount, r.currency)
+internal fun sum(r: OperationRow, w: Words) = (if (r.income) "+" else "") + w.money(r.amount, r.currency)
 internal fun name(r: OperationRow, w: Words) = r.title.ifEmpty { w.type(r.type) }
 internal fun whose(r: OperationRow, w: Words) = when (r.whose) {
     Whose.MINE -> w.mine

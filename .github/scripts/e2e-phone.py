@@ -116,13 +116,14 @@ def online():
     raise SystemExit("the emulator has no network")
 
 
+# The emulator's system is in English, and so is the app.
 def buy(keys, category, whose, button):
     for k in keys:
         tap(k)
     tap(category)
     tap(whose)
     tap(button)
-    find("Введи сумму")
+    find("Enter the amount")
 
 
 def pick_folder():
@@ -143,46 +144,46 @@ adb("logcat", "-c")
 start()
 
 # The first start: a name, no server.
-find("Начнём", wait=60)
+find("Let's start", wait=60)
 shot("1-welcome")
-write("Как тебя зовут", "Alex")
-tap("Начать")
-find("Введи сумму")
-buy("450", "Продукты", "Семейное", "Записать, семья вернёт 450 ₴")
+write("Your name", "Alex")
+tap("Start")
+find("Enter the amount")
+buy("450", "Groceries", "Family", "Save, family owes you ₴450")
 shot("2-entry")
 
 # The records are there after the process died.
 adb("shell", "am", "force-stop", APP)
 start()
-tap("Операции", wait=60)
-find("450 ₴")
+tap("History", wait=60)
+find("₴450")
 shot("3-operations")
 
 # A server, connected later.
 online()
-tap("Настройки")
-write("Адрес", SERVER)
-write("Логин", "alex")
-write("Пароль", "ci-password-1")
-tap("Подключить")
-find("Отключить", wait=40)
+tap("Settings")
+write("Address", SERVER)
+write("Login", "alex")
+write("Password", "ci-password-1")
+tap("Connect")
+find("Disconnect", wait=40)
 shot("4-connected")
 
 # A purchase with no network.
 network(False)
-tap("Ввод")
-buy("95", "Кафе", "Моё", "Записать")
-tap("Операции")
-tap("Настройки")
+tap("Add")
+buy("95", "Eating out", "Mine", "Save")
+tap("History")
+tap("Settings")
 shot("5-offline")
 network(True)
-tap("Синхронизировать")
+tap("Sync now")
 end = time.time() + 60
-while not any(s.startswith("Синхронизировано") for s, _ in nodes()):
+while not any(s.startswith("Synced") for s, _ in nodes()):
     if time.time() > end:
         shot("failed")
         raise SystemExit(f"not synced: {sorted({s for s, _ in nodes()})}")
-    tap("Синхронизировать")
+    tap("Sync now")
     time.sleep(3)
 
 # The computer sees both and records its own.
@@ -191,9 +192,9 @@ subprocess.run(
     check=True,
     env={**os.environ, "MONEYLOG_E2E_URL": "http://127.0.0.1:8090"},
 )
-tap("Синхронизировать")
+tap("Sync now")
 time.sleep(3)
-tap("Операции")
+tap("History")
 find("Computer")
 shot("6-both")
 
@@ -201,9 +202,9 @@ shot("6-both")
 # newest one from it. Before Android 11 the picker hides the phone's storage.
 if int(adb("shell", "getprop", "ro.build.version.sdk")) >= 30:
     adb("shell", "mkdir", "-p", "/sdcard/Documents/copies")
-    tap("Настройки")
+    tap("Settings")
     scroll()
-    tap("Выбрать папку")
+    tap("Choose a folder")
     pick_folder()
     find("Documents/copies")
     shot("7-copies")
@@ -213,10 +214,10 @@ if int(adb("shell", "getprop", "ro.build.version.sdk")) >= 30:
     adb("uninstall", APP)
     adb("install", APK)
     start()
-    tap("Папка с копиями", wait=60)
+    tap("I have a folder with copies", wait=60)
     pick_folder()
-    tap("Операции")
-    for sum in ("450 ₴", "95 ₴", "120 ₴"):
+    tap("History")
+    for sum in ("₴450", "₴95", "₴120"):
         find(sum)
     shot("8-from-the-copy")
 

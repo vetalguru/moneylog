@@ -49,6 +49,7 @@ import androidx.compose.ui.text.style.TextDecoration
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
+import java.math.BigDecimal
 import org.vetalguru.moneylog.client.Account
 import org.vetalguru.moneylog.client.Books
 import org.vetalguru.moneylog.core.Amounts
@@ -175,12 +176,12 @@ private fun Sum(e: Entry, onChange: (Entry) -> Unit) {
     val ui = LocalUi.current
     val p = LocalPalette.current
     val sign = e.currency(ui.books).sign
-    val text = Keypad.pretty(e.amount).ifEmpty { "0" }
+    val text = ui.words.number(Keypad.pretty(e.amount).ifEmpty { "0" })
+    val sum = ui.words.signed(text, sign)
     Text(
-        "$text\u00A0$sign",
+        sum,
         Modifier.fillMaxWidth().clip(RoundedCornerShape(12.dp)).clickable { onChange(e.copy(field = Field.AMOUNT)) }.semantics {
-            contentDescription =
-                "$text $sign"
+            contentDescription = sum
         },
         fontSize = if (text.length > 12) 34.sp else 52.sp,
         lineHeight = 58.sp,
@@ -265,29 +266,32 @@ private fun spentHint(e: Entry, books: Books, w: Words): String {
     val month = e.date.take(7)
     val name = Catalog.name(books, category)
     val spent = Operations.spent(books, scope, month, category)
-    val limit = Budget(books, scope == Scope.SHARED, month).limit(category) ?: return w.spentOn(name, money(spent))
+    val limit = Budget(books, scope == Scope.SHARED, month).limit(category) ?: return w.spentOn(name, w.money(spent))
     // What is typed counts already: the line answers "can I".
     val typed = if (e.id == null && e.currency(books) == Currency.BASE && e.whose != Whose.SPLIT) e.total(books) ?: 0 else 0
     val left = limit - spent - typed
-    return if (left >= 0) w.leftOn(name, money(left), money(limit)) else w.overOn(name, money(-left))
+    return if (left >= 0) w.leftOn(name, w.money(left), w.money(limit)) else w.overOn(name, w.money(-left))
 }
 
 @Composable
 private fun SplitParts(e: Entry, onChange: (Entry) -> Unit) {
     val ui = LocalUi.current
+    val w = ui.words
     val p = LocalPalette.current
     val c = e.currency(ui.books)
     val total = e.total(ui.books) ?: 0
     val own = Amounts.parse(e.own, c) ?: 0
     Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-        NumberBox(ui.words.familyPart, money(maxOf(total - own, 0), c), false, p.sharedText, p.sharedSoft) {
+        NumberBox(w.familyPart, w.money(maxOf(total - own, 0), c), false, p.sharedText, p.sharedSoft) {
             onChange(e.copy(field = Field.AMOUNT))
         }
-        NumberBox(ui.words.myPart, Keypad.pretty(e.own).ifEmpty { "0" } + "\u00A0" + c.sign, e.field == Field.OWN, p.mineText, p.mineSoft) {
+        NumberBox(w.myPart, w.box(e.own, c), e.field == Field.OWN, p.mineText, p.mineSoft) {
             onChange(e.copy(field = Field.OWN))
         }
     }
 }
+
+private fun Words.box(typed: String, c: Currency) = signed(number(Keypad.pretty(typed).ifEmpty { "0" }), c.sign)
 
 /** A number the keypad can type into. */
 @Composable
@@ -307,7 +311,7 @@ private fun RateRow(e: Entry, onChange: (Entry) -> Unit) {
     val ui = LocalUi.current
     val p = LocalPalette.current
     Row {
-        val text = ui.words.rateIs(e.rate.ifEmpty { "?" }, e.currency(ui.books).sign)
+        val text = ui.words.rateIs(ui.words.number(e.rate).ifEmpty { "?" }, e.currency(ui.books).sign)
         NumberBox(ui.words.rate, text, e.field == Field.RATE, p.ink, p.card) { onChange(e.copy(field = Field.RATE)) }
     }
 }
@@ -374,7 +378,7 @@ private fun ColumnScope.Income(e: Entry, onChange: (Entry) -> Unit, plan: Plan) 
     Sum(e, onChange)
     val shared = (plan as? Plan.Ready)?.effect as? Effect.Shared
     val percent = e.sharePercent ?: ui.books.sharePercent
-    Hint(e, onChange, shared?.let { w.shareOf(percent, money(it.toFamily), money(it.left)) }.orEmpty())
+    Hint(e, onChange, shared?.let { w.shareOf(percent, w.money(it.toFamily), w.money(it.left)) }.orEmpty())
     val someone = e.source as? Source.Someone
     if (someone == null) Categories(e, income = true, p.mineText, p.mineSoft) { onChange(e.copy(category = it)) }
     Sources(e, onChange, people = true)
@@ -400,9 +404,7 @@ private fun ColumnScope.Transfer(e: Entry, onChange: (Entry) -> Unit, plan: Plan
     Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
         NumberBox(
             w.give,
-            Keypad.pretty(e.amount).ifEmpty {
-                "0"
-            } + "\u00A0" + c.sign,
+            w.box(e.amount, c),
             e.field == Field.AMOUNT,
             p.ink,
             p.card,
@@ -410,9 +412,7 @@ private fun ColumnScope.Transfer(e: Entry, onChange: (Entry) -> Unit, plan: Plan
         if (to != null && e.needsReceived(ui.books)) {
             NumberBox(
                 w.receive,
-                Keypad.pretty(e.received).ifEmpty {
-                    "0"
-                } + "\u00A0" + to.currency.sign,
+                w.box(e.received, to.currency),
                 e.field == Field.RECEIVED,
                 p.ink,
                 p.card,
@@ -434,23 +434,26 @@ private fun transferHint(e: Entry, books: Books, plan: Plan, w: Words): String {
     val rate = when {
         !e.needsReceived(books) -> null
         from == Currency.BASE -> Keypad.rateOf(given, got, to.currency)?.let {
-            w.rateIs(it.toPlainString().replace('.', ','), to.currency.sign)
+            w.rateIs(w.shown(it), to.currency.sign)
         }
-        to.currency == Currency.BASE -> Keypad.rateOf(got, given, from)?.let { w.rateIs(it.toPlainString().replace('.', ','), from.sign) }
+        to.currency == Currency.BASE -> Keypad.rateOf(got, given, from)?.let { w.rateIs(w.shown(it), from.sign) }
         else -> null
     }
     return rate ?: when (effect) {
-        is Effect.Settles -> if (effect.claim == Claim.BACK) w.closesDebt(money(effect.amount)) else w.closesShare(money(effect.amount))
+        is Effect.Settles -> if (effect.claim == Claim.BACK) w.closesDebt(w.money(effect.amount)) else w.closesShare(w.money(effect.amount))
         is Effect.Gift -> w.gift
         else -> ""
     }
 }
+
+private fun Words.shown(rate: BigDecimal) = number(rate.toPlainString().replace('.', ','))
 
 internal fun hryvnias(books: Books): List<Account> = Catalog.accounts(books).filter { it.currency == Currency.BASE }
 
 @Composable
 internal fun AccountTiles(accounts: List<Account>, chosen: String?, onPick: (String) -> Unit) {
     val ui = LocalUi.current
+    val w = ui.words
     val p = LocalPalette.current
     Tiles(accounts, 3) { a, m ->
         val mine = a.book == ui.books.mine
@@ -463,7 +466,7 @@ internal fun AccountTiles(accounts: List<Account>, chosen: String?, onPick: (Str
             m,
             if (mine) p.mineText else p.sharedText,
             if (mine) p.mineSoft else p.sharedSoft,
-            below = money(
+            below = w.money(
                 ui.books.balance(a),
                 a.currency,
             ),
@@ -498,7 +501,7 @@ private fun KeyButton(k: String, modifier: Modifier, onClick: () -> Unit) {
             .semantics { if (k == Entry.BACK) contentDescription = ui.words.delete },
         contentAlignment = Alignment.Center,
     ) {
-        if (k == Entry.BACK) LineIcon("erase", p.ink) else Text(k, fontSize = 23.sp, fontWeight = FontWeight.Medium)
+        if (k == Entry.BACK) LineIcon("erase", p.ink) else Text(ui.words.number(k), fontSize = 23.sp, fontWeight = FontWeight.Medium)
     }
 }
 
@@ -532,8 +535,8 @@ private fun RecordButton(e: Entry, plan: Plan, onRecord: () -> Unit) {
 }
 
 private fun recordText(effect: Effect, books: Books, w: Words): String = when (effect) {
-    is Effect.FamilyOwesMe -> w.familyReturns(money(effect.amount))
-    is Effect.FamilyOwes -> w.familyReturnsTo(books.person(effect.person)?.name.orEmpty(), money(effect.amount))
-    is Effect.IOwe -> w.youReturn(money(effect.amount))
+    is Effect.FamilyOwesMe -> w.familyReturns(w.money(effect.amount))
+    is Effect.FamilyOwes -> w.familyReturnsTo(books.person(effect.person)?.name.orEmpty(), w.money(effect.amount))
+    is Effect.IOwe -> w.youReturn(w.money(effect.amount))
     else -> w.record
 }

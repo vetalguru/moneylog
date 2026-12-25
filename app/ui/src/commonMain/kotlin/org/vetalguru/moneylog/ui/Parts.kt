@@ -51,8 +51,6 @@ import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.em
 import androidx.compose.ui.unit.sp
 import androidx.compose.ui.window.Dialog
-import org.vetalguru.moneylog.core.Amounts
-import org.vetalguru.moneylog.core.Currency
 
 /** What a tile lies on: white on the grey screen, grey on a white card. */
 private val LocalTile = compositionLocalOf<Color?> { null }
@@ -74,9 +72,6 @@ fun Fitted(text: String, color: Color, size: TextUnit, weight: FontWeight, modif
         autoSize = TextAutoSize.StepBased(minFontSize = 9.sp, maxFontSize = size, stepSize = 0.5.sp),
     )
 }
-
-/** A sum on the screen. */
-fun money(minor: Long, currency: Currency = Currency.BASE): String = Amounts.format(minor, currency)
 
 @Composable
 fun Title(text: String, modifier: Modifier = Modifier) {
@@ -267,6 +262,7 @@ fun Input(
     onDone: (() -> Unit)? = null,
 ) {
     val p = LocalPalette.current
+    val w = LocalUi.current.words
     Column(modifier, verticalArrangement = Arrangement.spacedBy(4.dp)) {
         if (label.isNotEmpty()) Quiet(label)
         Row(
@@ -276,8 +272,8 @@ fun Input(
             verticalAlignment = Alignment.CenterVertically,
         ) {
             BasicTextField(
-                value = value,
-                onValueChange = onChange,
+                value = if (number) w.number(value) else value,
+                onValueChange = { onChange(if (number) w.typed(it) else it) },
                 singleLine = true,
                 textStyle = TextStyle(color = p.ink, fontSize = fontSize, fontWeight = if (number) FontWeight.Bold else FontWeight.Normal),
                 cursorBrush = SolidColor(p.ink),

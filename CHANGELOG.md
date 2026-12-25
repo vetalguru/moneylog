@@ -15,6 +15,9 @@ All notable changes, newest first. The format follows
 - The plan of this month and the next: the usual sums of the last three
   months beside the limits, and what an ordinary income leaves without a
   purpose.
+- English, with its own way of writing sums and dates. The language is the
+  system's, or the one picked at the first start or in the settings; a system
+  in any other language reads English.
 
 ### Fixed
 
@@ -26,6 +29,8 @@ All notable changes, newest first. The format follows
 
 ### Changed
 
+- The CSV table follows the system's decimal sign, so that a spreadsheet on
+  it opens the file in columns.
 - On a phone the settings open from the corner of a screen; their place in
   the bar went to the budget.
 

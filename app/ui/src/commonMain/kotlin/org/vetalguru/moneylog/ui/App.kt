@@ -187,11 +187,11 @@ fun syncLine(s: SyncState, w: Words): String = when {
     s.problem != null -> w.problem(s.problem!!)
     s.server == null -> w.notConnected
     s.waiting > 0 -> w.waiting(s.waiting)
-    else -> s.last?.let { w.lastSync(clock(it)) }.orEmpty()
+    else -> s.last?.let { w.lastSync(clock(it, w)) }.orEmpty()
 }
 
-internal fun clock(ms: Long): String =
-    Instant.ofEpochMilli(ms).atZone(ZoneId.systemDefault()).format(DateTimeFormatter.ofPattern("dd.MM HH:mm"))
+internal fun clock(ms: Long, w: Words): String =
+    Instant.ofEpochMilli(ms).atZone(ZoneId.systemDefault()).format(DateTimeFormatter.ofPattern(w.clock, w.locale))
 
 @Composable
 private fun NoticeBar(modifier: Modifier) {
