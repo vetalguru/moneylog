@@ -172,6 +172,9 @@ var (
 
 func fail(field, msg string) *FieldError { return &FieldError{Field: field, Message: msg} }
 
+// currencies an account can hold: money and coins.
+var currencies = []string{base, "USD", "EUR", "BTC", "ETH", "USDT", "USDC", "BNB", "SOL", "XRP", "TON"}
+
 func oneOf(s string, list ...string) bool {
 	for _, l := range list {
 		if s == l {
@@ -297,7 +300,7 @@ func checkLine(l Line) *FieldError {
 	switch {
 	case !accRe.MatchString(l.Acc):
 		return fail("acc", "is not an account")
-	case !oneOf(l.Currency, base, "USD", "EUR", "BTC"):
+	case !oneOf(l.Currency, currencies...):
 		return fail("currency", "is not a currency")
 	case l.Amount == 0 || !bounded(l.Amount):
 		return fail("amount", "is out of range")
@@ -339,7 +342,7 @@ func checkAccount(a Account) *FieldError {
 	if !oneOf(a.Type, "card", "cash", "deposit", "bond", "crypto", "other") {
 		return fail("type", "is not a type of account")
 	}
-	if !oneOf(a.Currency, base, "USD", "EUR", "BTC") {
+	if !oneOf(a.Currency, currencies...) {
 		return fail("currency", "is not a currency")
 	}
 	return checkOrder(a.Order)

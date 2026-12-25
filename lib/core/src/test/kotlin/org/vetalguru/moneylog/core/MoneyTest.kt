@@ -50,6 +50,8 @@ class MoneyTest {
         assertEquals("1${s}234${s}567,01$s$", Amounts.format(1_234_567_01, Currency.USD))
         assertEquals("0,0123$s₿", Amounts.format(1_230_000, Currency.BTC))
         assertEquals("2$s₿", Amounts.format(200_000_000, Currency.BTC))
+        assertEquals("1${s}234,5${s}ETH", Amounts.format(123_450_000_000, Currency.ETH))
+        assertEquals(listOf("UAH", "USD", "EUR"), Currency.entries.filterNot { it.isCoin }.map { it.name })
     }
 
     @Test

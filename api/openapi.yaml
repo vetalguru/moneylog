@@ -263,7 +263,7 @@ components:
               value: { type: integer, format: int64, description: In kopecks }
     Currency:
       type: string
-      enum: [UAH, USD, EUR, BTC]
+      enum: [UAH, USD, EUR, BTC, ETH, USDT, USDC, BNB, SOL, XRP, TON]
     Account:
       type: object
       additionalProperties: false

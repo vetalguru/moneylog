@@ -5,14 +5,25 @@ import java.math.RoundingMode
 
 /**
  * A currency the books can hold. Amounts are whole numbers of the smallest
- * unit: kopecks, cents, satoshi. Never floating point.
+ * unit: kopecks, cents, satoshi. Never floating point. Every coin has eight
+ * decimals here, as exchanges show it, whatever its own network divides it by.
  */
 enum class Currency(val digits: Int, val sign: String) {
     UAH(digits = 2, sign = "₴"),
     USD(digits = 2, sign = "$"),
     EUR(digits = 2, sign = "€"),
     BTC(digits = 8, sign = "₿"),
+    ETH(digits = 8, sign = "ETH"),
+    USDT(digits = 8, sign = "USDT"),
+    USDC(digits = 8, sign = "USDC"),
+    BNB(digits = 8, sign = "BNB"),
+    SOL(digits = 8, sign = "SOL"),
+    XRP(digits = 8, sign = "XRP"),
+    TON(digits = 8, sign = "TON"),
     ;
+
+    /** Not a state's money: its price comes from a market, not from the National Bank. */
+    val isCoin: Boolean get() = this >= BTC
 
     companion object {
         /** Every line also carries its value in this currency; reports and debts use it. */
@@ -98,10 +109,10 @@ object Amounts {
     fun plain(minor: Long, currency: Currency = Currency.BASE): String {
         val abs = BigDecimal(minor).abs().movePointLeft(currency.digits)
         val cents = abs.stripTrailingZeros().scale() > 0
-        // Bitcoin shows as many decimals as it has; money shows both or none.
+        // A coin shows as many decimals as it has; money shows both or none.
         val shown = if (!cents) {
             abs.setScale(0)
-        } else if (currency == Currency.BTC) {
+        } else if (currency.isCoin) {
             abs.stripTrailingZeros()
         } else {
             abs

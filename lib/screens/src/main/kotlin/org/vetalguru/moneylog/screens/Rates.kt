@@ -2,11 +2,13 @@ package org.vetalguru.moneylog.screens
 
 import java.io.IOException
 import java.math.BigDecimal
+import java.math.RoundingMode
 import java.time.LocalDate
+import java.util.concurrent.CopyOnWriteArraySet
 import java.util.concurrent.Executor
 import org.vetalguru.moneylog.client.Account
 import org.vetalguru.moneylog.client.Books
-import org.vetalguru.moneylog.client.Nbu
+import org.vetalguru.moneylog.client.RefusedException
 import org.vetalguru.moneylog.client.Store
 import org.vetalguru.moneylog.core.Currency
 import org.vetalguru.moneylog.core.Rate
@@ -15,9 +17,10 @@ import org.vetalguru.moneylog.core.Rate
 data class RateOn(val rate: BigDecimal, val date: String)
 
 /**
- * What currencies are worth: the National Bank's rates, those typed by hand
- * and those of recorded operations, whichever is newer. A synced setting of
- * the family book keeps the last rate of each month.
+ * What currencies are worth: the National Bank's rates, a market's prices of
+ * coins, those typed by hand and those of recorded operations, whichever is
+ * newer. A synced setting of the family book keeps the last rate of each
+ * month.
  */
 class Rates(private val books: Books) {
     private val known = HashMap<Currency, List<RateOn>>()
@@ -74,54 +77,123 @@ class Rates(private val books: Books) {
     }
 }
 
-/** Asks the National Bank once a day, if the person wants it. Each device decides for itself. */
+/** Who is asked for rates. */
+enum class RateSource { BANK, MARKET }
+
+/** Why there is no newer rate from [source]: its answer's HTTP [status], or null with no answer at all. */
+data class RateProblem(val source: RateSource, val status: Int?)
+
+/**
+ * Asks for rates, if the person wants it: the National Bank once a day, the
+ * market every hour for the coins that are held. Each device decides for
+ * itself. With no network the last known rates stay, each with its day.
+ */
 class RatesModel(
     private val store: Store,
     private val prefs: Prefs,
     private val background: Executor,
     private val changed: () -> Unit,
     private val today: () -> LocalDate,
-    private val now: () -> Long,
-    private val bank: () -> Nbu,
+    private val outside: Outside,
 ) {
-    /** The last try failed. */
+    /** What went wrong the last time. */
     @Volatile
-    var failed = false
+    var problems: List<RateProblem> = emptyList()
         private set
+
+    /** Coins the market does not trade: their rate is typed by hand. */
+    @Volatile
+    var notTraded: List<Currency> = emptyList()
+        private set
+
+    /** When rates last came, in seconds. */
+    val last: Long? get() = prefs[LAST]?.toLongOrNull()
 
     @Volatile
     private var asked: Long? = null
+
+    // A coin of an account that is only being made.
+    private val wanted = CopyOnWriteArraySet<Currency>()
 
     var on: Boolean
         get() = prefs[ON] != null
         set(value) {
             prefs[ON] = if (value) "1" else null
-            failed = false
-            asked = null
+            problems = emptyList()
             changed()
-            tick()
+            if (value) refresh()
         }
+
+    /** Asks now, whatever is known. */
+    fun refresh() {
+        prefs[DAY] = null
+        prefs[HOUR] = null
+        asked = null
+        tick()
+    }
+
+    /** The rate of [c] is needed now. Does nothing when it is known or the person does not want to ask. */
+    fun want(c: Currency) {
+        if (!on || !c.isCoin || !wanted.add(c) || Rates(store.books).of(c) != null) return
+        prefs[HOUR] = null
+        asked = null
+        tick()
+    }
 
     /** Call it every minute while the app is open. */
     fun tick() {
+        val now = outside.clock()
         val day = today().toString()
-        if (!on || store.isEmpty || prefs[DAY] == day || asked?.let { now() - it in 0 until PAUSE } == true) return
-        asked = now()
+        val byBank = prefs[DAY] != day
+        val coins = coins().takeIf { prefs[HOUR]?.toLongOrNull()?.let { now - it in 0 until HOUR_SECONDS } != true }.orEmpty()
+        if (!on || store.isEmpty || !byBank && coins.isEmpty() || asked?.let { now - it in 0 until PAUSE } == true) return
+        asked = now
         background.execute {
-            failed = try {
-                for (r in bank().rates()) Rates.set(store, r.currency, RateOn(r.rate, minOf(r.date.toString(), day)))
-                prefs[DAY] = day
-                false
-            } catch (_: IOException) {
-                true
-            }
+            // One that does not answer is no reason to do without the other.
+            problems = listOfNotNull(
+                if (byBank) attempt(RateSource.BANK) { askBank(day) } else null,
+                if (coins.isNotEmpty()) attempt(RateSource.MARKET) { askMarket(coins, day, now) } else null,
+            )
+            if (problems.isEmpty()) prefs[LAST] = now.toString()
             changed()
         }
+    }
+
+    private fun coins() = (store.books.accounts.filterNot { it.closed }.map { it.currency } + wanted).filter { it.isCoin }.distinct()
+
+    private fun askBank(day: String) {
+        for (r in outside.nbu().rates()) Rates.set(store, r.currency, RateOn(r.rate, minOf(r.date.toString(), day)))
+        prefs[DAY] = day
+    }
+
+    private fun askMarket(coins: List<Currency>, day: String, now: Long) {
+        // Without the bank there is nothing to turn dollars into hryvnias with, and its own problem says so.
+        val dollar = Rates(store.books).of(Currency.USD)?.rate ?: return
+        val market = outside.market()
+        val prices = coins.associateWith(market::price)
+        for ((c, price) in prices) {
+            if (price != null) Rates.set(store, c, RateOn((price * dollar).setScale(PRICE_DIGITS, RoundingMode.HALF_UP).stripTrailingZeros(), day))
+        }
+        notTraded = prices.filterValues { it == null }.keys.toList()
+        prefs[HOUR] = now.toString()
+    }
+
+    private fun attempt(source: RateSource, ask: () -> Unit): RateProblem? = try {
+        ask()
+        null
+    } catch (e: RefusedException) {
+        RateProblem(source, e.status)
+    } catch (_: IOException) {
+        RateProblem(source, null)
     }
 
     private companion object {
         const val ON = "nbu"
         const val DAY = "nbu_day"
+        const val LAST = "rates_time"
+        const val HOUR = "market_time"
+        const val HOUR_SECONDS = 3600L
         const val PAUSE = 600L
+        const val PRICE_DIGITS = 4
     }
 }
