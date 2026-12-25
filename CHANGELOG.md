@@ -6,6 +6,17 @@ All notable changes, newest first. The format follows
 
 ## [Unreleased]
 
+## [0.5.0] - 2026-12-25
+
+Everything of 0.3 and 0.4 below is new here too: they were not published on
+their own.
+
+On Android this version does not install over 0.2.0, because it is signed with
+another key. The records move by a copy: in the old version pick a folder
+under Settings → Copy in a file and see that a copy is there, remove the old
+version, install this one, and choose "I have a folder with copies" on its
+first screen. On Linux and Windows it installs over the old one.
+
 ### Added
 
 - What will be in a month, half a year and a year if everything goes on as it
@@ -29,11 +40,7 @@ All notable changes, newest first. The format follows
 
 ## [0.4.0] - 2026-12-25
 
-On Android this version does not install over an earlier one: until there is a
-permanent key, every build is signed with its own. Pick a folder under
-Settings → Copy in a file and see that a copy is there, remove the old
-version, install this one, and choose "I have a folder with copies" on its
-first screen.
+Not published on its own: all of it is in the next version.
 
 ### Added
 
