@@ -223,6 +223,8 @@ class AppModel(
 
     fun forecast(shared: Boolean) = Forecast(books, shared, today(), ::plan)
 
+    fun year(shared: Boolean, year: Int) = YearPlan(books, shared, year, today(), ::plan)
+
     /** It does not happen this time. Returns how to take it back. */
     fun skip(x: Payment): () -> Unit {
         val p = x.planned

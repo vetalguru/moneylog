@@ -34,7 +34,8 @@ class Budget(private val books: Books, private val shared: Boolean, val month: S
     /** Sums by category for each month that is needed, counted once. */
     private val spentIn = HashMap<String, Map<String, Long>>()
 
-    private fun spent(m: String): Map<String, Long> = spentIn.getOrPut(m) { Operations.spentByCategory(books, scope, m) }
+    /** Spent in [m] by category. */
+    fun spent(m: String): Map<String, Long> = spentIn.getOrPut(m) { Operations.spentByCategory(books, scope, m) }
 
     fun limit(category: String, m: String = month): Long? = history(category).lastOrNull { it.first <= m }?.second?.takeIf { it > 0 }
 
@@ -99,7 +100,8 @@ class Budget(private val books: Books, private val shared: Boolean, val month: S
 
     private fun usual(sum: (String) -> Long): Long = if (before.isEmpty()) 0 else maxOf(0, before.sumOf(sum) / before.size)
 
-    private fun income(m: String): Long {
+    /** What came into this book in [m], less the share that went to the family. */
+    fun income(m: String): Long {
         val income = Catalog.categories(books, income = true, hidden = true).map { it.id }.toSet()
         val lines = books.operations(book ?: return 0).filter { it.date.startsWith(m) }
             .filter { it.type == TxType.INCOME || it.type == TxType.GIFT }.flatMap { it.lines }
@@ -123,6 +125,15 @@ class Budget(private val books: Books, private val shared: Boolean, val month: S
             // The same limit twice in a row says nothing new.
             val short = next.filterIndexed { i, x -> i == 0 || next[i - 1].second != x.second }.takeLast(KEPT)
             store.setSetting(book, key, short.joinToString(";") { "${it.first}:${it.second}" })
+        }
+
+        /** Sets the limit for [month] alone: the next one goes on as before. */
+        fun setOnly(store: Store, shared: Boolean, category: String, month: String, limit: Long?) {
+            val budget = Budget(store.books, shared, month)
+            val next = YearMonth.parse(month).plusMonths(1).toString()
+            val after = budget.limit(category, next)
+            set(store, shared, category, month, limit)
+            if (Budget(store.books, shared, next).limit(category) != after) set(store, shared, category, next, after)
         }
 
         // `2026-12:800000;2027-02:900000`: from which month, how many kopecks.
