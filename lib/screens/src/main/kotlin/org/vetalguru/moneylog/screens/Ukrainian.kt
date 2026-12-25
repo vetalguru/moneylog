@@ -353,6 +353,7 @@ object Ukrainian : Words {
         AccountType.BOND -> "Облігації"
         AccountType.CRYPTO -> "Крипта"
         AccountType.OTHER -> "Інше"
+        AccountType.LOAN -> "Кредит"
     }
 
     override fun missing(m: Missing) = when (m) {
@@ -367,6 +368,8 @@ object Ukrainian : Words {
         Missing.NOT_YOURS -> "Чужі особисті витрати тут не ведуться"
         Missing.NOTHING_OWED -> "Сімʼя винна тобі менше"
         Missing.HRYVNIAS_ONLY -> "Між своїм і спільним лише гривні"
+        Missing.LOAN_CURRENCY -> "Кредит платиться у своїй валюті"
+        Missing.OTHER_LOAN -> "Твій кредит платиться з твого рахунку"
     }
 
     override fun problem(p: FolderProblem) = when (p) {
@@ -414,6 +417,7 @@ object Ukrainian : Words {
         AccountType.BOND -> "Облігації, наприклад ОВДП. Купони й погашення можна запланувати."
         AccountType.CRYPTO -> "Скільки монет у тебе є. Це лише облік: ні ключів, ні угод."
         AccountType.OTHER -> "Усе інше: брокер, електронний гаманець, застава."
+        AccountType.LOAN -> "Скільки лишилося віддати: банку, магазину в розстрочку. Програма порахує, коли погасиш."
     }
 
     override fun every(e: Every) = when (e) {

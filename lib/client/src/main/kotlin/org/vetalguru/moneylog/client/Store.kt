@@ -1,5 +1,6 @@
 package org.vetalguru.moneylog.client
 
+import java.util.Base64
 import kotlinx.serialization.KSerializer
 import kotlinx.serialization.json.JsonObject
 import org.vetalguru.moneylog.core.Rules
@@ -124,6 +125,31 @@ class Store(private val db: Db, private val now: () -> Long = System::currentTim
         PlannedBody.serializer(),
         p.body.copy(party = p.body.party.fit(MAX_PARTY), note = p.body.note.fit(MAX_NOTE)),
     )
+
+    fun save(g: Goal) {
+        val b = g.body.copy(name = name(g.body.name), link = g.body.link.fit(MAX_LINK))
+        put(g.book, Kinds.GOAL, g.id, GoalBody.serializer(), b)
+    }
+
+    /** With what was put aside for it: that money is free again. */
+    fun delete(g: Goal) {
+        val with = listOf(g.id to Kinds.GOAL, g.id to Kinds.PICTURE) +
+            books.savings.filter { it.body.goal == g.id }.map { it.id to Kinds.SAVING }
+        records.save(with.mapNotNull { (id, kind) -> records.get(Key(g.book, kind, id)) }.map { Draft(it.space, it.kind, it.id, it.body, deleted = true) })
+    }
+
+    fun save(s: Saving) = put(s.book, Kinds.SAVING, s.id, SavingBody.serializer(), s.body)
+
+    fun delete(s: Saving) = records.save(draft(s.book, Kinds.SAVING, s.id, SavingBody.serializer(), s.body).copy(deleted = true))
+
+    fun save(l: LoanPlan) = put(books.account(l.account)!!.book, Kinds.LOAN, l.account, LoanBody.serializer(), l.body)
+
+    /** Shows [jpeg] beside a goal or a loan of [book]; null takes it away. */
+    fun setPicture(book: String, of: String, jpeg: ByteArray?) {
+        val body = PictureBody(jpeg?.let(Base64.getEncoder()::encodeToString).orEmpty())
+        require(body.jpeg.length <= MAX_PICTURE) { "the picture is too large" }
+        records.save(draft(book, Kinds.PICTURE, of, PictureBody.serializer(), body).copy(deleted = jpeg == null))
+    }
 
     fun setSetting(book: String, name: String, value: String) = put(book, Kinds.SETTING, name, SettingBody.serializer(), SettingBody(value))
 
@@ -253,6 +279,10 @@ class Store(private val db: Db, private val now: () -> Long = System::currentTim
         private const val MAX_NAME = 64
         private const val MAX_PARTY = 200
         private const val MAX_NOTE = 2000
+        private const val MAX_LINK = 500
+
+        /** Characters of Base64; the server refuses more. */
+        const val MAX_PICTURE = 200_000
         private const val STARTER_DEVICE = "starter"
         private const val LAST_SYNC = "last_sync "
         private const val BEFORE_LIBRARY = 1

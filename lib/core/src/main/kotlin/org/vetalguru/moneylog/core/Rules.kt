@@ -205,6 +205,13 @@ class Rules(private val me: String, private val mine: String, private val family
         return listOf(tx(f, from.book, TxType.TRANSFER, lines))
     }
 
+    /** I pay off a part of the family's debt to a bank from my own money: the family owes it to me. */
+    fun repayShared(f: Facts, from: AccountRef, loan: AccountRef, amount: Long): List<Tx> {
+        check(amount)
+        val back = Acc.claim(Claim.BACK, me)
+        return pair(f, TxType.TRANSFER, own(from, -amount) + line(back, amount), common(loan, amount) + line(back, -amount), me)
+    }
+
     /**
      * A shop returned money for a family purchase that I had paid. What the
      * family still [owed] me goes down first; the rest came out of money it
