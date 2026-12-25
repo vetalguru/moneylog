@@ -1,0 +1,47 @@
+# detekt 1.23, on top of its default config (CI: "Kotlin: ktlint and detekt").
+# Changes from the defaults are for Compose and for the time arithmetic of
+# this app; everything else is detekt's default.
+complexity:
+  CyclomaticComplexMethod:
+    # A when over the record types or the fields of a record is one branch
+    # each, and reads as a table.
+    threshold: 20
+    ignoreSimpleWhenEntries: true
+    ignoreAnnotated: ['Composable']
+  NestedBlockDepth:
+    threshold: 5
+  ComplexCondition:
+    threshold: 5
+  LongMethod:
+    ignoreAnnotated: ['Composable']
+  LongParameterList:
+    functionThreshold: 9
+    ignoreAnnotated: ['Composable']
+  TooManyFunctions:
+    # The local store is the one place for each kind of record.
+    thresholdInFiles: 20
+    thresholdInClasses: 25
+    thresholdInInterfaces: 20
+    ignorePrivate: true
+style:
+  MaxLineLength:
+    maxLineLength: 140
+    excludes: ['**/test/**', '**/androidTest/**']
+  MagicNumber:
+    ignoreAnnotated: ['Composable', 'Preview']
+    # The colour palettes are data.
+    excludes: ['**/test/**', '**/androidTest/**', '**/ui/Theme.kt']
+    # Time units (seconds, minutes, hours, milliseconds) and per cent.
+    ignoreNumbers: ['-1', '0', '1', '2', '3', '7', '24', '60', '100', '1000', '3600', '60000', '3600000', '86400000']
+  ReturnCount:
+    # Early returns are this code's style: validators, parsers and the
+    # mapping of errors to messages return at the first answer.
+    active: false
+naming:
+  FunctionNaming:
+    ignoreAnnotated: ['Composable']
+  MatchingDeclarationName:
+    # Compose files hold their screen and its small state classes.
+    active: false
+  MemberNameEqualsClassName:
+    excludes: ['**/test/**']

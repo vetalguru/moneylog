@@ -1,0 +1,63 @@
+# How the books work
+
+moneylog keeps double-entry books and shows them as plain spending and
+income. Every operation is a set of lines that add up to zero, so money
+cannot appear or vanish.
+
+## Two books
+
+- **My book**: my cards, my cash, my spending. Nobody else sees it.
+- **The family book**: the common card, the cash envelopes, family
+  spending, and what each person and the family owe each other.
+
+A person whose own book is not in the program (they do not have to keep
+one) still appears in the family book: who paid, what is owed to them, and
+their share of the income.
+
+An operation that touches both books is stored as two halves with one id.
+They are saved, changed, deleted and synced together.
+
+## Accounts
+
+| Name | What |
+|---|---|
+| `a:<id>` | a card, a cash envelope, a deposit, bonds, bitcoin |
+| `c:<id>` | a category of spending or income |
+| `s:back:<person>` | the family owes the person for purchases |
+| `s:pledge:<person>` | the person has not yet passed on their share of an income |
+| `s:borrow:<person>` | the person spent common money on themselves |
+| `s:given:<person>` | what the person has put into the family in all |
+| `s:opening` | the other side of an account's first balance |
+
+The accounts named after a person stand in both books with opposite signs.
+
+**Debts are never set off.** If I promised 5000 and the family owes me
+2000, that is two records and two transfers, so the history shows what
+each one was.
+
+## Rules
+
+1. A family purchase from my card is the family's spending at once, on the
+   day of the purchase, and the family owes me that sum.
+2. A compensation closes that debt. It is not income.
+3. A set share of any income (a per cent, in the settings; it may be zero)
+   is promised to the family the moment the income is recorded. It waits
+   until the transfer is recorded, separately for each income.
+4. My own purchase from the common card is my spending; I owe the sum back.
+5. A refund for a family purchase first lowers what the family owes me.
+   What is above that I owe to the family.
+6. No more can be given back than is owed.
+7. Debts are in hryvnias, at the value on the day. Later changes of the
+   rate do not touch them.
+8. Moving money between accounts of one book is a transfer, never spending.
+9. Balances are never stored. They are counted from the operations, so two
+   devices cannot disagree about them.
+
+## Amounts
+
+Whole numbers of the smallest unit (kopecks, cents, satoshi). Each line has
+the amount in the account's currency and its value in kopecks on that day.
+The values of an operation add up to zero.
+
+The twenty worked examples are tests:
+`lib/core/src/test/kotlin/org/vetalguru/moneylog/core/FamilyCasesTest.kt`.
