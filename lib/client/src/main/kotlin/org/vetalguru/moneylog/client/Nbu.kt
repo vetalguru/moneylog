@@ -1,9 +1,7 @@
 package org.vetalguru.moneylog.client
 
-import java.io.IOException
 import java.math.BigDecimal
 import java.net.HttpURLConnection
-import java.net.URL
 import java.time.LocalDate
 import java.time.format.DateTimeFormatter
 import java.time.format.DateTimeParseException
@@ -22,30 +20,20 @@ data class NbuRate(val currency: Currency, val rate: BigDecimal, val date: Local
  * screen's thread.
  */
 class Nbu(private val baseUrl: String = "https://bank.gov.ua", private val timeoutMs: Int = 20_000) {
-    fun rates(): List<NbuRate> {
-        val conn = URL("$baseUrl/NBUStatService/v1/statdirectory/exchangenew?json").openConnection() as HttpURLConnection
-        try {
-            conn.connectTimeout = timeoutMs
-            conn.readTimeout = timeoutMs
-            if (conn.responseCode != HttpURLConnection.HTTP_OK) throw IOException("bank.gov.ua: HTTP ${conn.responseCode}")
-            return read(conn.inputStream.use { it.readBytes().decodeToString() })
-        } finally {
-            conn.disconnect()
-        }
-    }
+    fun rates(): List<NbuRate> = read(get("$baseUrl/NBUStatService/v1/statdirectory/exchangenew?json", timeoutMs))
 
     private fun read(text: String): List<NbuRate> = try {
         wire.decodeFromString(ListSerializer(Row.serializer()), text).mapNotNull { r ->
-            val c = Currency.entries.find { it.name == r.cc && it != Currency.BASE } ?: return@mapNotNull null
+            val c = Currency.entries.find { it.name == r.cc && it != Currency.BASE && !it.isCoin } ?: return@mapNotNull null
             // From the text of the number, not through a binary fraction.
             NbuRate(c, BigDecimal(r.rate.content), LocalDate.parse(r.exchangedate, day)).takeIf { it.rate.signum() > 0 }
         }
     } catch (e: SerializationException) {
-        throw IOException("bank.gov.ua answered something else", e)
+        throw RefusedException(HttpURLConnection.HTTP_OK, e)
     } catch (e: NumberFormatException) {
-        throw IOException("bank.gov.ua answered something else", e)
+        throw RefusedException(HttpURLConnection.HTTP_OK, e)
     } catch (e: DateTimeParseException) {
-        throw IOException("bank.gov.ua answered something else", e)
+        throw RefusedException(HttpURLConnection.HTTP_OK, e)
     }
 
     @Serializable
