@@ -37,7 +37,7 @@ class SafFolder(private val resolver: ContentResolver, private val tree: Uri) : 
     override fun write(name: String, bytes: ByteArray): Unit = io {
         val old = find(name)
         val target = old
-            ?: DocumentsContract.createDocument(resolver, uri(root), "application/json", name)
+            ?: DocumentsContract.createDocument(resolver, uri(root), "application/gzip", name)
             ?: throw IOException("$name can't be made")
         try {
             resolver.openOutputStream(target, "wt")?.use { it.write(bytes) } ?: throw IOException("$name can't be written")

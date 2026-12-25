@@ -8,6 +8,7 @@ import java.nio.file.Files
 import java.nio.file.StandardCopyOption
 import java.util.Locale
 import javax.swing.JFileChooser
+import org.vetalguru.moneylog.client.Backup
 import org.vetalguru.moneylog.client.BackupFolder
 import org.vetalguru.moneylog.ui.Host
 
@@ -35,7 +36,7 @@ class DesktopHost : Host {
         val file = ask(FileDialog.LOAD, null) ?: return
         done(
             try {
-                file.readText()
+                Backup.text(file.readBytes())
             } catch (_: IOException) {
                 ""
             },
