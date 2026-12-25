@@ -352,7 +352,7 @@ private fun Sources(e: Entry, onChange: (Entry) -> Unit, people: Boolean) {
     val ui = LocalUi.current
     val p = LocalPalette.current
     Row(Modifier.fillMaxWidth().horizontalScroll(rememberScrollState()), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-        for (a in Catalog.accounts(ui.books)) {
+        for (a in if (e.mode == Mode.TRANSFER) Catalog.accounts(ui.books) else Catalog.sources(ui.books)) {
             val s = Source.From(a.id)
             val mine = a.book == ui.books.mine
             Choice(a.name, e.source == s, {
@@ -401,7 +401,7 @@ private fun ColumnScope.Transfer(e: Entry, onChange: (Entry) -> Unit, plan: Plan
     Quiet(w.from)
     AccountTiles(all, (e.source as? Source.From)?.account) { onChange(ui.model.pickSource(e, Source.From(it))) }
     Quiet(w.to)
-    AccountTiles(all, e.target) { onChange(e.copy(target = it)) }
+    AccountTiles(all, e.target) { onChange(ui.model.pickTarget(e, it)) }
     Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
         NumberBox(
             w.give,
@@ -410,7 +410,11 @@ private fun ColumnScope.Transfer(e: Entry, onChange: (Entry) -> Unit, plan: Plan
             p.ink,
             p.card,
         ) { onChange(e.copy(field = Field.AMOUNT)) }
-        if (to != null && e.needsReceived(ui.books)) {
+        if (e.repays(ui.books)) {
+            NumberBox(w.ofItInterest, w.box(e.interest, c), e.field == Field.INTEREST, p.ink, p.card) {
+                onChange(e.copy(field = Field.INTEREST))
+            }
+        } else if (to != null && e.needsReceived(ui.books)) {
             NumberBox(
                 w.receive,
                 w.box(e.received, to.currency),

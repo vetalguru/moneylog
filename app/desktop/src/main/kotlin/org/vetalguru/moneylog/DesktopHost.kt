@@ -1,5 +1,7 @@
 package org.vetalguru.moneylog
 
+import androidx.compose.ui.graphics.ImageBitmap
+import androidx.compose.ui.graphics.toComposeImageBitmap
 import java.awt.FileDialog
 import java.awt.Frame
 import java.awt.Toolkit
@@ -9,6 +11,7 @@ import java.io.IOException
 import java.nio.file.Files
 import java.nio.file.StandardCopyOption
 import java.util.Locale
+import javax.imageio.ImageIO
 import javax.swing.JFileChooser
 import org.vetalguru.moneylog.client.Backup
 import org.vetalguru.moneylog.client.BackupFolder
@@ -50,6 +53,23 @@ class DesktopHost : Host {
 
     // On a computer they wait in the side bar.
     override fun allowReminders() = Unit
+
+    override fun pickPicture(camera: Boolean, done: (ByteArray?) -> Unit) {
+        val file = ask(FileDialog.LOAD, null) ?: return
+        done(
+            try {
+                Pictures.small(file.readBytes())
+            } catch (_: IOException) {
+                null
+            },
+        )
+    }
+
+    override fun picture(jpeg: ByteArray): ImageBitmap? = try {
+        ImageIO.read(jpeg.inputStream())?.toComposeImageBitmap()
+    } catch (_: IOException) {
+        null
+    }
 
     override fun pickFolder(done: (String) -> Unit) {
         val chooser = JFileChooser().apply { fileSelectionMode = JFileChooser.DIRECTORIES_ONLY }

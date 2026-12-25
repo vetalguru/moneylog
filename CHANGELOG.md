@@ -6,6 +6,27 @@ All notable changes, newest first. The format follows
 
 ## [Unreleased]
 
+### Added
+
+- What will be in a month, half a year and a year if everything goes on as it
+  does: the line with a band of doubt, the same with the limits kept to, where
+  the number comes from, what takes the most, and what less of it would give.
+  It is counted on the device, and says so when there is little to go by.
+- Purchases to save for: a price in hryvnias, dollars or euros, a day, a
+  picture. Money put aside stays on its account and is only no longer free;
+  the app says when there will be enough and what it takes to be in time.
+- Loans: what is left, when they end, what the interest costs, every payment
+  ahead, and what an extra payment changes. Equal payments, equal parts and
+  0%; only the interest is spending. A credit card can be kept as a sum.
+- Pictures of purchases and loans: made small and drawn anew on the device, so
+  no place or time of the photo is left in them; they go with the records.
+- The plan of a month counts loans by their whole payments, and what goals take.
+
+### Changed
+
+- A server, if there is one, has to be of this version too: an older one
+  refuses goals, loans and pictures, and they wait on the device until then.
+
 ## [0.4.0] - 2026-12-25
 
 On Android this version does not install over an earlier one: until there is a

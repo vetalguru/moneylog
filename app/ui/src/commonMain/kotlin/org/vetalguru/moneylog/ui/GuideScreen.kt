@@ -106,6 +106,8 @@ private fun MoreStep() {
         More("budget", w.plan, w.aboutPlan) { ui.goPart(BudgetPart.PLAN) }
         More("bills", w.payments, w.aboutPayments) { ui.goPart(BudgetPart.PAYMENTS) }
         More("budget", w.charts, w.aboutCharts) { ui.goPart(BudgetPart.CHARTS) }
+        More("budget", w.outlook, w.aboutOutlook) { ui.goPart(BudgetPart.OUTLOOK) }
+        More("gifts", w.goals, w.aboutGoals) { ui.goPart(BudgetPart.GOALS) }
         More("family", w.family, w.aboutFamily) { ui.go(Tab.FAMILY) }
         More("accounts", w.monobank, w.aboutBank) { ui.go(Tab.SETTINGS) }
         More("settings", w.autoCopy, w.aboutCopies) { ui.go(Tab.SETTINGS) }

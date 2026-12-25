@@ -10,6 +10,8 @@ import org.junit.Test
 import org.vetalguru.moneylog.client.Account
 import org.vetalguru.moneylog.client.AccountType
 import org.vetalguru.moneylog.client.Every
+import org.vetalguru.moneylog.client.Goal
+import org.vetalguru.moneylog.client.GoalBody
 import org.vetalguru.moneylog.client.LoanBody
 import org.vetalguru.moneylog.client.LoanPlan
 import org.vetalguru.moneylog.core.Claim
@@ -65,6 +67,38 @@ class LoansTest {
         undo()
         assertEquals(-100_000_00L, desk.balance("loan"))
         assertEquals(0L, desk.balance("my-card"))
+    }
+
+    @Test
+    fun `the plan of a month shows the whole payment, before and after it is made`() {
+        owe()
+        remind()
+        fun plan(month: String) = Budget(desk.books, false, month, DAY).obligations
+        assertEquals(listOf(Obligation("Loan", 8_884_88)), plan("2027-01"))
+        app.coming.pay(app.coming.payments.next.single())!!
+        assertEquals(listOf(Obligation("Loan", 8_884_88)), plan("2027-01"))
+        assertEquals("Loan", plan("2027-02").single().name)
+        assertEquals(8_884.88, plan("2027-02").single().sum / 100.0, 0.02)
+        assertEquals("paid off by then", emptyList<Obligation>(), plan("2028-02"))
+        Goals.put(desk.store, Goal("g", desk.books.mine!!, GoalBody("Bike", 500_00, monthly = 200_00)).also(desk.store::save), 400_00, DAY)
+        assertEquals("only what is left", Obligation("Bike", 100_00), plan("2027-02").last())
+    }
+
+    @Test
+    fun `a sheet of a loan keeps its sum, its terms and one planned payment`() {
+        val a = Account("loan", desk.books.mine!!, "Loan", AccountType.LOAN)
+        val terms = LoanBody("12", "annuity", "2027-01-20", months = 12)
+        app.saveLoan(a, 100_000_00, terms, "my-card")
+        assertEquals(-100_000_00L, desk.balance("loan"))
+        assertEquals(8_884_88L, desk.books.planned.single().body.amount)
+        val id = desk.books.planned.single().id
+        app.saveLoan(a, 90_000_00, terms.copy(next = "2027-02-20"), "my-card")
+        assertEquals("corrected by a statement", -90_000_00L, desk.balance("loan"))
+        assertEquals("the same reminder", id to "2027-02-20", desk.books.planned.single().let { it.id to it.body.first })
+        app.closeLoan(desk.books.account("loan")!!)
+        assertTrue(desk.books.planned.isEmpty() && Loans.all(desk.books, DAY).isEmpty())
+        app.saveLoan(Account("card", desk.books.mine!!, "Credit card", AccountType.LOAN), 5_000_00, null, null)
+        assertTrue("only a sum", desk.books.planned.isEmpty() && desk.books.loan("card") == null)
     }
 
     @Test

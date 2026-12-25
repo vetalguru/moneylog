@@ -108,7 +108,11 @@ class Books private constructor(
     }
 }
 
-/** A record as the screens need it: an [Account], a [Category], a [Person], a [Tx], a [BankLine], a [Planned], a [Goal], a [Saving], a [LoanPlan], a [Picture] or a setting. */
+/**
+ * A record as the screens need it: an [Account], a [Category], a [Person], a
+ * [Tx], a [BankLine], a [Planned], a [Goal], a [Saving], a [LoanPlan], a
+ * [Picture] or a setting.
+ */
 internal class Item(val key: Key, val updatedAt: Long, val value: Any) {
     companion object {
         /** Null for what is deleted and what this version does not know. */

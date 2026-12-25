@@ -26,10 +26,9 @@ The people and sums in the pictures are made up; CI draws them from the
 tests on every change of `main`.
 
 Status: purchases, the family's debts, monobank, limits, planned payments
-with reminders and a forecast, the plan of a year, charts, currencies, coins
-and deposits work; it speaks Russian, Ukrainian and
-English. Goals, loans and a forecast
-for a year come next. What changed:
+with reminders, the plan of a year, charts, currencies, coins, deposits,
+goals, loans and a forecast for a year work; it speaks Russian, Ukrainian and
+English. Statements of other banks as files come next. What changed:
 [`CHANGELOG.md`](CHANGELOG.md).
 
 ## Install

@@ -135,7 +135,11 @@ class Store(private val db: Db, private val now: () -> Long = System::currentTim
     fun delete(g: Goal) {
         val with = listOf(g.id to Kinds.GOAL, g.id to Kinds.PICTURE) +
             books.savings.filter { it.body.goal == g.id }.map { it.id to Kinds.SAVING }
-        records.save(with.mapNotNull { (id, kind) -> records.get(Key(g.book, kind, id)) }.map { Draft(it.space, it.kind, it.id, it.body, deleted = true) })
+        records.save(
+            with.mapNotNull { (id, kind) ->
+                records.get(Key(g.book, kind, id))
+            }.map { Draft(it.space, it.kind, it.id, it.body, deleted = true) },
+        )
     }
 
     fun save(s: Saving) = put(s.book, Kinds.SAVING, s.id, SavingBody.serializer(), s.body)

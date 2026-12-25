@@ -6,6 +6,7 @@ import java.text.DecimalFormatSymbols
 import java.time.LocalDate
 import java.util.concurrent.Executor
 import java.util.concurrent.atomic.AtomicInteger
+import org.vetalguru.moneylog.client.Account
 import org.vetalguru.moneylog.client.ApiClient
 import org.vetalguru.moneylog.client.ApiException
 import org.vetalguru.moneylog.client.AutoBackup
@@ -15,17 +16,23 @@ import org.vetalguru.moneylog.client.BankLine
 import org.vetalguru.moneylog.client.Books
 import org.vetalguru.moneylog.client.Every
 import org.vetalguru.moneylog.client.FolderAddress
+import org.vetalguru.moneylog.client.LoanBody
+import org.vetalguru.moneylog.client.LoanPlan
 import org.vetalguru.moneylog.client.Market
 import org.vetalguru.moneylog.client.Mono
 import org.vetalguru.moneylog.client.Nbu
 import org.vetalguru.moneylog.client.NotMoneylogException
 import org.vetalguru.moneylog.client.Person
 import org.vetalguru.moneylog.client.Planned
+import org.vetalguru.moneylog.client.PlannedBody
 import org.vetalguru.moneylog.client.ServerUrl
 import org.vetalguru.moneylog.client.Settings
 import org.vetalguru.moneylog.client.Store
 import org.vetalguru.moneylog.client.SyncEngine
 import org.vetalguru.moneylog.core.Currency
+import org.vetalguru.moneylog.core.Facts
+import org.vetalguru.moneylog.core.Loan
+import org.vetalguru.moneylog.core.Rate
 import org.vetalguru.moneylog.core.Tx
 import org.vetalguru.offlinesync.LocalFolder
 import org.vetalguru.offlinesync.Storage
@@ -166,8 +173,8 @@ class AppModel(
 
     /** An empty entry with the account of the last one. */
     fun newEntry(): Entry {
-        val last = prefs[LAST_SOURCE]?.takeIf { id -> Catalog.accounts(books).any { it.id == id } }
-        val source = last ?: Catalog.accounts(books).firstOrNull()?.id
+        val last = prefs[LAST_SOURCE]?.takeIf { id -> Catalog.sources(books).any { it.id == id } }
+        val source = last ?: Catalog.sources(books).firstOrNull()?.id
         return withRate(Entry(date = today().toString(), source = source?.let { Source.From(it) }))
     }
 
@@ -185,6 +192,48 @@ class AppModel(
     private fun withRate(e: Entry): Entry {
         val currency = e.currency(books)
         return if (currency == Currency.BASE || e.rate.isNotEmpty()) e else e.copy(rate = Accounts.lastRate(books, currency))
+    }
+
+    /** Picks where a transfer goes; a loan takes its interest first. */
+    fun pickTarget(e: Entry, target: String): Entry {
+        val next = e.copy(target = target, interest = "")
+        if (!next.repays(books)) return next
+        val row = Loans.terms(books, target, LocalDate.parse(e.date))?.let { Loan.interest(it.left, it.percent) } ?: 0
+        return if (row > 0) next.copy(interest = Entry.typed(row, next.targetAccount(books)!!.currency)) else next
+    }
+
+    /**
+     * Keeps a loan: what is owed now, its terms and its monthly payment from
+     * [source], which reminds of itself like any planned one. Without [terms],
+     * as of a credit card, only the sum is kept.
+     */
+    fun saveLoan(a: Account, owed: Long, terms: LoanBody?, source: String?) {
+        store.save(a)
+        val facts = Facts(store.newOperationId(), today().toString())
+        val rate = Rates(books).of(a.currency)?.rate?.let { Rate(a.currency, it) } ?: Rate.BASE.takeIf { a.currency == Currency.BASE }
+        if (rate != null) Accounts.count(books, store.rules(), facts, a, -owed, rate)?.let(store::save)
+        if (terms == null) return
+        store.save(LoanPlan(a.id, terms))
+        val before = books.planned.find { it.body.target == a.id }
+        val sum = Loans.schedule(books, a.id, LocalDate.parse(terms.next))?.first()?.sum
+        if (source == null || sum == null) return
+        val body =
+            PlannedBody(
+                terms.next,
+                Every.MONTH,
+                remind = before?.body?.remind ?: 0,
+                mode = "transfer",
+                amount = sum,
+                source = source,
+                target = a.id,
+            )
+        store.save(Planned(before?.id ?: store.newOperationId(), body))
+    }
+
+    /** No more payments of it are waited for; its history stays. */
+    fun closeLoan(a: Account) {
+        books.planned.filter { it.body.target == a.id }.forEach(store::delete)
+        store.save(a.copy(closed = true))
     }
 
     fun plan(e: Entry): Plan = e.plan(books, store.rules(), store::newOperationId)

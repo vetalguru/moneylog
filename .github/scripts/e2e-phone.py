@@ -93,6 +93,10 @@ def keyboard(up, wait=15):
 def write(label, text):
     # The words above the field, then the field itself, which says the same.
     tap(label, last=True)
+    enter(text)
+
+
+def enter(text):
     if not keyboard(True):
         raise SystemExit("the keyboard is not there")
     adb("shell", "input", "text", text)
@@ -104,6 +108,16 @@ def write(label, text):
             return
     shot("failed")
     raise SystemExit("the keyboard is still there")
+
+
+def fill(fields, button):
+    """A sheet: its cursor blinks on after the first field, and a screen that is never still cannot be read. So all is found before."""
+    places = [(find(label, last=True), text) for label, text in fields]
+    end = find(button, last=True)
+    for (x, y), text in places:
+        adb("shell", "input", "tap", str(x), str(y))
+        enter(text)
+    adb("shell", "input", "tap", *map(str, end))
 
 
 def scroll():
@@ -184,11 +198,8 @@ tap("Next")
 find("Your accounts")
 tap("My card")
 reach("Save")
-# Found before typing: in a sheet the cursor blinks on, and a screen that is never still cannot be read.
-x, y = find("Save")
-write("How much is there now", "5000")
+fill([("How much is there now", "5000")], "Save")
 shot("1-guide-account")
-adb("shell", "input", "tap", str(x), str(y))
 find("₴5,000")
 reach("Next")
 tap("Next")
@@ -206,6 +217,16 @@ start()
 tap("History", wait=60)
 find("₴450")
 shot("3-operations")
+
+# What is ahead, and something to save for.
+tap("Budget")
+tap("Forecast")
+find("No forecast yet: it takes two weeks of records or some planned payments.")
+tap("Goals")
+tap("New purchase")
+fill([("Name", "Bike"), ("Price", "30000")], "Save")
+find("₴0 of ₴30,000")
+shot("3-goals")
 
 # A server, connected later.
 online()
