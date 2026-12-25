@@ -6,14 +6,6 @@ All notable changes, newest first. The format follows
 
 ## [Unreleased]
 
-## [0.4.0] - 2026-12-25
-
-On Android this version does not install over an earlier one: until there is a
-permanent key, every build is signed with its own. Pick a folder under
-Settings → Copy in a file and see that a copy is there, remove the old
-version, install this one, and choose "I have a folder with copies" on its
-first screen.
-
 ### Added
 
 - What will be in a month, half a year and a year if everything goes on as it
@@ -29,6 +21,22 @@ first screen.
 - Pictures of purchases and loans: made small and drawn anew on the device, so
   no place or time of the photo is left in them; they go with the records.
 - The plan of a month counts loans by their whole payments, and what goals take.
+
+### Changed
+
+- A server, if there is one, has to be of this version too: an older one
+  refuses goals, loans and pictures, and they wait on the device until then.
+
+## [0.4.0] - 2026-12-25
+
+On Android this version does not install over an earlier one: until there is a
+permanent key, every build is signed with its own. Pick a folder under
+Settings → Copy in a file and see that a copy is there, remove the old
+version, install this one, and choose "I have a folder with copies" on its
+first screen.
+
+### Added
+
 - A guide at the first start: what an account is and why, ready accounts of
   every kind with what is on them already, and what else the app can do. Each
   step can be passed by; Settings open it again.
