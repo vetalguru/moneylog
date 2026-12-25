@@ -191,6 +191,13 @@ object English : Words {
     override val planHint = "A limit holds from this month on, until you change it. Past months stay as they were."
     override val noLimit = "none"
     override val limitForMonth = "How much can be spent in a month"
+    override val rates = "Rates"
+    override val nbuText = "Once a day the app can take the dollar and euro rates from the National Bank. Nothing about you is sent."
+    override val nbuStart = "Use the NBU rate"
+    override val nbuStop = "Stop using the NBU rate"
+    override val nbuFailed = "The National Bank did not answer; trying again later."
+    override val rateUnknown = "no rate yet"
+    override val rateNow = "Hryvnias for one unit"
     override val charts = "Charts"
     override val byMonths = "By month"
     override val byMonthsHint = "A bar is spending, a dash is income. Tap a month."
@@ -307,6 +314,9 @@ object English : Words {
     override fun yearShort(sum: String) = "$sum short in the year"
     override fun setAside(month: String, sum: String) = "$month costs more than it brings. Put aside $sum a month until then."
     override fun inAndOut(income: String, spending: String) = "income $income, spending $spending"
+
+    override fun allTogether(sum: String) = "$sum in all"
+    override fun withoutRate(signs: String) = "without $signs: no rate yet"
 
     override fun every(e: Every) = when (e) {
         Every.ONCE -> "once"

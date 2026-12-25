@@ -436,6 +436,7 @@ class ScreensTest {
             shot("phone-$language-operations")
             ui.go(Tab.FAMILY)
             fits("phone-$language-family")
+            checkNotNull(model.record(Entry(LocalDate.now().toString(), Mode.INCOME, "100", category = "salary", source = Source.From("envelope-usd"), rate = "41,5")))
             ui.go(Tab.ACCOUNTS)
             fits("phone-$language-accounts")
             onNodeWithText(w.myCard).performClick()

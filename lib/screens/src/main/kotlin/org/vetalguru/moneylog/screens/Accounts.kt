@@ -50,12 +50,10 @@ object Accounts {
     }.minOfOrNull { it.date }?.let { minOf(it, today) }
         ?: today
 
-    /** The rate of the latest operation in [currency], to offer it again. */
+    /** The last known rate of [currency], as it would be typed. */
     fun lastRate(books: Books, currency: Currency): String {
         if (currency == Currency.BASE) return ""
-        val l = lines(books).firstOrNull { it.currency == currency && it.amount != 0L } ?: return ""
-        val rate = Keypad.rateOf(kotlin.math.abs(l.value), kotlin.math.abs(l.amount), currency) ?: return ""
-        return if (rate.signum() > 0) rate.show() else ""
+        return Rates(books).of(currency)?.rate?.show().orEmpty()
     }
 
     private fun BigDecimal.show() = stripTrailingZeros().toPlainString().replace('.', ',')

@@ -197,6 +197,17 @@ interface Words {
     val noLimit: String
     val limitForMonth: String
 
+    // Rates
+    val rates: String
+    val nbuText: String
+    val nbuStart: String
+    val nbuStop: String
+    val nbuFailed: String
+    val rateUnknown: String
+    val rateNow: String
+    fun allTogether(sum: String): String
+    fun withoutRate(signs: String): String
+
     // Charts
     val charts: String
     val byMonths: String
