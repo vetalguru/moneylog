@@ -217,7 +217,7 @@ components:
       required: [book, kind, id, body, updated_at, device_id, deleted]
       properties:
         book: { $ref: "#/components/schemas/Id" }
-        kind: { type: string, enum: [tx, account, category, person, setting] }
+        kind: { type: string, enum: [tx, account, category, person, setting, bank] }
         id: { $ref: "#/components/schemas/Id" }
         body:
           oneOf:
