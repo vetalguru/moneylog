@@ -303,11 +303,10 @@ private fun LimitsAside() {
     val b = remember(ui.books, shared) { Budget(ui.books, shared, LocalDate.now().toString().take(7)) }
     if (b.lines.isEmpty()) return
     Card(Modifier.clickable(role = Role.Button) { ui.go(Tab.BUDGET) }) {
-        Heading("${w.limits}: ${(if (shared) w.shared else w.mine).lowercase()}")
+        Heading("${w.leftWord}: ${(if (shared) w.shared else w.mine).lowercase()}")
         for (l in b.lines.take(LIMITS_ASIDE)) {
-            val over = l.left < 0
-            val text = if (over) w.overspent(money(-l.left)) else w.more(money(l.left))
-            Line(Catalog.name(ui.books, l.category), text, rightColor = if (over) LocalPalette.current.bad else LocalPalette.current.ink)
+            val tone = if (l.left < 0) LocalPalette.current.bad else LocalPalette.current.ink
+            Line(Catalog.name(ui.books, l.category), money(l.left), rightColor = tone)
         }
     }
 }

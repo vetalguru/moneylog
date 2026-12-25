@@ -163,6 +163,7 @@ interface Words {
     // The budget
     val budget: String
     val limits: String
+    val leftWord: String
     val plan: String
     val noLimits: String
     val noLimitsText: String

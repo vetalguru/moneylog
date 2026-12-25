@@ -253,9 +253,9 @@ class ScreensTest {
         Budget.set(model.store, true, "groceries", month, 1_500_00)
         Budget.set(model.store, true, "health", month, 2_000_00)
         setContent { MoneylogApp(ui) }
-        onNodeWithText("Лимиты: семейное").assertIsDisplayed()
+        onNodeWithText("Осталось: семейное").assertIsDisplayed()
         // 742 and the family's 860 of the split receipt.
-        onNodeWithText("Перерасход 102\u00A0₴").assertIsDisplayed()
+        onNodeWithText("\u2212102\u00A0₴").assertIsDisplayed()
         shot("desktop-operations-limits")
         onNodeWithText("Бюджет").performClick()
         onAllNodesWithText("Семейное").onLast().performClick()

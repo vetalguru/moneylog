@@ -158,6 +158,7 @@ object Ukrainian : Words {
 
     override val budget = "Бюджет"
     override val limits = "Ліміти"
+    override val leftWord = "Залишилось"
     override val plan = "План"
     override val noLimits = "Лімітів поки немає"
     override val noLimitsText = "Постав суму на місяць для категорій, за якими хочеш стежити. Залишок буде видно просто під час введення."
