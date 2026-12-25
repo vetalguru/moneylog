@@ -31,6 +31,9 @@ object Catalog {
     /** Accounts in use, mine first. */
     fun accounts(books: Books): List<Account> = books.accounts.filterNot { it.closed }.sortedBy { it.book != books.mine }
 
+    /** What a purchase can be paid from: a loan with a payment plan is spent already, a credit card is not. */
+    fun sources(books: Books): List<Account> = accounts(books).filterNot { it.type == AccountType.LOAN && books.loan(it.id) != null }
+
     /** What a new user starts with. All of it can be renamed and hidden. */
     fun starter(w: Words, me: String, sharePercent: Int): Starter {
         val mine = Starter.MINE

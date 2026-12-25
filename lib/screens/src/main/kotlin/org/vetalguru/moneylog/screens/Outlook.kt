@@ -3,7 +3,9 @@ package org.vetalguru.moneylog.screens
 import java.math.BigInteger
 import java.time.LocalDate
 import java.time.YearMonth
+import org.vetalguru.moneylog.client.AccountType
 import org.vetalguru.moneylog.client.Books
+import org.vetalguru.moneylog.core.Claim
 import org.vetalguru.moneylog.core.Currency
 
 /** How much the forecast can be trusted, by how much there is to go by. */
@@ -68,6 +70,16 @@ class Outlook(
     val now: Long = held.first
     val withoutRate: List<Currency> = held.second
 
+    /** What of it is owed on loans, in hryvnias. */
+    val loans: Long = -Rates(books).total(books.accounts.filter { it.book == book() && !it.closed && it.type == AccountType.LOAN }).first
+
+    /** What the other book will give to this one, or below zero take from it, once people settle up. Taken as settled within a month. */
+    val settling: Long = books.people.sumOf { p ->
+        // My own claims for my book, everyone's for the family's.
+        val fromFamily = books.claim(Claim.BACK, p.id) - books.claim(Claim.PLEDGE, p.id) - books.claim(Claim.BORROW, p.id)
+        if (shared) -fromFamily else fromFamily.takeIf { p.id == books.me } ?: 0
+    }
+
     // --- An ordinary month -----------------------------------------------
 
     private fun ordinary(sum: (String) -> Long): Long = when {
@@ -126,7 +138,9 @@ class Outlook(
     }
 
     private val limits: Map<String, Long> by lazy {
-        Catalog.categories(books, income = false, hidden = true).mapNotNull { c -> budget.limit(c.id, month.toString())?.let { c.id to it } }.toMap()
+        Catalog.categories(books, income = false, hidden = true).mapNotNull { c ->
+            budget.limit(c.id, month.toString())?.let { c.id to it }
+        }.toMap()
     }
 
     /** Purchases that are saved for and will be made by then: the step and what each costs, in kopecks. */
@@ -141,7 +155,9 @@ class Outlook(
 
     private val bought: Map<Int, Long> by lazy {
         val rates = Rates(books)
-        purchases.groupBy({ it.first }, { rates.worth(it.second.goal.body.currency, it.second.goal.body.price) ?: 0 }).mapValues { it.value.sum() }
+        purchases.groupBy({
+            it.first
+        }, { rates.worth(it.second.goal.body.currency, it.second.goal.body.price) ?: 0 }).mapValues { it.value.sum() }
     }
 
     // --- The lines -------------------------------------------------------
@@ -165,6 +181,7 @@ class Outlook(
     private fun points(limited: Boolean): List<OutlookPoint> {
         var sum = now
         return steps.mapIndexed { i, day ->
+            if (i == 1) sum += settling
             if (i > 0) sum += came(i) - spent(i, limited) - (bought[i] ?: 0)
             // Good and bad months even out: the doubt grows as a square root does.
             val doubt = root(i) * spread / ROOT_UNIT

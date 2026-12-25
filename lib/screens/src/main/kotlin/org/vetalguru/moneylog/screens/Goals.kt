@@ -107,7 +107,7 @@ class Goals(private val books: Books, shared: Boolean, private val today: LocalD
         /** The purchase as the entry screen would have it typed: what it costs, whose it is and what for. */
         fun entry(books: Books, goal: Goal, empty: Entry): Entry {
             val b = goal.body
-            val source = Catalog.accounts(books).let { all ->
+            val source = Catalog.sources(books).let { all ->
                 all.find { it.currency == b.currency && it.book == goal.book } ?: all.find { it.currency == b.currency }
             }
             return empty.inMode(Mode.EXPENSE).copy(

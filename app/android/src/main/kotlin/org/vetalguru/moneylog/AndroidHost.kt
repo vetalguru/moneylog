@@ -1,16 +1,23 @@
 package org.vetalguru.moneylog
 
 import android.Manifest
+import android.content.ActivityNotFoundException
 import android.content.ClipData
 import android.content.ClipboardManager
 import android.content.Context
 import android.content.Intent
+import android.graphics.BitmapFactory
 import android.net.Uri
 import android.os.Build
 import android.os.PersistableBundle
 import androidx.activity.ComponentActivity
 import androidx.activity.result.ActivityResultLauncher
+import androidx.activity.result.PickVisualMediaRequest
 import androidx.activity.result.contract.ActivityResultContracts
+import androidx.compose.ui.graphics.ImageBitmap
+import androidx.compose.ui.graphics.asImageBitmap
+import androidx.core.content.FileProvider
+import java.io.File
 import java.io.IOException
 import org.vetalguru.moneylog.client.Backup
 import org.vetalguru.moneylog.client.BackupFolder
@@ -26,6 +33,9 @@ class AndroidHost(private val context: Context) : Host {
     private var open: ActivityResultLauncher<Array<String>>? = null
     private var pick: ActivityResultLauncher<Uri?>? = null
     private var allow: ActivityResultLauncher<String>? = null
+    private var gallery: ActivityResultLauncher<PickVisualMediaRequest>? = null
+    private var camera: ActivityResultLauncher<Uri>? = null
+    private var onPicture: ((ByteArray?) -> Unit)? = null
     private var onPicked: ((String) -> Unit)? = null
     private var toSave: Pair<String, (Boolean) -> Unit>? = null
     private var onOpened: ((String) -> Unit)? = null
@@ -43,6 +53,8 @@ class AndroidHost(private val context: Context) : Host {
             // An unreadable file is an empty one: the app says that it is not a copy.
             if (uri != null) done?.invoke(read(uri))
         }
+        gallery = activity.registerForActivityResult(ActivityResultContracts.PickVisualMedia()) { uri -> if (uri != null) took(uri) }
+        camera = activity.registerForActivityResult(ActivityResultContracts.TakePicture()) { done -> if (done) took(photo()) }
         // A no is fine: the payments still wait in the app.
         allow = activity.registerForActivityResult(ActivityResultContracts.RequestPermission()) { }
         pick = activity.registerForActivityResult(ActivityResultContracts.OpenDocumentTree()) { uri ->
@@ -76,6 +88,42 @@ class AndroidHost(private val context: Context) : Host {
     override fun allowReminders() {
         if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.TIRAMISU) allow?.launch(Manifest.permission.POST_NOTIFICATIONS)
     }
+
+    override fun pickPicture(camera: Boolean, done: (ByteArray?) -> Unit) {
+        onPicture = done
+        try {
+            if (camera) {
+                this.camera?.launch(
+                    photo(),
+                )
+            } else {
+                gallery?.launch(PickVisualMediaRequest(ActivityResultContracts.PickVisualMedia.ImageOnly))
+            }
+        } catch (_: ActivityNotFoundException) {
+            // A tablet with no camera app.
+            done(null)
+        }
+    }
+
+    // One place for all photos: the next one replaces the last.
+    private fun photo(): Uri {
+        val file = File(File(context.cacheDir, "camera").apply { mkdirs() }, "photo.jpg")
+        return FileProvider.getUriForFile(context, "${context.packageName}.camera", file)
+    }
+
+    private fun took(uri: Uri) {
+        val done = onPicture ?: return
+        onPicture = null
+        val photo = try {
+            context.contentResolver.openInputStream(uri)?.use { it.readBytes() }
+        } catch (_: IOException) {
+            null
+        }
+        File(context.cacheDir, "camera/photo.jpg").delete()
+        done(photo?.let(Pictures::small))
+    }
+
+    override fun picture(jpeg: ByteArray): ImageBitmap? = BitmapFactory.decodeByteArray(jpeg, 0, jpeg.size)?.asImageBitmap()
 
     override fun pickFolder(done: (String) -> Unit) {
         onPicked = done

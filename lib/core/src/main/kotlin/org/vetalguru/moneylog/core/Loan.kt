@@ -84,20 +84,22 @@ object Loan {
             if (out.size == MOST_MONTHS) return null
             val n = out.size
             val interest = interest(left, t.percent)
-            val last = t.months != null && extra == Extra.SMALLER && n >= term - 1
-            val planned = if (t.kind == LoanKind.ANNUITY) usual - interest else usual
-            if (planned <= 0 && monthly == 0L) return null
             // With the term given, rounding leaves some kopecks for the last payment.
-            val rest = if (last || (t.months != null && n == term - 1)) left else maxOf(planned, 0)
-            val principal = minOf(left, rest + monthly + if (n == 0) once else 0)
+            val planned = if (t.months != null && n >= term - 1) left else principal(t.kind, usual, interest)
+            val principal = minOf(left, planned + monthly + if (n == 0) once else 0)
             if (principal <= 0) return null
             left -= principal
             out += LoanPayment(t.next.plusMonths(n.toLong()), interest, principal, left)
+            val months = term - n - 1
             val paidMore = monthly > 0 || (once > 0 && n == 0)
-            if (extra == Extra.SMALLER && paidMore && left > 0 && term - n - 1 > 0) usual = part(left, t.percent, term - n - 1, t.kind)
+            if (extra == Extra.SMALLER && paidMore && months > 0 && left > 0) usual = part(left, t.percent, months, t.kind)
         }
         return out
     }
+
+    /** What of a payment makes the debt smaller; none when the interest takes it all. */
+    private fun principal(kind: LoanKind, payment: Long, interest: Long): Long =
+        if (kind == LoanKind.ANNUITY) maxOf(0, payment - interest) else payment
 
     private fun plain(t: LoanTerms): List<LoanPayment>? {
         val out = ArrayList<LoanPayment>()
@@ -105,7 +107,7 @@ object Loan {
         while (left > 0) {
             if (out.size == MOST_MONTHS) return null
             val interest = interest(left, t.percent)
-            val principal = minOf(left, if (t.kind == LoanKind.ANNUITY) t.payment!! - interest else t.payment!!)
+            val principal = minOf(left, principal(t.kind, t.payment!!, interest))
             if (principal <= 0) return null
             left -= principal
             out += LoanPayment(t.next.plusMonths(out.size.toLong()), interest, principal, left)

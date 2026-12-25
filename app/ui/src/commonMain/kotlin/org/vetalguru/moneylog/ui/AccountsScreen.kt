@@ -183,10 +183,12 @@ internal fun AccountSheet(a: Account, onClose: () -> Unit) {
     val counts = counted != null && counted != before
     var interest by remember { mutableStateOf(false) }
     if (interest) return InterestSheet(a, onClose)
+    // A debt is typed as what is owed, with its terms.
+    if (type == AccountType.LOAN) return LoanSheet(a.copy(name = name, type = type, currency = currency), onClose)
     Sheet(onClose, a.name.ifEmpty { w.newAccount }) {
         Input(name, { name = it }, w.name)
         Quiet(w.kind)
-        Tiles(AccountType.entries, 3) { t, m -> Choice(w.type(t), t == type, { type = t }, m) }
+        Tiles(AccountType.entries.filter { !used || it != AccountType.LOAN }, 3) { t, m -> Choice(w.type(t), t == type, { type = t }, m) }
         Quiet(w.about(type))
         if (!used) {
             Quiet(w.currency)

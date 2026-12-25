@@ -2,6 +2,9 @@
 # Changes from the defaults are for Compose and for the time arithmetic of
 # this app; everything else is detekt's default.
 complexity:
+  LargeClass:
+    # One class shares the made-up books and the pictures.
+    excludes: ['**/desktopTest/**']
   CyclomaticComplexMethod:
     # A when over the record types or the fields of a record is one branch
     # each, and reads as a table.
@@ -21,7 +24,7 @@ complexity:
   TooManyFunctions:
     # The local store is the one place for each kind of record.
     thresholdInFiles: 20
-    thresholdInClasses: 25
+    thresholdInClasses: 30
     thresholdInInterfaces: 20
     ignorePrivate: true
 style:

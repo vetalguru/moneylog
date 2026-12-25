@@ -2,6 +2,8 @@ package org.vetalguru.moneylog.screens
 
 import java.time.LocalDate
 import java.time.YearMonth
+import org.vetalguru.moneylog.client.Account
+import org.vetalguru.moneylog.client.AccountType
 import org.vetalguru.moneylog.client.Books
 import org.vetalguru.moneylog.client.Category
 import org.vetalguru.moneylog.client.Settings
@@ -18,6 +20,9 @@ data class LimitLine(val category: String, val limit: Long, val spent: Long, val
 
 /** A category in the plan of a month: what it may cost, and what it usually does. */
 data class PlanLine(val category: Category, val limit: Long?, val usual: Long, val carries: Boolean = false)
+
+/** What a month owes before anything is bought: a payment of a loan, or money for a goal. */
+data class Obligation(val name: String, val sum: Long)
 
 /**
  * The limits of one book: mine or the family's. A limit holds from its
@@ -114,7 +119,34 @@ class Budget(private val books: Books, private val shared: Boolean, val month: S
     val usualIncome: Long by lazy { if (before.isEmpty()) maxOf(0, income(YearMonth.from(today).toString())) else usual { m -> income(m) } }
 
     /** What the plan leaves without a purpose. */
-    val unplanned: Long get() = usualIncome - planned
+    val unplanned: Long get() = usualIncome - planned - obligations.sumOf { it.sum }
+
+    /** Loans, by their whole payments, and what goals take. */
+    val obligations: List<Obligation> by lazy {
+        val rates = Rates(books)
+        val loans = books.accounts.filter { it.type == AccountType.LOAN && it.book == book && !it.closed }.mapNotNull { a ->
+            // Counted from what is owed now: a month ahead still has its payment, the last one has what is left.
+            val at = LoanView(books, a, today).payments.filter { it.date.toString().startsWith(month) }.sumOf { it.sum }
+            val sum = (rates.worth(a.currency, at) ?: 0) + repaid(a)
+            Obligation(a.name, sum).takeIf { sum > 0 }
+        }
+        val goals = Goals(books, shared, today).open.filterNot { it.enough }.mapNotNull { v ->
+            val sum = rates.worth(v.goal.body.currency, minOf(v.pace, v.left)) ?: 0
+            Obligation(v.goal.body.name, sum).takeIf { sum > 0 }
+        }
+        loans + goals
+    }
+
+    // In hryvnias, what was paid for a loan in the month already, with the interest.
+    private fun repaid(loan: Account): Long {
+        val transfers = books.operations(loan.book).filter { it.type == TxType.TRANSFER && it.date.startsWith(month) }
+        return transfers.sumOf { t ->
+            val back = t.lines.filter { it.acc == loan.ref.acc && it.amount > 0 }.sumOf { it.value }
+            if (back == 0L) return@sumOf 0L
+            val interest = books.operation(t.id + Loans.INTEREST).filter { it.book == loan.book }.flatMap { it.lines }
+            back + interest.filter { it.acc.isCategory }.sumOf { it.value }
+        }
+    }
 
     /** The limits of the month itself, without what was carried into it. */
     val planned: Long get() = lines.sumOf { it.limit - it.carried }

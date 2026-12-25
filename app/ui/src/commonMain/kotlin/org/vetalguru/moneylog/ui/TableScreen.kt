@@ -138,7 +138,7 @@ private fun EntryLine() {
             Pick(listOf(Whose.MINE to w.mine, Whose.SHARED to w.shared), e.whose, w.whose) { ui.entry = e.borneBy(it) }
         }
         Labelled(w.paidFrom, Modifier.weight(1.2f)) {
-            val sources = Catalog.accounts(ui.books).map { Source.From(it.id) to it.name } +
+            val sources = Catalog.sources(ui.books).map { Source.From(it.id) to it.name } +
                 ui.books.people.filter { it.id != ui.books.mine }.map { Source.Someone(it.id) to it.name }
             Pick(sources, e.source, w.paidFrom) { ui.entry = ui.model.pickSource(e, it) }
         }
