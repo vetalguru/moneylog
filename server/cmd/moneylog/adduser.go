@@ -14,8 +14,8 @@ import (
 
 	"golang.org/x/term"
 
-	"github.com/vetalguru/offline-sync/go/auth"
 	"github.com/vetalguru/moneylog/server/internal/store"
+	"github.com/vetalguru/offline-sync/go/auth"
 )
 
 const addUserUsage = "usage: moneylog adduser [-name NAME] [-household NAME | -household-id ID] LOGIN\n" +

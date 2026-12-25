@@ -15,7 +15,9 @@ class FolderBooks(private val store: Store, private val storage: Storage, privat
     private val syncs by lazy {
         val own = SpaceSecret.parse(ownCode)!!
         val family = SpaceSecret.parse(store.books.setting(store.books.me, FAMILY_CODE)!!)!!
-        listOf(store.books.me to own, store.books.family!! to family).map { (book, secret) -> FolderSync(storage, store.records, book, secret) }
+        listOf(store.books.me to own, store.books.family!! to family).map { (book, secret) ->
+            FolderSync(storage, store.records, book, secret)
+        }
     }
 
     fun sync(): List<FolderSync.Report> = syncs.map { it.sync() }
@@ -45,7 +47,9 @@ class FolderBooks(private val store: Store, private val storage: Storage, privat
             // Look first and send later: the operations here must name the right family book.
             val there = SpaceFolder.look(storage, own, SpaceSecret.parse(ownCode)!!)
             val familyCode = there.firstNotNullOf { r ->
-                r.takeIf { it.kind == Kinds.SETTING && it.id == FAMILY_CODE }?.let { wire.decodeFromJsonElement(SettingBody.serializer(), it.body).value }
+                r.takeIf {
+                    it.kind == Kinds.SETTING && it.id == FAMILY_CODE
+                }?.let { wire.decodeFromJsonElement(SettingBody.serializer(), it.body).value }
             }
             store.adopt(listOf(Book(own, BookKind.PERSONAL), Book(find(storage, familyCode), BookKind.FAMILY)))
             store.setSetting(own, FAMILY_CODE, familyCode)

@@ -11,8 +11,8 @@ import (
 	"testing"
 	"time"
 
-	"github.com/vetalguru/offline-sync/go/backup"
 	"github.com/vetalguru/moneylog/server/internal/store"
+	"github.com/vetalguru/offline-sync/go/backup"
 )
 
 func newDB(t *testing.T) string {

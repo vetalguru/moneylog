@@ -14,13 +14,17 @@ type Store struct {
 	*accounts.Store
 }
 
-// The accounts' types and errors, under the names this package has had.
+// The accounts' types, under the names this package has had.
 type (
-	User     = accounts.User
-	NewUser  = accounts.NewUser
+	// User is a person who signs in.
+	User = accounts.User
+	// NewUser is what it takes to add one.
+	NewUser = accounts.NewUser
+	// UserInfo is a user with their devices.
 	UserInfo = accounts.UserInfo
 )
 
+// The accounts' errors.
 var (
 	ErrNotFound    = accounts.ErrNotFound
 	ErrLoginTaken  = accounts.ErrLoginTaken

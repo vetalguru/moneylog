@@ -8,8 +8,8 @@ import (
 	"io"
 	"text/tabwriter"
 
-	"github.com/vetalguru/offline-sync/go/auth"
 	"github.com/vetalguru/moneylog/server/internal/store"
+	"github.com/vetalguru/offline-sync/go/auth"
 )
 
 const passwdUsage = "usage: moneylog passwd [-sign-out] LOGIN\n" +

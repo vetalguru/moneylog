@@ -165,7 +165,6 @@ class StoreTest {
         assertThrows(IllegalStateException::class.java) { Store(db) }
     }
 
-
     @Test
     fun `the tables of 0_1 are taken over`() {
         val id = d.buy(shared = 860, own = 380)

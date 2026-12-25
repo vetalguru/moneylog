@@ -10,8 +10,8 @@ import (
 	"strconv"
 	"time"
 
-	"github.com/vetalguru/offline-sync/go/backup"
 	"github.com/vetalguru/moneylog/server/internal/store"
+	"github.com/vetalguru/offline-sync/go/backup"
 )
 
 func itoa(n int64) string { return strconv.FormatInt(n, 10) }
