@@ -1,6 +1,7 @@
 package org.vetalguru.moneylog.screens
 
 import java.time.LocalDate
+import org.vetalguru.moneylog.client.Mono
 import org.vetalguru.moneylog.client.Store
 import org.vetalguru.moneylog.jdbc.JdbcDb
 
@@ -21,12 +22,14 @@ class Desk(
     someone: String = "Maria",
     folders: Folders? = null,
     later: (Long, () -> Unit) -> Unit = { _, _ -> },
+    mono: (String) -> Mono = { Mono(it) },
+    seconds: () -> Long = { System.currentTimeMillis() / 1000 },
 ) {
     var clock = 1_798_000_000_000L
     private var n = 0
     val prefs = MapPrefs()
     val store = Store(JdbcDb.inMemory(), now = { clock++ }, newId = { "$name-${++n}" })
-    val app = AppModel(store, prefs, background = { it.run() }, today = { DAY }, folders = folders, later = later)
+    val app = AppModel(store, prefs, background = { it.run() }, today = { DAY }, folders = folders, outside = Outside(mono = mono, clock = seconds, later = later))
 
     init {
         if (start) app.start(Russian, "Alex", 40, someone)

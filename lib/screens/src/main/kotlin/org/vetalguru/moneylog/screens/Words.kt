@@ -156,6 +156,35 @@ interface Words {
     val dark: String
     val version: String
 
+    // monobank
+    val sort: String
+    val sortedAll: String
+    val monobank: String
+    val alreadyRecorded: String
+    val whichOne: String
+    val thisOne: String
+    val anotherOne: String
+    val otherwise: String
+    val notNeeded: String
+    val whatWasIt: String
+    val joined: String
+    val setAside: String
+    val recorded: String
+    val badToken: String
+    val bankUnreachable: String
+    val bankCatchingUp: String
+    val bankPick: String
+    val notUsed: String
+    val pickAccount: String
+    val tokenText: String
+    val getToken: String
+    val token: String
+    val whichAccountHere: String
+    val sinceWhen: String
+    val monthStart: String
+    val threeMonths: String
+    val stopUsing: String
+
     val csvHeader: List<String>
 
     fun type(t: TxType): String
@@ -191,6 +220,7 @@ interface Words {
     fun lastCopy(time: String): String
     fun waiting(count: Int): String
     fun loaded(count: Int): String
+    fun toSort(count: Int): String
 
     /** `25 дек`, with the year when it is another one. */
     fun day(date: String, today: LocalDate = LocalDate.now()): String {

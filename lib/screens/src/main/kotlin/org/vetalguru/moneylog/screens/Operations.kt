@@ -72,7 +72,7 @@ object Operations {
         return t.lines.any { it.acc.isCategory }
     }
 
-    private fun row(books: Books, halves: List<Tx>, scope: Scope): OperationRow {
+    internal fun row(books: Books, halves: List<Tx>, scope: Scope): OperationRow {
         val t = halves.first()
         val lines = halves.flatMap { h -> h.lines.map { h to it } }
         val parts = lines.filter { it.second.acc.isCategory }

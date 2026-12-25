@@ -9,7 +9,9 @@ import org.vetalguru.moneylog.client.ApiException
 import org.vetalguru.moneylog.client.AutoBackup
 import org.vetalguru.moneylog.client.Backup
 import org.vetalguru.moneylog.client.BackupFolder
+import org.vetalguru.moneylog.client.BankLine
 import org.vetalguru.moneylog.client.Books
+import org.vetalguru.moneylog.client.Mono
 import org.vetalguru.moneylog.client.NotMoneylogException
 import org.vetalguru.moneylog.client.Person
 import org.vetalguru.moneylog.client.ServerUrl
@@ -17,6 +19,7 @@ import org.vetalguru.moneylog.client.Settings
 import org.vetalguru.moneylog.client.Store
 import org.vetalguru.moneylog.client.SyncEngine
 import org.vetalguru.moneylog.core.Currency
+import org.vetalguru.moneylog.core.Tx
 
 /** What this device keeps for itself and never syncs: the server, its key, the language, the theme. */
 interface Prefs {
@@ -67,6 +70,20 @@ interface Folders {
     fun label(id: String): String
 }
 
+/** What is not this app: a test puts something of its own here. */
+class Outside(
+    val server: (url: String, token: String?) -> ApiClient = { url, token -> ApiClient(url, token) },
+    val mono: (token: String) -> Mono = { Mono(it) },
+    /** The time in seconds. */
+    val clock: () -> Long = { System.currentTimeMillis() / MS },
+    /** Runs something in the background after so many milliseconds. */
+    val later: (ms: Long, () -> Unit) -> Unit = { _, _ -> },
+) {
+    private companion object {
+        const val MS = 1000L
+    }
+}
+
 /**
  * The whole app behind the screens. [background] runs what waits for the
  * network, one thing after another. [changed] is called after anything here
@@ -78,12 +95,12 @@ class AppModel(
     private val background: Executor,
     private val today: () -> LocalDate = LocalDate::now,
     private val deviceName: String = "device",
-    private val api: (String, String?) -> ApiClient = { url, token -> ApiClient(url, token) },
     private val folders: Folders? = null,
-    /** Runs something in the background after so many milliseconds. */
-    private val later: (Long, () -> Unit) -> Unit = { _, _ -> },
+    private val outside: Outside = Outside(),
 ) {
     var changed: () -> Unit = {}
+
+    val bank = BankModel(store, prefs, background, { changed() }, outside.mono, outside.clock)
 
     @Volatile
     var sync = SyncState()
@@ -151,9 +168,54 @@ class AppModel(
     fun record(e: Entry): Entry? {
         val ready = plan(e) as? Plan.Ready ?: return null
         store.saveAll(ready.operations)
+        if (e.lines.isNotEmpty()) {
+            val id = ready.operations.first().first().id
+            store.saveBank(books.bank.filter { it.id in e.lines }.map { it.copy(tx = id, skip = false) })
+            return newEntry()
+        }
         (e.source as? Source.From)?.let { prefs[LAST_SOURCE] = it.account }
         if (e.mode == Mode.EXPENSE && e.whose != Whose.SPLIT) prefs["$WHOSE${e.category}"] = e.whose.name
         return withRate(e.next().copy(date = if (e.id == null) e.date else today().toString()))
+    }
+
+    // --- What the bank knows ---------------------------------------------
+
+    /**
+     * The line is [operation], recorded by hand before. The bank knows the
+     * exact sum and the place, so they fill in what was rounded or left
+     * out. Returns how to take it back.
+     */
+    fun join(line: BankLine, operation: String): () -> Unit {
+        val before = books.operation(operation)
+        val after = exact(line, before).map { if (it.party.isEmpty()) it.copy(party = line.description) else it }
+        if (after != before) store.save(after)
+        store.saveBank(listOf(line.copy(tx = operation, skip = false)))
+        return {
+            store.saveBank(listOf(line))
+            if (after != before) store.save(before)
+        }
+    }
+
+    private fun exact(line: BankLine, halves: List<Tx>): List<Tx> {
+        val e = Entry.of(halves, books)?.takeIf { it.mode == Mode.EXPENSE && it.whose != Whose.SPLIT } ?: return halves
+        val sum = Entry.typed(kotlin.math.abs(line.amount), e.currency(books))
+        if (sum == e.amount) return halves
+        return (plan(e.copy(amount = sum)) as? Plan.Ready)?.operations?.singleOrNull() ?: return halves
+    }
+
+    /** A new operation for a line that looks like a recorded one but is not. */
+    fun freshEntry(item: InboxItem): Entry = Inbox(books).fresh(item.line)
+
+    /** Nothing to record: another bank's fee that came back, a card check. Returns how to take it back. */
+    fun skip(line: BankLine): () -> Unit {
+        store.saveBank(listOf(line.copy(tx = null, skip = true)))
+        return { store.saveBank(listOf(line)) }
+    }
+
+    /** Call it every minute while the app is on the screen. */
+    fun everyMinute() {
+        syncNow()
+        bank.tick()
     }
 
     // --- The server ------------------------------------------------------
@@ -171,10 +233,10 @@ class AppModel(
         refresh { it.copy(running = true, problem = null) }
         background.execute {
             val problem = attempt(signingIn = true) {
-                val answer = api(url, null).login(login.trim(), password, deviceName)
+                val answer = outside.server(url, null).login(login.trim(), password, deviceName)
                 val (oldUrl, oldLogin) = prefs[ACCOUNT]?.split(' ') ?: listOf(null, null)
                 if (oldUrl == url && oldLogin != answer.user.login) {
-                    api(url, answer.token).logout()
+                    outside.server(url, answer.token).logout()
                     throw OtherAccountException()
                 }
                 // A new server has seen nothing of this.
@@ -183,7 +245,7 @@ class AppModel(
                 prefs[TOKEN] = answer.token
                 prefs[LOGIN] = answer.user.login
                 prefs[SERVER] = url
-                SyncEngine(store, api(url, answer.token)).run()
+                SyncEngine(store, outside.server(url, answer.token)).run()
             }
             refresh { it.copy(running = false, problem = problem) }
         }
@@ -195,7 +257,7 @@ class AppModel(
         val token = prefs[TOKEN]
         listOf(SERVER, TOKEN, LOGIN).forEach { prefs[it] = null }
         refresh { it.copy(problem = null) }
-        if (url != null && token != null) background.execute { attempt { api(url, token).logout() } }
+        if (url != null && token != null) background.execute { attempt { outside.server(url, token).logout() } }
     }
 
     /** One sync now, if a server is connected and none is running. */
@@ -208,7 +270,7 @@ class AppModel(
         }
         changed()
         background.execute {
-            val problem = attempt { SyncEngine(store, api(url, token)).run() }
+            val problem = attempt { SyncEngine(store, outside.server(url, token)).run() }
             refresh { it.copy(running = false, problem = problem) }
             // Recorded while this one was finishing.
             if (problem == null && sync.waiting > 0) syncNow()
@@ -269,7 +331,7 @@ class AppModel(
     private fun copySoon() {
         if (prefs[COPY_FOLDER] == null) return
         val mine = changes.incrementAndGet()
-        later(COPY_AFTER_MS) { if (changes.get() == mine) copyNow() }
+        outside.later(COPY_AFTER_MS) { if (changes.get() == mine) copyNow() }
     }
 
     /** Writes a copy if anything changed since the last one. Blocks: call it in the background. */

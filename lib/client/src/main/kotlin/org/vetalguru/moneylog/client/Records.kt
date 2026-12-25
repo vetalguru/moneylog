@@ -58,6 +58,7 @@ object Kinds {
     const val CATEGORY = "category"
     const val PERSON = "person"
     const val SETTING = "setting"
+    const val BANK = "bank"
 }
 
 @Serializable
@@ -106,6 +107,30 @@ data class Category(
 
 data class Person(val id: String, val name: String)
 
+/**
+ * A line of a bank's statement: what the bank knows of a purchase. It is
+ * no operation until the person says what it was; [tx] is that operation.
+ */
+data class BankLine(
+    /** Made of the bank's own id, so that every device makes the same one. */
+    val id: String,
+    /** The book of [account]. */
+    val book: String,
+    val account: String,
+    /** When it happened, in milliseconds. */
+    val at: Long,
+    /** In the smallest units of the account's currency; below zero when paid. */
+    val amount: Long,
+    val description: String,
+    /** What kind of shop it is, 0 when unknown. */
+    val mcc: Int = 0,
+    /** The money is only held yet: the sum may still change. */
+    val hold: Boolean = false,
+    val tx: String? = null,
+    /** The person said that it needs no operation. */
+    val skip: Boolean = false,
+)
+
 @Serializable
 internal data class AccountBody(
     val name: String,
@@ -130,6 +155,18 @@ internal data class PersonBody(val name: String)
 
 @Serializable
 internal data class SettingBody(val value: String)
+
+@Serializable
+internal data class BankBody(
+    val account: String,
+    val at: Long,
+    val amount: Long,
+    val description: String,
+    val mcc: Int = 0,
+    val hold: Boolean = false,
+    val tx: String? = null,
+    val skip: Boolean = false,
+)
 
 @Serializable
 internal data class LineBody(val acc: String, val amount: Long, val currency: Currency, val value: Long)

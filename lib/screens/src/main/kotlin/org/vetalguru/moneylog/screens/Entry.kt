@@ -98,6 +98,8 @@ data class Entry(
     val id: String? = null,
     /** The per cent promised when the income was recorded, if it is being changed. */
     val sharePercent: Int? = null,
+    /** Lines of bank statements that this operation explains. */
+    val lines: List<String> = emptyList(),
 ) {
     /** A key of the keypad: a digit, `00`, `,`, `+`, `=`, [CLEAR] or [BACK]. */
     fun press(key: String): Entry = with(field, Keypad.press(value(field), key, currencyDigits(field)))

@@ -18,6 +18,8 @@ class Books private constructor(
     val people: List<Person>,
     /** Newest day first. */
     val operations: List<Tx>,
+    /** Lines of bank statements, newest first. */
+    val bank: List<BankLine>,
     private val settings: Map<Pair<String, String>, String>,
 ) {
     val me: String get() = mine!!
@@ -52,6 +54,10 @@ class Books private constructor(
     val sharePercent: Int get() = setting(family, Settings.SHARE)?.toIntOrNull()?.takeIf { it in 0..Settings.MAX_SHARE } ?: 0
 
     companion object {
+        // Down to the book, so that the two halves never change places.
+        private val newestFirst = compareByDescending<Item> { (it.value as Tx).date }.thenByDescending { it.updatedAt }
+            .thenBy { it.key.id }.thenBy { it.key.book }
+
         internal fun of(books: List<Book>, items: Collection<Item>): Books {
             fun id(k: BookKind) = books.find { it.kind == k }?.id
             return Books(
@@ -61,8 +67,9 @@ class Books private constructor(
                 categories = items.mapNotNull { it.value as? Category }.sortedWith(compareBy({ it.order }, { it.name })),
                 people = items.mapNotNull { it.value as? Person }.sortedBy { it.name },
                 operations = items.filter { it.value is Tx }
-                    .sortedWith(compareByDescending<Item> { (it.value as Tx).date }.thenByDescending { it.updatedAt }.thenBy { it.key.id })
+                    .sortedWith(newestFirst)
                     .map { it.value as Tx },
+                bank = items.mapNotNull { it.value as? BankLine }.sortedWith(compareByDescending<BankLine> { it.at }.thenBy { it.id }),
                 settings = items.filter { it.value is SettingBody }
                     .associate { (it.key.book to it.key.id) to (it.value as SettingBody).value },
             )
@@ -70,7 +77,7 @@ class Books private constructor(
     }
 }
 
-/** A record as the screens need it: an [Account], a [Category], a [Person], a [Tx] or a setting. */
+/** A record as the screens need it: an [Account], a [Category], a [Person], a [Tx], a [BankLine] or a setting. */
 internal class Item(val key: Key, val updatedAt: Long, val value: Any) {
     companion object {
         /** Null for what is deleted and what this version does not know. */
@@ -88,6 +95,10 @@ internal class Item(val key: Key, val updatedAt: Long, val value: Any) {
                 Kinds.PERSON -> decode(PersonBody.serializer(), r.body)?.let { Person(r.id, it.name) }
 
                 Kinds.TX -> decode(TxBody.serializer(), r.body)?.toTx(r.id, r.book)
+
+                Kinds.BANK -> decode(BankBody.serializer(), r.body)?.let {
+                    BankLine(r.id, r.book, it.account, it.at, it.amount, it.description, it.mcc, it.hold, it.tx, it.skip)
+                }
 
                 Kinds.SETTING -> decode(SettingBody.serializer(), r.body)
 
