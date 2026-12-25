@@ -15,6 +15,8 @@ All notable changes, newest first. The format follows
   pay, and the interest and the money's return stand among the planned
   payments.
 - A limit can carry what is left, or overspent, to the next month.
+- A widget for the home screen on Android: what can be spent in a day, and
+  frequent categories that open the entry with one tap.
 - Payments to come: pick a day ahead, or a repeat (from a week to
   a year, with an end or without), and the operation waits for its day. Then one tap records it, with
   another sum if need be, or skips it. Paid on two devices with no network,

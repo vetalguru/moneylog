@@ -343,6 +343,7 @@ interface Words {
     fun more(sum: String): String
     fun ofLimits(sum: String, month: String): String
     fun perDay(sum: String): String
+    fun canSpend(sum: String): String
     fun spentOf(spent: String, limit: String): String
     fun unplanned(sum: String): String
     fun overIncome(sum: String): String

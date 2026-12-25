@@ -375,6 +375,7 @@ object English : Words {
     override fun overspent(sum: String) = "$sum over"
     override fun more(sum: String) = "$sum left"
     override fun ofLimits(sum: String, month: String) = "of $sum for $month"
+    override fun canSpend(sum: String) = "$sum a day to spend"
     override fun perDay(sum: String) = "$sum a day"
     override fun spentOf(spent: String, limit: String) = "$spent of $limit"
     override fun unplanned(sum: String) = "$sum not planned"

@@ -372,6 +372,7 @@ object Ukrainian : Words {
     override fun overspent(sum: String) = "Перевитрата $sum"
     override fun more(sum: String) = "Ще $sum"
     override fun ofLimits(sum: String, month: String) = "з $sum на $month"
+    override fun canSpend(sum: String) = "Можна $sum на день"
     override fun perDay(sum: String) = "по $sum на день"
     override fun spentOf(spent: String, limit: String) = "$spent з $limit"
     override fun unplanned(sum: String) = "Не розподілено $sum"

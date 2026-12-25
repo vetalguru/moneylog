@@ -2,4 +2,9 @@
 <resources>
     <color name="background">#F2F3F0</color>
     <color name="icon_background">#2443C9</color>
+    <!-- The app's own palette (Theme.kt). -->
+    <color name="widget_card">#FFFFFF</color>
+    <color name="widget_ink">#141A18</color>
+    <color name="widget_mute">#5A6460</color>
+    <color name="widget_line">#DFE2DD</color>
 </resources>

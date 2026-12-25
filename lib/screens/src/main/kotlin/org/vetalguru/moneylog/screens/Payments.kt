@@ -33,7 +33,9 @@ class Payments(private val books: Books) {
             Payment(p, first.plusMonths(n * p.body.every.months).plusDays(n * p.body.every.days))
         }
         val last = p.body.last?.let(LocalDate::parse)
-        return all.takeWhile { last == null || it.date <= last }.dropWhile { done != null && it.date <= done }.filter { books.operation(it.operation).isEmpty() }
+        return all.takeWhile {
+            last == null || it.date <= last
+        }.dropWhile { done != null && it.date <= done }.filter { books.operation(it.operation).isEmpty() }
     }
 
     /** The payment as the entry screen would have it typed. */

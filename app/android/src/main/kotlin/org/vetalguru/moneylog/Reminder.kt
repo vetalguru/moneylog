@@ -18,6 +18,8 @@ import java.time.ZonedDateTime
 class Reminder : BroadcastReceiver() {
     override fun onReceive(context: Context, intent: Intent) {
         if (intent.action == REMIND) show(context)
+        // A new day: another sum for it.
+        Widget.update(context)
         // An alarm does not outlive a restart of the phone, and it rings once.
         schedule(context)
     }

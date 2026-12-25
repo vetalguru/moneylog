@@ -24,7 +24,13 @@ class InterestTest {
     }
 
     private fun interest(every: Every, months: Long = 12, tax: String = "23") = Interest(
-        deposit, BigDecimal("12"), BigDecimal(tax), every, DAY, DAY.plusMonths(months), "my-card",
+        deposit,
+        BigDecimal("12"),
+        BigDecimal(tax),
+        every,
+        DAY,
+        DAY.plusMonths(months),
+        "my-card",
     )
 
     @Test

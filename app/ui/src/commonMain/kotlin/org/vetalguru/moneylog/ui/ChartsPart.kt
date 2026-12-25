@@ -119,7 +119,8 @@ private fun MonthBars(bars: List<MonthBar>, chosen: String, tone: Color, onPick:
                         Box(Modifier.widthIn(max = 28.dp).fillMaxWidth().offset(y = -of(b.income) + 1.dp).height(2.dp).background(p.ink))
                     }
                 }
-                Fitted(shortMonth(b.month, w), if (on) p.ink else p.mute, 12.sp, if (on) FontWeight.Bold else FontWeight.Normal)
+                // Twelve of them on a phone: three letters are enough.
+                Fitted(shortMonth(b.month, w).take(3), if (on) p.ink else p.mute, 10.sp, if (on) FontWeight.Bold else FontWeight.Normal)
             }
         }
     }

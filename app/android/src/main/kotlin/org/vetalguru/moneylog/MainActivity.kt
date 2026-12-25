@@ -60,7 +60,10 @@ class MainActivity : ComponentActivity() {
     }
 
     private fun follow(intent: Intent) {
-        if (intent.action == Reminder.OPEN) app.ui.goPayments()
+        when (intent.action) {
+            Reminder.OPEN -> app.ui.goPayments()
+            Widget.ENTRY -> app.ui.goEntry(intent.getStringExtra(Widget.ENTRY))
+        }
     }
 
     override fun onStart() {
@@ -69,6 +72,7 @@ class MainActivity : ComponentActivity() {
     }
 
     override fun onStop() {
+        Widget.update(this)
         handler.removeCallbacks(sync)
         // The process may not live until the copy's minute is over.
         app.worker.execute { app.ui.model.copyNow() }
