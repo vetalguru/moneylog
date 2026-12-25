@@ -21,8 +21,7 @@ class GoalsTest {
     private val mine get() = Goals(desk.books, shared = false, DAY)
     private fun one() = mine.open.single()
 
-    private fun want(price: Long = 12_000_00, currency: Currency = Currency.BASE, by: String? = null, monthly: Long? = null, id: String = "bike") =
-        Goal(id, desk.books.mine!!, GoalBody("Bike", price, currency, by, monthly)).also(desk.store::save)
+    private fun want(price: Long = 12_000_00, currency: Currency = Currency.BASE, by: String? = null, monthly: Long? = null, id: String = "bike") = Goal(id, desk.books.mine!!, GoalBody("Bike", price, currency, by, monthly)).also(desk.store::save)
 
     private fun put(sum: Long, day: LocalDate = DAY) = Goals.put(desk.store, one().goal, sum, day)
 

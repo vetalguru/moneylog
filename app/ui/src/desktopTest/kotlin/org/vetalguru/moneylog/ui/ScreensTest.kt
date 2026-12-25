@@ -71,6 +71,7 @@ class ScreensTest {
     private val copies = HashMap<String, ByteArray>()
     private var saved: Pair<String, String>? = null
     private var copied: String? = null
+
     // Hills under the sun: made here, so it is nobody's.
     private val photo: ByteArray = BufferedImage(640, 420, BufferedImage.TYPE_INT_RGB).let { image ->
         val g = image.createGraphics()
@@ -289,8 +290,7 @@ class ScreensTest {
         val store = model.store
         for (n in 1L..5) {
             val day = today.minusMonths(n).toString()
-            fun put(sum: Long, category: String, mode: Mode = Mode.EXPENSE) =
-                checkNotNull(model.record(Entry(day, mode, "$sum", category = category, whose = Whose.MINE, source = Source.From("my-card"))))
+            fun put(sum: Long, category: String, mode: Mode = Mode.EXPENSE) = checkNotNull(model.record(Entry(day, mode, "$sum", category = category, whose = Whose.MINE, source = Source.From("my-card"))))
             put(40_000, "salary", Mode.INCOME)
             put(7_000 + n * 300, "groceries")
             put(3_000 + n * 250, "cafe")

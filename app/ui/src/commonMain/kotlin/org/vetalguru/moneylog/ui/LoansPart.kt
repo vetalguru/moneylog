@@ -80,7 +80,11 @@ private fun LoanCard(v: LoanView, tone: Color, onChange: () -> Unit) {
         if (all) {
             for (x in v.payments) {
                 val interest = if (x.interest > 0) "${w.ofItInterest.lowercase()} ${w.money(x.interest, c)}" else null
-                Line(w.day(x.date.toString()), w.money(x.sum, c), below = listOfNotNull(interest, w.leftAfter(w.money(x.left, c))).joinToString(", "))
+                Line(
+                    w.day(x.date.toString()),
+                    w.money(x.sum, c),
+                    below = listOfNotNull(interest, w.leftAfter(w.money(x.left, c))).joinToString(", "),
+                )
             }
             Quiet(w.loanText)
         }
@@ -97,7 +101,9 @@ private fun PayMore(v: LoanView) {
     var extra by remember { mutableStateOf(Extra.SOONER) }
     Input(monthly, { monthly = it }, w.moreMonthly, number = true, suffix = c.sign)
     Input(once, { once = it }, w.moreOnce, number = true, suffix = c.sign)
-    Tiles(listOf(Extra.SOONER to w.shorterTerm, Extra.SMALLER to w.smallerPayment), 2) { (x, name), m -> Choice(name, x == extra, { extra = x }, m) }
+    Tiles(listOf(Extra.SOONER to w.shorterTerm, Extra.SMALLER to w.smallerPayment), 2) { (x, name), m ->
+        Choice(name, x == extra, { extra = x }, m)
+    }
     val a = Amounts.parse(monthly, c) ?: 0
     val b = Amounts.parse(once, c) ?: 0
     if (a == 0L && b == 0L) return
@@ -126,7 +132,9 @@ private fun LoanSheet(a: Account, onClose: () -> Unit) {
     var payment by remember { mutableStateOf(before?.payment?.let { Entry.typed(it, c) }.orEmpty()) }
     var next by remember { mutableStateOf((v.next ?: LocalDate.now().plusMonths(1)).toString()) }
     var picking by remember { mutableStateOf(false) }
-    val from = Catalog.accounts(ui.books).filter { it.currency == c && it.type != AccountType.LOAN && (it.book == a.book || it.book == ui.books.mine) }
+    val from = Catalog.accounts(ui.books).filter {
+        it.currency == c && it.type != AccountType.LOAN && it.book in listOf(a.book, ui.books.mine)
+    }
     var source by remember { mutableStateOf(v.planned?.body?.source ?: from.firstOrNull { it.book == a.book }?.id) }
 
     val sum = Amounts.parse(owed, c)
@@ -145,7 +153,8 @@ private fun LoanSheet(a: Account, onClose: () -> Unit) {
         if (byTerm) {
             Input(months, { months = it.filter(Char::isDigit).take(3) }, w.monthsLeft, number = true)
         } else {
-            Input(payment, { payment = it }, if (kind == LoanKind.ANNUITY) w.monthlyPayment else w.monthlyPart, number = true, suffix = c.sign)
+            val what = if (kind == LoanKind.ANNUITY) w.monthlyPayment else w.monthlyPart
+            Input(payment, { payment = it }, what, number = true, suffix = c.sign)
         }
         SmallButton("${w.nextPayment}: ${w.day(next)}", { picking = true }, Modifier.fillMaxWidth())
         Quiet(w.payFrom)

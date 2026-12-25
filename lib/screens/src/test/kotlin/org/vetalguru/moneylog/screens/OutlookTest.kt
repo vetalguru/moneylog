@@ -12,11 +12,9 @@ class OutlookTest {
     private val app get() = desk.app
     private fun mine(less: Map<String, Long> = emptyMap()) = app.coming.outlook(shared = false, less)
 
-    private fun spend(sum: String, date: String, category: String = "groceries") =
-        checkNotNull(app.record(desk.type(sum).copy(category = category, whose = Whose.MINE, source = Source.From("my-card"), date = date)))
+    private fun spend(sum: String, date: String, category: String = "groceries") = checkNotNull(app.record(desk.type(sum).copy(category = category, whose = Whose.MINE, source = Source.From("my-card"), date = date)))
 
-    private fun earn(sum: String, date: String) =
-        checkNotNull(app.record(desk.type(sum, app.newEntry().inMode(Mode.INCOME)).copy(category = "salary", source = Source.From("my-card"), date = date)))
+    private fun earn(sum: String, date: String) = checkNotNull(app.record(desk.type(sum, app.newEntry().inMode(Mode.INCOME)).copy(category = "salary", source = Source.From("my-card"), date = date)))
 
     /** Four whole months: 10 000 comes (6 000 stays), 4 000 goes; in one of them a sofa too. */
     private fun months() {

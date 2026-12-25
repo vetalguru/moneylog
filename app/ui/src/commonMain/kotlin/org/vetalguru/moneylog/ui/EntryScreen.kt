@@ -411,7 +411,9 @@ private fun ColumnScope.Transfer(e: Entry, onChange: (Entry) -> Unit, plan: Plan
             p.card,
         ) { onChange(e.copy(field = Field.AMOUNT)) }
         if (e.repays(ui.books)) {
-            NumberBox(w.ofItInterest, w.box(e.interest, c), e.field == Field.INTEREST, p.ink, p.card) { onChange(e.copy(field = Field.INTEREST)) }
+            NumberBox(w.ofItInterest, w.box(e.interest, c), e.field == Field.INTEREST, p.ink, p.card) {
+                onChange(e.copy(field = Field.INTEREST))
+            }
         } else if (to != null && e.needsReceived(ui.books)) {
             NumberBox(
                 w.receive,

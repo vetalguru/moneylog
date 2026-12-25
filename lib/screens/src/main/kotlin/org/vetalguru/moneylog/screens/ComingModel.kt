@@ -90,7 +90,10 @@ class ComingModel(
             val e = Entry.of(books.operation(r.id), books)
             !r.id.startsWith(PLANNED) && e != null && e.mode.name.lowercase() == b.mode && (e.source as? Source.From)?.account == account &&
                 abs(LocalDate.parse(r.date).toEpochDay() - x.date.toEpochDay()) <= DAYS &&
-                (near(r.amount, b.amount) || (b.target != null && e.target == b.target) || (b.party.isNotEmpty() && r.title.equals(b.party, ignoreCase = true)))
+                (
+                    near(r.amount, b.amount) || (b.target != null && e.target == b.target) ||
+                        (b.party.isNotEmpty() && r.title.equals(b.party, ignoreCase = true))
+                    )
         }.sortedBy { abs(it.amount - b.amount) }.take(MOST)
     }
 

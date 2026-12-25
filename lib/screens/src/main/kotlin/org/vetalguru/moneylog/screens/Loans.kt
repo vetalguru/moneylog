@@ -35,7 +35,8 @@ class LoanView(private val books: Books, val account: Account, private val today
 
     val percent: BigDecimal? = body?.percent?.toBigDecimalOrNull()
 
-    val next: LocalDate? = planned?.let { p -> Payments(books).next.find { it.planned.id == p.id }?.date } ?: body?.let { roll(LocalDate.parse(it.next)) }
+    val next: LocalDate? =
+        planned?.let { p -> Payments(books).next.find { it.planned.id == p.id }?.date } ?: body?.let { roll(LocalDate.parse(it.next)) }
 
     /** Without the terms there is only the sum, kept by hand, such as of a credit card. */
     val hasTerms: Boolean get() = body != null
@@ -60,8 +61,7 @@ class LoanView(private val books: Books, val account: Account, private val today
     }
 
     // The day of the month stays: the 31st comes back after a short month.
-    private fun roll(first: LocalDate): LocalDate =
-        generateSequence(0L) { it + 1 }.map(first::plusMonths).first { it >= today }
+    private fun roll(first: LocalDate): LocalDate = generateSequence(0L) { it + 1 }.map(first::plusMonths).first { it >= today }
 }
 
 object Loans {
@@ -93,5 +93,7 @@ object Loans {
         return LoanTerms(left, percent, kind(b), next, months, payment)
     }
 
-    fun schedule(books: Books, account: String, next: LocalDate): List<LoanPayment>? = terms(books, account, next)?.let { Loan.schedule(it) }
+    fun schedule(books: Books, account: String, next: LocalDate): List<LoanPayment>? = terms(books, account, next)?.let {
+        Loan.schedule(it)
+    }
 }

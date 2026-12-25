@@ -92,7 +92,13 @@ class AndroidHost(private val context: Context) : Host {
     override fun pickPicture(camera: Boolean, done: (ByteArray?) -> Unit) {
         onPicture = done
         try {
-            if (camera) this.camera?.launch(photo()) else gallery?.launch(PickVisualMediaRequest(ActivityResultContracts.PickVisualMedia.ImageOnly))
+            if (camera) {
+                this.camera?.launch(
+                    photo(),
+                )
+            } else {
+                gallery?.launch(PickVisualMediaRequest(ActivityResultContracts.PickVisualMedia.ImageOnly))
+            }
         } catch (_: ActivityNotFoundException) {
             // A tablet with no camera app.
             done(null)

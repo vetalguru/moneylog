@@ -206,12 +206,15 @@ private fun GoalSheet(g: Goal, onClose: () -> Unit) {
         Input(price, { price = it }, w.price, number = true, suffix = currency.sign)
         if (ui.books.savings.none { it.body.goal == g.id }) {
             Quiet(w.currency)
-            Tiles(listOf(Currency.UAH, Currency.USD, Currency.EUR), 3) { c, m -> Choice("${c.name} ${c.sign}", c == currency, { currency = c }, m) }
+            Tiles(listOf(Currency.UAH, Currency.USD, Currency.EUR), 3) { c, m ->
+                Choice("${c.name} ${c.sign}", c == currency, { currency = c }, m)
+            }
         }
         DayOrNone(w.wantedBy, by) { by = it }
         Input(monthly, { monthly = it }, w.putMonthly, number = true, suffix = currency.sign)
         Input(link, { link = it }, w.linkTo)
-        if (b.link.startsWith("https://") || b.link.startsWith("http://")) SmallButton(b.link, { uri.openUri(b.link) }, Modifier.fillMaxWidth())
+        val opens = b.link.startsWith("https://") || b.link.startsWith("http://")
+        if (opens) SmallButton(b.link, { uri.openUri(b.link) }, Modifier.fillMaxWidth())
         Quiet(w.optional)
         if (!isNew) PicturePick(g.book, g.id)
         BigButton(w.saveChange, {

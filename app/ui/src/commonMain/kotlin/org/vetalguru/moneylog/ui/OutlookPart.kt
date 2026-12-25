@@ -132,7 +132,8 @@ private fun WhereFrom(o: Outlook) {
     val w = ui.words
     Card {
         Heading(w.whereFrom)
-        Line(w.haveNow, w.whole(o.now), below = w.withoutRate(o.withoutRate.joinToString(", ") { it.sign }).takeIf { o.withoutRate.isNotEmpty() })
+        val unknown = o.withoutRate.joinToString(", ") { it.sign }
+        Line(w.haveNow, w.whole(o.now), below = if (unknown.isEmpty()) null else w.withoutRate(unknown))
         if (o.settling != 0L) Line(w.toSettle, (if (o.settling > 0) "+" else "") + w.whole(o.settling))
         Line(w.usualMonthIn, "+" + w.whole(o.income))
         Line(w.usualMonthOut, w.whole(-o.spending))

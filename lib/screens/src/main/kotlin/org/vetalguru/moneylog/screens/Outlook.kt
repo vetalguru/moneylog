@@ -134,7 +134,9 @@ class Outlook(
     }
 
     private val limits: Map<String, Long> by lazy {
-        Catalog.categories(books, income = false, hidden = true).mapNotNull { c -> budget.limit(c.id, month.toString())?.let { c.id to it } }.toMap()
+        Catalog.categories(books, income = false, hidden = true).mapNotNull { c ->
+            budget.limit(c.id, month.toString())?.let { c.id to it }
+        }.toMap()
     }
 
     /** Purchases that are saved for and will be made by then: the step and what each costs, in kopecks. */
@@ -149,7 +151,9 @@ class Outlook(
 
     private val bought: Map<Int, Long> by lazy {
         val rates = Rates(books)
-        purchases.groupBy({ it.first }, { rates.worth(it.second.goal.body.currency, it.second.goal.body.price) ?: 0 }).mapValues { it.value.sum() }
+        purchases.groupBy({
+            it.first
+        }, { rates.worth(it.second.goal.body.currency, it.second.goal.body.price) ?: 0 }).mapValues { it.value.sum() }
     }
 
     // --- The lines -------------------------------------------------------

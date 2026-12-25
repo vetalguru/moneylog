@@ -26,7 +26,8 @@ object Pictures {
         // Read already smaller: a photo of a camera whole takes a hundred megabytes.
         var sample = 1
         while (longest / (sample * 2) >= LONGEST) sample *= 2
-        val read = BitmapFactory.decodeByteArray(photo, 0, photo.size, BitmapFactory.Options().apply { inSampleSize = sample }) ?: return null
+        val read =
+            BitmapFactory.decodeByteArray(photo, 0, photo.size, BitmapFactory.Options().apply { inSampleSize = sample }) ?: return null
         val scale = minOf(1f, LONGEST.toFloat() / maxOf(read.width, read.height))
         val turn = Matrix().apply {
             postScale(scale, scale)

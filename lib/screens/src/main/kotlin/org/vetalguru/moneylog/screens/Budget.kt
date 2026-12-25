@@ -138,10 +138,14 @@ class Budget(private val books: Books, private val shared: Boolean, val month: S
     }
 
     // In hryvnias, what was paid for a loan in the month already, with the interest.
-    private fun repaid(loan: Account): Long = books.operations(loan.book).filter { it.type == TxType.TRANSFER && it.date.startsWith(month) }.sumOf { t ->
-        val back = t.lines.filter { it.acc == loan.ref.acc && it.amount > 0 }.sumOf { it.value }
-        val interest = if (back == 0L) emptyList() else books.operation(t.id + Loans.INTEREST).filter { it.book == loan.book }.flatMap { it.lines }
-        back + interest.filter { it.acc.isCategory }.sumOf { it.value }
+    private fun repaid(loan: Account): Long {
+        val transfers = books.operations(loan.book).filter { it.type == TxType.TRANSFER && it.date.startsWith(month) }
+        return transfers.sumOf { t ->
+            val back = t.lines.filter { it.acc == loan.ref.acc && it.amount > 0 }.sumOf { it.value }
+            if (back == 0L) return@sumOf 0L
+            val interest = books.operation(t.id + Loans.INTEREST).filter { it.book == loan.book }.flatMap { it.lines }
+            back + interest.filter { it.acc.isCategory }.sumOf { it.value }
+        }
     }
 
     /** The limits of the month itself, without what was carried into it. */

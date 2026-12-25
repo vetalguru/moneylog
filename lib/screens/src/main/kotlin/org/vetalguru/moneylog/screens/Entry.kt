@@ -140,7 +140,13 @@ data class Entry(
     // Satoshi need eight digits after the comma, a rate four.
     private fun currencyDigits(f: Field) = if (f == Field.RATE) RATE_DIGITS else MOST_DIGITS
 
-    fun inMode(m: Mode) = if (m == mode) this else copy(mode = m, category = null, field = Field.AMOUNT, own = "", received = "", interest = "")
+    fun inMode(m: Mode) = if (m ==
+        mode
+    ) {
+        this
+    } else {
+        copy(mode = m, category = null, field = Field.AMOUNT, own = "", received = "", interest = "")
+    }
 
     /** Picks who bears it; a split receipt goes on with my part. */
     fun borneBy(w: Whose) = copy(
@@ -396,10 +402,24 @@ private class Planner(private val e: Entry, private val books: Books, private va
             mine -> rules.repayShared(facts, from, loan, rest)
             else -> rules.transfer(facts, from, loan, rest, rest, value?.valueOf(rest))
         }
-        val cost = if (interest == 0L) null else {
+        val cost = if (interest == 0L) {
+            null
+        } else {
             val category = e.category ?: Loans.category(books) ?: not(Missing.CATEGORY)
             val payer = if (from.book == books.family) Payer.Common(from) else Payer.Me(from)
-            rules.expense(facts.copy(id = facts.id + Loans.INTEREST), payer, listOf(Part(category, interest, shared = loan.book == books.family)), value ?: Rate.BASE)
+            rules.expense(
+                facts.copy(id = facts.id + Loans.INTEREST),
+                payer,
+                listOf(
+                    Part(
+                        category,
+                        interest,
+                        shared =
+                            loan.book == books.family,
+                    ),
+                ),
+                value ?: Rate.BASE,
+            )
         }
         return Plan.Ready(listOfNotNull(body, cost), if (mine) Effect.FamilyOwesMe(amount) else Effect.None)
     }

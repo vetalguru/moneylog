@@ -217,7 +217,16 @@ class AppModel(
         val before = books.planned.find { it.body.target == a.id }
         val sum = Loans.schedule(books, a.id, LocalDate.parse(terms.next))?.first()?.sum
         if (source == null || sum == null) return
-        val body = PlannedBody(terms.next, Every.MONTH, remind = before?.body?.remind ?: 0, mode = "transfer", amount = sum, source = source, target = a.id)
+        val body =
+            PlannedBody(
+                terms.next,
+                Every.MONTH,
+                remind = before?.body?.remind ?: 0,
+                mode = "transfer",
+                amount = sum,
+                source = source,
+                target = a.id,
+            )
         store.save(Planned(before?.id ?: store.newOperationId(), body))
     }
 

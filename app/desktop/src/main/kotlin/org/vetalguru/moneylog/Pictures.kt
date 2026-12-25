@@ -14,7 +14,10 @@ import javax.imageio.ImageWriteParam
 object Pictures {
     private const val LONGEST = 800
     private const val MOST_BYTES = 140_000
-    private val qualities = listOf(0.85f, 0.7f, 0.55f, 0.4f)
+    private const val BEST = 85
+    private const val WORST = 40
+    private const val STEP = 15
+    private const val PERCENT = 100f
 
     /** Null when it is no picture this computer can read. */
     fun small(file: ByteArray): ByteArray? {
@@ -32,7 +35,7 @@ object Pictures {
         g.setRenderingHint(RenderingHints.KEY_INTERPOLATION, RenderingHints.VALUE_INTERPOLATION_BICUBIC)
         g.drawImage(read, 0, 0, wide, high, Color.WHITE, null)
         g.dispose()
-        return qualities.firstNotNullOfOrNull { q -> jpeg(drawn, q).takeIf { it.size <= MOST_BYTES } }
+        return (BEST downTo WORST step STEP).firstNotNullOfOrNull { q -> jpeg(drawn, q / PERCENT).takeIf { it.size <= MOST_BYTES } }
     }
 
     private fun jpeg(image: BufferedImage, quality: Float): ByteArray {
