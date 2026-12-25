@@ -9,11 +9,9 @@ import org.junit.Test
 class BudgetTest {
     private val desk = Desk()
     private fun budget(shared: Boolean = false, month: String = "2027-01") = Budget(desk.books, shared, month, DAY)
-    private fun limit(category: String, sum: Long?, month: String = "2027-01", shared: Boolean = false) =
-        Budget.set(desk.store, shared, category, month, sum)
+    private fun limit(category: String, sum: Long?, month: String = "2027-01", shared: Boolean = false) = Budget.set(desk.store, shared, category, month, sum)
 
-    private fun buy(sum: String, date: String, category: String = "cafe", whose: Whose = Whose.MINE) =
-        desk.put(desk.type(sum).copy(category = category, whose = whose, date = date))
+    private fun buy(sum: String, date: String, category: String = "cafe", whose: Whose = Whose.MINE) = desk.put(desk.type(sum).copy(category = category, whose = whose, date = date))
 
     @Test
     fun `what is left and how fast it goes`() {

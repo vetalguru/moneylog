@@ -180,7 +180,9 @@ private fun PlanRow(l: PlanLine, onType: () -> Unit, onSet: (Long?) -> Unit) {
             if (l.usual > 0) Quiet(w.usually(money(l.usual / WHOLE * WHOLE)))
         }
         Step("−", "${l.category.name} −", sum > 0) { onSet((sum - step(sum - 1)).takeIf { it > 0 }) }
-        Box(Modifier.width(92.dp).clip(RoundedCornerShape(10.dp)).clickable(role = Role.Button, onClick = onType).padding(vertical = 10.dp)) {
+        Box(
+            Modifier.width(92.dp).clip(RoundedCornerShape(10.dp)).clickable(role = Role.Button, onClick = onType).padding(vertical = 10.dp),
+        ) {
             Text(
                 l.limit?.let { money(it) } ?: w.noLimit,
                 Modifier.fillMaxWidth(),
