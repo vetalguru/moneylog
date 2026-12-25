@@ -35,14 +35,18 @@ interface Host : Folders {
 enum class Tab(val icon: String) {
     ENTRY("entry"),
     OPERATIONS("operations"),
+    BUDGET("budget"),
     FAMILY("family"),
     ACCOUNTS("accounts"),
+
+    /** On a phone it opens from the corner of the other screens, not from the bar. */
     SETTINGS("settings"),
     ;
 
     fun name(w: Words) = when (this) {
         ENTRY -> w.entry
         OPERATIONS -> w.operations
+        BUDGET -> w.budget
         FAMILY -> w.family
         ACCOUNTS -> w.accounts
         SETTINGS -> w.settings

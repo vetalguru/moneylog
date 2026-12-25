@@ -156,6 +156,23 @@ interface Words {
     val dark: String
     val version: String
 
+    // The budget
+    val budget: String
+    val limits: String
+    val plan: String
+    val noLimits: String
+    val noLimitsText: String
+    val setLimits: String
+    val barHint: String
+    val withoutLimit: String
+    val overPlan: String
+    val fasterThanPlan: String
+    val withinPlan: String
+    val takeUsual: String
+    val planHint: String
+    val noLimit: String
+    val limitForMonth: String
+
     // monobank
     val sort: String
     val sortedAll: String
@@ -221,6 +238,19 @@ interface Words {
     fun waiting(count: Int): String
     fun loaded(count: Int): String
     fun toSort(count: Int): String
+    fun leftOver(sum: String): String
+    fun overspent(sum: String): String
+    fun more(sum: String): String
+    fun ofLimits(sum: String, month: String): String
+    fun perDay(sum: String): String
+    fun spentOf(spent: String, limit: String): String
+    fun unplanned(sum: String): String
+    fun overIncome(sum: String): String
+    fun planFrom(income: String, limits: String): String
+    fun limitsAre(sum: String): String
+    fun usually(sum: String): String
+    fun leftOn(category: String, left: String, limit: String): String
+    fun overOn(category: String, over: String): String
 
     /** `25 дек`, with the year when it is another one. */
     fun day(date: String, today: LocalDate = LocalDate.now()): String {

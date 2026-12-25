@@ -34,7 +34,7 @@ fun FamilyScreen(modifier: Modifier = Modifier) {
     val view = remember(ui.books) { FamilyView(ui.books) }
     var settling: Debt? by remember { mutableStateOf(null) }
     Page(modifier) {
-        Title(w.family)
+        ScreenTitle(w.family)
         if (view.debts.isEmpty()) {
             Card {
                 Heading(w.nobodyOwes)

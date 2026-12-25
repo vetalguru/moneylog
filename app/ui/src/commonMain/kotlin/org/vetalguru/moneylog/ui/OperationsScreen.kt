@@ -50,7 +50,7 @@ fun OperationsScreen(modifier: Modifier = Modifier) {
     LazyColumn(modifier, contentPadding = PaddingValues(16.dp), verticalArrangement = Arrangement.spacedBy(2.dp)) {
         item {
             Column(Modifier.padding(bottom = 8.dp), verticalArrangement = Arrangement.spacedBy(12.dp)) {
-                Title(w.spentIn(w.month(month), money(Operations.spent(ui.books, ui.scope, month))))
+                ScreenTitle(w.spentIn(w.month(month), money(Operations.spent(ui.books, ui.scope, month))))
                 Segments(listOf(Scope.ALL to w.all, Scope.MINE to w.mine, Scope.SHARED to w.shared), ui.scope, { ui.scope = it }, color = {
                     when (it) {
                         Scope.ALL -> null

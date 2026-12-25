@@ -82,6 +82,22 @@ fun Title(text: String, modifier: Modifier = Modifier) {
     Text(text, modifier, fontSize = 28.sp, lineHeight = 34.sp, fontWeight = FontWeight.Bold)
 }
 
+/** The name of a screen; on a phone the settings open from its corner. */
+@Composable
+fun ScreenTitle(text: String) {
+    val ui = LocalUi.current
+    val p = LocalPalette.current
+    Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+        Title(text, Modifier.weight(1f))
+        if (LocalWide.current) return@Row
+        Box(
+            Modifier.size(46.dp).clip(RoundedCornerShape(16.dp)).background(p.card)
+                .clickable(role = Role.Button) { ui.go(Tab.SETTINGS) }.semantics { contentDescription = ui.words.settings },
+            contentAlignment = Alignment.Center,
+        ) { LineIcon("settings", p.ink) }
+    }
+}
+
 @Composable
 fun Heading(text: String, modifier: Modifier = Modifier, color: Color = LocalPalette.current.ink) {
     Text(text, modifier, fontSize = 17.sp, fontWeight = FontWeight.Bold, color = color)

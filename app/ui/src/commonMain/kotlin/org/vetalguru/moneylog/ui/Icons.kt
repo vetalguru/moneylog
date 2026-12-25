@@ -18,6 +18,7 @@ object Icons {
     private val paths = mapOf(
         "entry" to "M12 5v14M5 12h14",
         "operations" to "M9 6h11M9 12h11M9 18h11M4 6h.01M4 12h.01M4 18h.01",
+        "budget" to "M5 20v-8M12 20V4M19 20v-5",
         "family" to "M9 11a3.5 3.5 0 1 0 0-7 3.5 3.5 0 0 0 0 7zM2.5 20c0-3.6 2.9-6 6.5-6s6.5 2.4 6.5 6M16 4.5a3.5 3.5 0 0 1 0 6.5" +
             "M18 14.4c2.2.8 3.5 2.9 3.5 5.6",
         "accounts" to "M4 7.5A2.5 2.5 0 0 1 6.5 5H17v3M4 7.5V17a2 2 0 0 0 2 2h14V8H6.5M16 13.5h.01",

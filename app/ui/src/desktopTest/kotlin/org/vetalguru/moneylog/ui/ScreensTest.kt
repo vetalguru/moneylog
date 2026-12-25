@@ -11,6 +11,7 @@ import androidx.compose.ui.test.isRoot
 import androidx.compose.ui.test.onAllNodesWithText
 import androidx.compose.ui.test.onFirst
 import androidx.compose.ui.test.onLast
+import androidx.compose.ui.test.onNodeWithContentDescription
 import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.performClick
 import androidx.compose.ui.test.performScrollTo
@@ -184,7 +185,7 @@ class ScreensTest {
         assertEquals(630_00L, ui.books.claim(Claim.BACK, ui.books.people.single { it.name == "Maria" }.id))
         onAllNodesWithText("Счета").onLast().performClick()
         shot("phone-accounts")
-        onNodeWithText("Настройки").performClick()
+        onNodeWithContentDescription("Настройки").performClick()
         shot("phone-settings")
         onNodeWithText("Сохранить копию").performScrollTo().performClick()
         assertEquals(ui.model.copyText().length, saved!!.second.length)
@@ -194,6 +195,29 @@ class ScreensTest {
         shot("phone-copies")
         onNodeWithText("Загрузить копию").performScrollTo().performClick()
         onNodeWithText("Это не копия moneylog").assertIsDisplayed()
+    }
+
+    @Test
+    fun `a limit is set in the plan and seen while typing`() = phone { ui ->
+        onNodeWithText("Бюджет").performClick()
+        onNodeWithText("Лимитов пока нет").assertIsDisplayed()
+        onNodeWithText("Поставить лимиты").performClick()
+        for (c in listOf("Кафе", "Авто", "Хобби")) onNodeWithContentDescription("$c +").performScrollTo().performClick()
+        onNodeWithContentDescription("Авто +").performScrollTo().performClick()
+        waitForIdle()
+        onNodeWithText("План").performScrollTo()
+        shot("phone-plan")
+        onNodeWithText("Лимиты").performScrollTo().performClick()
+        shot("phone-limits")
+        // 1 450 went to the car against 1 100.
+        onNodeWithText("Перерасход 350\u00A0₴").assertIsDisplayed()
+        onNodeWithText("Ещё 905\u00A0₴").assertIsDisplayed()
+        onNodeWithText("Ввод").performClick()
+        for (k in listOf("1", "0", "0")) onNodeWithText(k).performClick()
+        onNodeWithText("Кафе").performClick()
+        onNodeWithText("Моё").performClick()
+        onNodeWithText("Кафе: ещё 805\u00A0₴ из 1\u00A0000\u00A0₴").assertIsDisplayed()
+        shot("phone-entry-limit")
     }
 
     // What the bank would tell: a purchase typed by hand before, a known shop, a new one, a cash machine.
