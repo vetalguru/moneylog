@@ -26,7 +26,13 @@ data class SetAside(val month: String, val perMonth: Long)
  * the others show the limit, and with no limit the planned payments or what
  * is usual, whichever is more. This month counts whole, as it is planned.
  */
-class YearPlan(private val books: Books, private val shared: Boolean, val year: Int, private val today: LocalDate, private val plan: (Entry) -> Plan) {
+class YearPlan(
+    private val books: Books,
+    private val shared: Boolean,
+    val year: Int,
+    private val today: LocalDate,
+    private val plan: (Entry) -> Plan,
+) {
     private val now = YearMonth.from(today).toString()
     val months: List<String> = (1..MONTHS).map { YearMonth.of(year, it).toString() }
     private val budget = Budget(books, shared, now, today)

@@ -1,10 +1,12 @@
 package org.vetalguru.moneylog
 
+import android.Manifest
 import android.content.ClipData
 import android.content.ClipboardManager
 import android.content.Context
 import android.content.Intent
 import android.net.Uri
+import android.os.Build
 import android.os.PersistableBundle
 import androidx.activity.ComponentActivity
 import androidx.activity.result.ActivityResultLauncher
@@ -22,6 +24,7 @@ class AndroidHost(private val context: Context) : Host {
     private var create: ActivityResultLauncher<String>? = null
     private var open: ActivityResultLauncher<Array<String>>? = null
     private var pick: ActivityResultLauncher<Uri?>? = null
+    private var allow: ActivityResultLauncher<String>? = null
     private var onPicked: ((String) -> Unit)? = null
     private var toSave: Pair<String, (Boolean) -> Unit>? = null
     private var onOpened: ((String) -> Unit)? = null
@@ -39,6 +42,8 @@ class AndroidHost(private val context: Context) : Host {
             // An unreadable file is an empty one: the app says that it is not a copy.
             if (uri != null) done?.invoke(read(uri))
         }
+        // A no is fine: the payments still wait in the app.
+        allow = activity.registerForActivityResult(ActivityResultContracts.RequestPermission()) { }
         pick = activity.registerForActivityResult(ActivityResultContracts.OpenDocumentTree()) { uri ->
             val done = onPicked
             onPicked = null
@@ -65,6 +70,10 @@ class AndroidHost(private val context: Context) : Host {
         val clip = ClipData.newPlainText("moneylog", text)
         clip.description.extras = PersistableBundle().apply { putBoolean("android.content.extra.IS_SENSITIVE", true) }
         context.getSystemService(ClipboardManager::class.java).setPrimaryClip(clip)
+    }
+
+    override fun allowReminders() {
+        if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.TIRAMISU) allow?.launch(Manifest.permission.POST_NOTIFICATIONS)
     }
 
     override fun pickFolder(done: (String) -> Unit) {

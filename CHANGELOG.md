@@ -11,7 +11,7 @@ All notable changes, newest first. The format follows
 - Payments to come: pick a day ahead, or a repeat (week, month, quarter,
   year), and the operation waits for its day. Then one tap records it, with
   another sum if need be, or skips it. Paid on two devices with no network,
-  it is still recorded once.
+  it is still recorded once. On a phone a notice comes in the morning.
 - The plan of a year by months, for my book and the family's: what was spent,
   the limits ahead, planned payments and usual sums; a month that costs more
   than it brings is red, with how much to put aside before it. A month can

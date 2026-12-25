@@ -104,7 +104,11 @@ private fun Table(plan: YearPlan, shared: Boolean) {
                 Number(short(r.total, w), p.ink)
             }
         }
-        val rows = listOf<Pair<String, (YearMonthPlan) -> Long>>(w.income to { it.income }, w.total to { it.spending }, w.leftWord to { it.left })
+        val rows = listOf<Pair<String, (YearMonthPlan) -> Long>>(
+            w.income to { it.income },
+            w.total to { it.spending },
+            w.leftWord to { it.left },
+        )
         for ((name, sum) in rows) {
             Row {
                 Name(name, p.ink, bold = true)

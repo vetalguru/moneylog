@@ -55,7 +55,14 @@ def nodes():
 def find(text, last=False, wait=20):
     end = time.time() + wait
     while True:
-        hits = [p for said, p in nodes() if said.lower() == text.lower()]
+        seen = nodes()
+        # The emulator's own launcher, slow on a busy machine.
+        slow = [p for said, p in seen if said == "Wait"]
+        if slow and any("isn't responding" in said for said, _ in seen):
+            adb("shell", "input", "tap", *map(str, slow[0]))
+            time.sleep(2)
+            continue
+        hits = [p for said, p in seen if said.lower() == text.lower()]
         if hits:
             return hits[-1 if last else 0]
         if time.time() > end:

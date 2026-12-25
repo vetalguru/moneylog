@@ -33,6 +33,9 @@ interface Host : Folders {
     /** Puts [text] on the clipboard. It is a secret: the system must not show it. */
     fun copySecret(text: String)
 
+    /** Asks the person to let the app remind of payments. Asking again does nothing. */
+    fun allowReminders()
+
     /** Asks for a folder. [done] gets its id for [Folders.open]; nothing happens when none is chosen. */
     fun pickFolder(done: (String) -> Unit)
 }
@@ -138,6 +141,7 @@ class Ui(val model: AppModel, val host: Host) {
         val before = books.planned
         val next = model.record(e) ?: return false
         model.books.planned.firstOrNull { it !in before }?.let { p ->
+            host.allowReminders()
             if (model.isLater(e)) took(words.scheduled) { model.store.delete(p) }
         }
         if (e.id == null) entry = next
@@ -172,6 +176,11 @@ class Ui(val model: AppModel, val host: Host) {
     fun go(t: Tab) {
         tab = t
         sorting = false
+    }
+
+    fun goPayments() {
+        budgetPart = BudgetPart.PAYMENTS
+        go(Tab.BUDGET)
     }
 
     /** One step back inside the app. False when there is nowhere to go. */

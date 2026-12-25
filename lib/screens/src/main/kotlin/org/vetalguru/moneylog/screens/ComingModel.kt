@@ -11,6 +11,13 @@ class ComingModel(private val store: Store, private val today: () -> LocalDate, 
     /** Payments that wait for a word. */
     val due: List<Payment> get() = payments.due(today())
 
+    fun title(x: Payment, w: Words): String {
+        val b = x.planned.body
+        return b.party.ifEmpty {
+            b.category?.let { Catalog.name(store.books, it) } ?: b.target?.let(store.books::account)?.name ?: w.transfer
+        }
+    }
+
     /** The payment on the entry screen, to be changed before it is recorded. */
     fun entry(x: Payment): Entry = payments.entry(x).copy(date = minOf(x.date, today()).toString())
 

@@ -1,5 +1,6 @@
 package org.vetalguru.moneylog
 
+import android.content.Intent
 import android.os.Bundle
 import android.os.Handler
 import android.os.Looper
@@ -46,10 +47,20 @@ class MainActivity : ComponentActivity() {
                 }
             },
         )
+        if (savedInstanceState == null) follow(intent)
         setContent {
             LeaveFieldWithKeyboard()
             MoneylogApp(app.ui)
         }
+    }
+
+    override fun onNewIntent(intent: Intent) {
+        super.onNewIntent(intent)
+        follow(intent)
+    }
+
+    private fun follow(intent: Intent) {
+        if (intent.action == Reminder.OPEN) app.ui.goPayments()
     }
 
     override fun onStart() {

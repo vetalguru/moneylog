@@ -69,6 +69,7 @@ class ScreensTest {
         override fun copySecret(text: String) {
             copied = text
         }
+        override fun allowReminders() = Unit
         override fun pickFolder(done: (String) -> Unit) = done("copies")
         override fun label(id: String) = "Документы/$id"
         override fun open(id: String) = object : BackupFolder {
@@ -287,7 +288,7 @@ class ScreensTest {
         onAllNodesWithText("Дом").onFirst().performClick()
         shot("phone-payment")
         onNodeWithText("Записать с другой суммой").performClick()
-        onNodeWithText("Записать").assertIsDisplayed()
+        onAllNodesWithText("Записать").onLast().assertIsDisplayed()
         onNodeWithText("Закрыть").performClick()
         onAllNodesWithText("Дом").onFirst().performClick()
         onNodeWithText("Удалить план").performScrollTo().performClick()

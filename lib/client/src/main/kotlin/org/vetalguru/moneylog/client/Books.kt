@@ -77,10 +77,10 @@ class Books private constructor(
                     .sortedWith(newestFirst)
                     .map { it.value as Tx },
                 beside = Beside(
-                bank = items.mapNotNull { it.value as? BankLine }.sortedWith(compareByDescending<BankLine> { it.at }.thenBy { it.id }),
-                planned = items.filter { it.key.space == id(BookKind.PERSONAL) }.mapNotNull { it.value as? Planned }.sortedBy { it.id },
-                settings = items.filter { it.value is SettingBody }
-                    .associate { (it.key.space to it.key.id) to (it.value as SettingBody).value },
+                    bank = items.mapNotNull { it.value as? BankLine }.sortedWith(compareByDescending<BankLine> { it.at }.thenBy { it.id }),
+                    planned = items.filter { it.key.space == id(BookKind.PERSONAL) }.mapNotNull { it.value as? Planned }.sortedBy { it.id },
+                    settings = items.filter { it.value is SettingBody }
+                        .associate { (it.key.space to it.key.id) to (it.value as SettingBody).value },
                 ),
             )
         }
