@@ -1,0 +1,38 @@
+# moneylog on a NAS with Docker (any host with compose).
+#
+#   docker compose -f compose.yaml up -d
+#   docker compose exec moneylog /moneylog adduser -name "Alex" alex
+#
+# The image is built from server/Dockerfile; it is a
+# single static binary on an empty base, linux/arm/v7 and linux/amd64.
+
+services:
+  moneylog:
+    image: moneylog-server:${MONEYLOG_VERSION:-0.1.0}
+    container_name: moneylog
+    restart: unless-stopped
+    ports:
+      # Plain HTTP on the LAN; reach it from outside only over Tailscale.
+      - "8090:8080"
+    environment:
+      TZ: Europe/Kyiv            # nightly backup time and log times
+      MONEYLOG_BACKUP_TIME: "03:30"
+      MONEYLOG_BACKUP_KEEP: "14"
+    volumes:
+      # Database and nightly backups. The folder must be writable by the
+      # container's user, uid 65532: chown -R 65532:65532 on the NAS once.
+      - ${MONEYLOG_DATA_DIR:-./data}:/data
+    healthcheck:
+      test: ["CMD", "/moneylog", "healthcheck"]
+      interval: 30s
+      timeout: 5s
+      retries: 3
+    # The server needs a few tens of MB.
+    mem_limit: 256m
+    read_only: true
+    tmpfs:
+      - /tmp:mode=1777,size=64m
+    security_opt:
+      - no-new-privileges:true
+    cap_drop:
+      - ALL

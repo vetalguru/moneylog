@@ -21,15 +21,52 @@ Status: the foundation. Not usable yet. What changed:
 | Directory | What |
 |---|---|
 | `lib/core/` | the accounting rules, plain Kotlin with no dependencies |
+| `server/` | the sync server: Go, SQLite |
+| `api/` | `openapi.yaml`, the contract between the app and the server |
+| `deploy/` | `compose.yaml` for running the server on a NAS |
 | `docs/` | how the books work |
 
 ## Build
 
-JDK 17 or newer:
+The Kotlin part, with JDK 17 or newer:
 
 ```bash
 ./gradlew -p lib test
 ```
+
+The server, with Go 1.26 or newer:
+
+```bash
+cd server
+go test ./...
+go run ./cmd/moneylog            # http://localhost:8080/api/version
+```
+
+Its container image:
+
+```bash
+docker buildx build server --platform linux/arm/v7,linux/amd64 \
+  --build-arg VERSION=$(cat VERSION) -t moneylog-server:dev
+```
+
+## The server
+
+It keeps every record and its earlier versions, and gives each user only
+their own book and the family book. There is no sign-up over the network;
+users are added on the server and the password is read from stdin:
+
+```bash
+docker exec -it moneylog /moneylog adduser -name "Alex" alex
+docker exec -it moneylog /moneylog adduser -household-id 1 -name "Sam" sam
+docker exec -it moneylog /moneylog passwd -sign-out alex
+docker exec moneylog /moneylog users
+docker exec moneylog /moneylog backup
+```
+
+Each device gets a token of its own; the server keeps only its SHA-256.
+Every night at `MONEYLOG_BACKUP_TIME` (03:30, or `off`) it copies its
+database into `/data/backups` and keeps the newest `MONEYLOG_BACKUP_KEEP`
+(14) copies. Copy that folder off the NAS too.
 
 ## Contributing
 

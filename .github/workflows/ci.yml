@@ -42,6 +42,208 @@ jobs:
           docker run --rm -v "$PWD:/repo" zricethezav/gitleaks:latest \
             git /repo --redact --verbose
 
+  api-lint:
+    name: "API: OpenAPI lint"
+    runs-on: ubuntu-24.04
+    steps:
+      - uses: actions/checkout@v4
+      - name: Redocly lint
+        env:
+          REDOCLY_TELEMETRY: "off"
+        run: npx -y @redocly/cli@2.98.0 lint api/openapi.yaml
+
+  # --- Server (Go) -----------------------------------------------------------
+
+  # The test pyramid: unit (plain logic), integration (SQLite, files, the
+  # HTTP API), system (the server's container), E2E (two emulators and the
+  # server). Coverage adds unit and integration up and fails under the
+  # minimum.
+  go-unit:
+    name: "Go: unit tests"
+    runs-on: ubuntu-24.04
+    defaults:
+      run:
+        working-directory: server
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-go@v5
+        with:
+          go-version-file: server/go.mod
+          cache-dependency-path: server/go.sum
+      - run: ../.github/scripts/go-test-level.sh unit unit.out
+      - uses: actions/upload-artifact@v4
+        with:
+          name: go-coverage-unit
+          path: server/unit.out
+          retention-days: 3
+
+  go-integration:
+    name: "Go: integration tests (SQLite, files, HTTP)"
+    runs-on: ubuntu-24.04
+    defaults:
+      run:
+        working-directory: server
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-go@v5
+        with:
+          go-version-file: server/go.mod
+          cache-dependency-path: server/go.sum
+      - run: ../.github/scripts/go-test-level.sh integration integration.out
+      - uses: actions/upload-artifact@v4
+        with:
+          name: go-coverage-integration
+          path: server/integration.out
+          retention-days: 3
+
+  go-coverage:
+    name: "Go: coverage (minimum 80%)"
+    needs: [go-unit, go-integration]
+    runs-on: ubuntu-24.04
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-go@v5
+        with:
+          go-version-file: server/go.mod
+          cache-dependency-path: server/go.sum
+      - uses: actions/download-artifact@v4
+        with:
+          pattern: go-coverage-*
+          path: cov
+          merge-multiple: true
+      - name: Add up and check
+        run: .github/scripts/go-coverage.py 80 cov/merged.out cov/unit.out cov/integration.out
+      - name: HTML report
+        working-directory: server
+        run: go tool cover -html=../cov/merged.out -o ../cov/coverage.html
+      - uses: actions/upload-artifact@v4
+        with:
+          name: go-coverage-report
+          path: cov/coverage.html
+          retention-days: 3
+
+  go-test-armv7:
+    name: "Go: tests on linux/arm/v7 (QEMU)"
+    runs-on: ubuntu-24.04
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-go@v5
+        with:
+          go-version-file: server/go.mod
+          cache-dependency-path: server/go.sum
+      - uses: docker/setup-qemu-action@v3
+        with:
+          platforms: arm
+      # The NAS is 32-bit ARM: run the real test binaries there, under QEMU,
+      # in a bullseye userland (the one that works on 32 KB-page QNAPs too).
+      - name: Build the test binaries for arm/v7
+        working-directory: server
+        run: |
+          mkdir -p /tmp/armtests
+          # One binary per package that has tests; remember its directory,
+          # because tests read files relative to it, as under go test.
+          go list -f '{{if or .TestGoFiles .XTestGoFiles}}{{.ImportPath}} {{.Dir}}{{end}}' ./... |
+            while read -r pkg dir; do
+              name=$(basename "$pkg")
+              CGO_ENABLED=0 GOOS=linux GOARCH=arm GOARM=7 go test -c -o "/tmp/armtests/$name.test" "$pkg"
+              echo "$name ${dir#"$PWD"/}" >> /tmp/armtests/dirs
+            done
+          cat /tmp/armtests/dirs
+      - name: Run them on arm/v7
+        run: |
+          set -o pipefail
+          while read -r name dir; do
+            echo "== $name ($dir)"
+            docker run --rm --platform linux/arm/v7 \
+              -v /tmp/armtests:/t:ro -v "$PWD:/repo:ro" -w "/repo/server/$dir" \
+              arm32v7/debian:bullseye-slim "/t/$name.test" -test.v -test.count=1 | tail -n 30
+          done < /tmp/armtests/dirs
+
+  go-lint:
+    name: "Go: golangci-lint (vet, staticcheck, gosec, ...), gofmt"
+    runs-on: ubuntu-24.04
+    defaults:
+      run:
+        working-directory: server
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-go@v5
+        with:
+          go-version-file: server/go.mod
+          cache-dependency-path: server/go.sum
+      # The linters and their settings: server/.golangci.yml.
+      - name: golangci-lint
+        run: go run github.com/golangci/golangci-lint/v2/cmd/golangci-lint@v2.16.0 run ./...
+      - name: Formatting (gofmt, goimports)
+        run: go run github.com/golangci/golangci-lint/v2/cmd/golangci-lint@v2.16.0 fmt --diff ./...
+
+  server-image:
+    name: "System: server container (linux/arm/v7 + amd64)"
+    runs-on: ubuntu-24.04
+    steps:
+      - uses: actions/checkout@v4
+      - uses: docker/setup-buildx-action@v3
+      - name: Build both platforms
+        run: |
+          docker buildx build server \
+            --platform linux/arm/v7,linux/amd64 \
+            --build-arg VERSION="$(cat VERSION)" \
+            --build-arg COMMIT="${GITHUB_SHA::7}"
+      - name: Load the amd64 image and smoke-test it
+        run: |
+          docker buildx build server --platform linux/amd64 --load -t moneylog-server:ci \
+            --build-arg VERSION="$(cat VERSION)" --build-arg COMMIT="${GITHUB_SHA::7}"
+          docker run --rm moneylog-server:ci version
+          docker run -d --name ml -p 8080:8080 moneylog-server:ci
+          for i in $(seq 1 20); do curl -fsS localhost:8080/healthz && break; sleep 1; done
+          curl -fsS localhost:8080/api/version | tee /dev/stderr | grep -q "\"version\":\"$(cat VERSION)\""
+          # A user added with adduser can sign in; a wrong password cannot.
+          printf 'ci-password-1\n' | docker exec -i ml /moneylog adduser -name CI ci \
+            | tee /dev/stderr | grep -qx 'added user "ci" (id 1) to new household 1 "Home"'
+          code=$(curl -s -o /tmp/login.json -w '%{http_code}' localhost:8080/api/v1/auth/login \
+            -H 'Content-Type: application/json' \
+            -d '{"login":"ci","password":"ci-password-1","device_name":"ci"}')
+          test "$code" = 200
+          jq -e '(keys == ["token","user"]) and (.token | test("^[A-Za-z0-9_-]{43}$"))
+            and .user == {"id":1,"login":"ci","display_name":"CI","household_id":1}' /tmp/login.json
+          code=$(curl -s -o /dev/null -w '%{http_code}' localhost:8080/api/v1/auth/login \
+            -H 'Content-Type: application/json' \
+            -d '{"login":"ci","password":"wrong-password","device_name":"ci"}')
+          test "$code" = 401
+          # A backup made while the server runs holds that user.
+          docker exec ml /moneylog backup | tee /dev/stderr \
+            | grep -Eqx 'backup written: /data/backups/moneylog-[0-9]{8}T[0-9]{6}Z\.db \([0-9]+ bytes\)'
+          docker cp ml:/data/backups /tmp/backups
+          python3 - /tmp/backups/moneylog-*.db <<'PY'
+          import sqlite3, sys
+          db = sqlite3.connect(sys.argv[1])
+          assert db.execute("PRAGMA integrity_check").fetchone() == ("ok",)
+          assert db.execute("SELECT login FROM users").fetchall() == [("ci",)]
+          print("backup ok:", sys.argv[1])
+          PY
+          docker rm -f ml
+      - name: Run it with deploy/compose.yaml (read-only, no capabilities)
+        run: |
+          sudo mkdir -p /tmp/compose-data && sudo chown 65532:65532 /tmp/compose-data
+          export MONEYLOG_VERSION=ci MONEYLOG_DATA_DIR=/tmp/compose-data
+          docker compose -f deploy/compose.yaml up -d
+          for i in $(seq 1 30); do
+            [ "$(docker inspect -f '{{.State.Health.Status}}' moneylog)" = healthy ] && break; sleep 2
+          done
+          docker inspect -f '{{.State.Health.Status}}' moneylog | grep -qx healthy
+          curl -fsS localhost:8090/healthz
+          out=$(printf 'compose-pass-1\n' | docker compose -f deploy/compose.yaml exec -T moneylog /moneylog adduser compose)
+          test "$out" = 'added user "compose" (id 1) to new household 1 "Home"'
+          out=$(docker compose -f deploy/compose.yaml exec -T moneylog /moneylog backup)
+          echo "$out"
+          case "$out" in "backup written: /data/backups/"*) ;; *) exit 1 ;; esac
+          sudo ls -l /tmp/compose-data /tmp/compose-data/backups
+          docker compose -f deploy/compose.yaml down
+      - name: Vulnerability scan (Trivy)
+        run: |
+          docker run --rm -v /var/run/docker.sock:/var/run/docker.sock aquasec/trivy:latest \
+            image --exit-code 1 --severity HIGH,CRITICAL --ignore-unfixed moneylog-server:ci
+
   # --- Kotlin ----------------------------------------------------------------
 
   kotlin-lib:

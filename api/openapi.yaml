@@ -1,0 +1,297 @@
+openapi: 3.1.0
+info:
+  title: moneylog server
+  version: "1"
+  summary: Sign-in and sync of the personal and the family book.
+  license:
+    name: MIT
+    identifier: MIT
+servers:
+  - url: http://localhost:8080
+    description: A server on this computer
+security:
+  - token: []
+tags:
+  - name: server
+    description: Is it running, and which version.
+  - name: auth
+    description: Each device has a token of its own.
+  - name: sync
+    description: The records of the books.
+paths:
+  /healthz:
+    get:
+      tags: [server]
+      operationId: health
+      summary: The server is running
+      security: []
+      responses:
+        "200":
+          description: It is
+          content:
+            text/plain:
+              schema: { type: string, const: "ok\n" }
+        "4XX": { $ref: "#/components/responses/Error" }
+  /api/version:
+    get:
+      tags: [server]
+      operationId: version
+      summary: The server's version
+      security: []
+      responses:
+        "200":
+          description: The version
+          content:
+            application/json:
+              schema:
+                type: object
+                required: [version, commit, api]
+                properties:
+                  version: { type: string, examples: [0.1.0] }
+                  commit: { type: string, examples: [abc1234] }
+                  api: { type: string, const: v1 }
+        "4XX": { $ref: "#/components/responses/Error" }
+  /api/v1/auth/login:
+    post:
+      tags: [auth]
+      operationId: login
+      summary: Sign a device in
+      description: >-
+        After ten wrong passwords in 15 minutes the login is refused with 429
+        until the oldest of them leaves that window.
+      security: []
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              additionalProperties: false
+              required: [login, password, device_name]
+              properties:
+                login: { type: string, maxLength: 64 }
+                password: { type: string, minLength: 1, maxLength: 256 }
+                device_name: { type: string, minLength: 1, maxLength: 64 }
+      responses:
+        "200":
+          description: The device's token, shown once
+          content:
+            application/json:
+              schema:
+                type: object
+                required: [token, user]
+                properties:
+                  token: { type: string, pattern: "^[A-Za-z0-9_-]{43}$" }
+                  user: { $ref: "#/components/schemas/User" }
+        "4XX": { $ref: "#/components/responses/Error" }
+  /api/v1/auth/logout:
+    post:
+      tags: [auth]
+      operationId: logout
+      summary: Sign this device out
+      responses:
+        "204": { description: The token no longer works }
+        "4XX": { $ref: "#/components/responses/Error" }
+  /api/v1/books:
+    get:
+      tags: [sync]
+      operationId: books
+      summary: The books this user may read
+      description: >-
+        A device that has kept books on its own asks before its first sync
+        and takes over the ids of the books that already exist here.
+      responses:
+        "200":
+          description: The user's own book and the family book, where they exist
+          content:
+            application/json:
+              schema:
+                type: object
+                required: [books]
+                properties:
+                  books:
+                    type: array
+                    items: { $ref: "#/components/schemas/Book" }
+        "4XX": { $ref: "#/components/responses/Error" }
+  /api/v1/sync:
+    post:
+      tags: [sync]
+      operationId: sync
+      summary: Push changes and pull what is new
+      description: |
+        All or nothing: one refused record refuses the whole request.
+
+        Of two versions of a record the later `updated_at` wins, on a tie the
+        larger `device_id`. A pushed record that lost comes back in the
+        server's version. The two halves of an operation that touches both
+        books (same `id`, `body.pair` names the other book) are decided
+        together and must agree. Every replaced version is kept.
+
+        Call again with the new `cursor` while `more` is true.
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              additionalProperties: false
+              required: [since, records]
+              properties:
+                since: { type: integer, format: int64, minimum: 0, description: The cursor of the last answer }
+                books:
+                  type: array
+                  maxItems: 2
+                  description: Books of this device; new ones are added
+                  items: { $ref: "#/components/schemas/Book" }
+                records:
+                  type: array
+                  maxItems: 1000
+                  items: { $ref: "#/components/schemas/Record" }
+      responses:
+        "200":
+          description: What is new
+          content:
+            application/json:
+              schema:
+                type: object
+                required: [cursor, more, books, records, dropped]
+                properties:
+                  cursor: { type: integer, format: int64 }
+                  more: { type: boolean }
+                  books:
+                    type: array
+                    items: { $ref: "#/components/schemas/Book" }
+                  records:
+                    type: array
+                    items: { $ref: "#/components/schemas/Record" }
+                  dropped:
+                    type: array
+                    description: Pushed records that were not taken and that the server has no version of
+                    items:
+                      type: object
+                      required: [book, kind, id]
+                      properties:
+                        book: { $ref: "#/components/schemas/Id" }
+                        kind: { type: string }
+                        id: { $ref: "#/components/schemas/Id" }
+        "4XX": { $ref: "#/components/responses/Error" }
+components:
+  securitySchemes:
+    token:
+      type: http
+      scheme: bearer
+  responses:
+    Error:
+      description: The request was refused
+      content:
+        application/json:
+          schema:
+            type: object
+            required: [error]
+            properties:
+              error:
+                type: string
+                enum: [bad_json, invalid_field, too_large, too_many_attempts, unauthorized, internal]
+              field: { type: string, examples: ["records[1].body.lines"] }
+              message: { type: string }
+  schemas:
+    Id:
+      type: string
+      pattern: "^[A-Za-z0-9_-]{1,64}$"
+    User:
+      type: object
+      required: [id, login, display_name, household_id]
+      properties:
+        id: { type: integer, format: int64 }
+        login: { type: string }
+        display_name: { type: string }
+        household_id: { type: integer, format: int64 }
+    Book:
+      type: object
+      required: [id, kind]
+      properties:
+        id: { $ref: "#/components/schemas/Id" }
+        kind: { type: string, enum: [personal, family] }
+    Record:
+      type: object
+      required: [book, kind, id, body, updated_at, device_id, deleted]
+      properties:
+        book: { $ref: "#/components/schemas/Id" }
+        kind: { type: string, enum: [tx, account, category, person, setting] }
+        id: { $ref: "#/components/schemas/Id" }
+        body:
+          oneOf:
+            - $ref: "#/components/schemas/Tx"
+            - $ref: "#/components/schemas/Account"
+            - $ref: "#/components/schemas/Category"
+            - $ref: "#/components/schemas/Person"
+            - $ref: "#/components/schemas/Setting"
+        updated_at: { type: integer, format: int64, description: Milliseconds since the Unix epoch }
+        device_id: { type: string, minLength: 1, maxLength: 64 }
+        deleted: { type: boolean }
+        author_user_id: { type: integer, format: int64, readOnly: true }
+        server_seq: { type: integer, format: int64, readOnly: true }
+    Tx:
+      type: object
+      description: One half of an operation. The values of its lines add up to zero (docs/accounting.md).
+      additionalProperties: false
+      required: [type, date, lines]
+      properties:
+        type:
+          type: string
+          enum: [expense, income, transfer, refund, compensation, pledge, give_back, gift, opening, adjustment]
+        date: { type: string, format: date }
+        party: { type: string, maxLength: 200 }
+        note: { type: string, maxLength: 2000 }
+        payer: { $ref: "#/components/schemas/Id" }
+        pair: { $ref: "#/components/schemas/Id" }
+        settles: { $ref: "#/components/schemas/Id" }
+        lines:
+          type: array
+          minItems: 2
+          maxItems: 200
+          items:
+            type: object
+            additionalProperties: false
+            required: [acc, amount, currency, value]
+            properties:
+              acc: { type: string, examples: ["a:card", "c:food", "s:back:alex"] }
+              amount: { type: integer, format: int64, description: In the smallest unit of the currency }
+              currency: { $ref: "#/components/schemas/Currency" }
+              value: { type: integer, format: int64, description: In kopecks }
+    Currency:
+      type: string
+      enum: [UAH, USD, EUR, BTC]
+    Account:
+      type: object
+      additionalProperties: false
+      required: [name, type, currency]
+      properties:
+        name: { type: string, minLength: 1, maxLength: 64 }
+        type: { type: string, enum: [card, cash, deposit, bond, crypto, other] }
+        currency: { $ref: "#/components/schemas/Currency" }
+        order: { type: integer, minimum: 0 }
+        closed: { type: boolean }
+    Category:
+      type: object
+      additionalProperties: false
+      required: [name, side]
+      properties:
+        name: { type: string, minLength: 1, maxLength: 64 }
+        side: { type: string, enum: [expense, income] }
+        parent: { $ref: "#/components/schemas/Id" }
+        icon: { $ref: "#/components/schemas/Id" }
+        order: { type: integer, minimum: 0 }
+        hidden: { type: boolean }
+    Person:
+      type: object
+      additionalProperties: false
+      required: [name]
+      properties:
+        name: { type: string, minLength: 1, maxLength: 64 }
+    Setting:
+      type: object
+      additionalProperties: false
+      required: [value]
+      properties:
+        value: { type: string, maxLength: 2000 }
