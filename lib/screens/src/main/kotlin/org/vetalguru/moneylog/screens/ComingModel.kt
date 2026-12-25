@@ -123,6 +123,9 @@ class ComingModel(
 
     fun forecast(shared: Boolean) = Forecast(store.books, shared, today(), plan)
 
+    /** A year ahead. [less]: what if so much less went to a category each month. */
+    fun outlook(shared: Boolean, less: Map<String, Long> = emptyMap()) = Outlook(store.books, shared, today(), plan, less)
+
     /** What was, for the charts. */
     fun charts(shared: Boolean, yearsBack: Int = 0) = Charts(store.books, shared, today(), yearsBack)
 
