@@ -15,7 +15,8 @@ The first version to use every day.
 - The app for Android, Linux and Windows: entry, operations, family,
   accounts and settings on a phone; a table with a line to type into on a
   computer; light and dark; Russian and Ukrainian.
-
+- Copies that make themselves: into a folder you pick, a minute after a
+  change, the newest ten kept. The app installed anew takes the newest one.
 - The rules of the personal and the family book: purchases with a split
   receipt, the share of an income, compensations, refunds, transfers and
   currency exchange, with the twenty worked examples as tests.

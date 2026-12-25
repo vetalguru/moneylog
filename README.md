@@ -36,7 +36,9 @@ From [Releases](https://github.com/vetalguru/moneylog/releases):
 - **Linux**: `sudo apt install ./moneylog-*-linux-amd64.deb`.
 
 The first start asks for a name and nothing else. Settings → Copy in a file
-saves everything to one file and loads it on another device. To see the same
+saves everything to one file and loads it on another device. Pick a folder
+there and the copies make themselves after every change; the app installed
+anew takes the newest one from it. To see the same
 records on a phone and a computer, run the server (below) and connect both
 in Settings.
 

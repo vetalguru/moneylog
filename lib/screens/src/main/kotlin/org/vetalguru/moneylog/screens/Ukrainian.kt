@@ -132,7 +132,7 @@ object Ukrainian : Words {
     override val copySaved = "Файл збережено"
     override val notACopy = "Це не копія moneylog"
     override val exportTable = "Вивантажити таблицю CSV"
-    override val autoCopy = "Копія сама"
+    override val autoCopy = "Автоматична копія"
     override val autoCopyText = "Після кожної зміни у вибрану теку. Вона лишається, навіть якщо видалити застосунок."
     override val pickFolder = "Вибрати теку"
     override val stopCopies = "Не копіювати"

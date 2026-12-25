@@ -132,7 +132,7 @@ object Russian : Words {
     override val copySaved = "Файл сохранён"
     override val notACopy = "Это не копия moneylog"
     override val exportTable = "Выгрузить таблицу CSV"
-    override val autoCopy = "Копия сама"
+    override val autoCopy = "Автоматическая копия"
     override val autoCopyText = "После каждого изменения в выбранную папку. Она остаётся, даже если удалить приложение."
     override val pickFolder = "Выбрать папку"
     override val stopCopies = "Не копировать"

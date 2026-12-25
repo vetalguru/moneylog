@@ -181,7 +181,7 @@ jobs:
 
           ### The phone app of this release
 
-          It is signed with a key that this build made for itself, so a later version does not install over it. Before updating: Settings → Copy in a file → Save, remove the app, install the new one, load the copy.
+          It is signed with a key that this build made for itself, so a later version does not install over it. Before updating: Settings → Automatic copy → pick a folder (or save a copy by hand), remove the app, install the new one, and on its first screen pick the same folder.
           NOTE
           fi
           cd dist && sha256sum moneylog-* > SHA256SUMS && cat SHA256SUMS
