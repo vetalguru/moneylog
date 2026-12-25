@@ -48,5 +48,8 @@ class ComingModel(private val store: Store, private val today: () -> LocalDate, 
 
     fun forecast(shared: Boolean) = Forecast(store.books, shared, today(), plan)
 
+    /** What was, for the charts. */
+    fun charts(shared: Boolean) = Charts(store.books, shared, today())
+
     fun year(shared: Boolean, year: Int) = YearPlan(store.books, shared, year, today(), plan)
 }

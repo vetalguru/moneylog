@@ -90,7 +90,7 @@ private fun Table(plan: YearPlan, shared: Boolean) {
     Card {
         Row {
             Name("", p.mute)
-            for (m in plan.months) Number(short(m, w), p.mute)
+            for (m in plan.months) Number(shortMonth(m, w), p.mute)
             Number(w.total, p.mute)
         }
         for (r in plan.rows) {
@@ -129,7 +129,7 @@ private fun Table(plan: YearPlan, shared: Boolean) {
 
 private fun short(sum: Long, w: Words): String = if (sum == 0L) "·" else w.number(Amounts.plain(sum / WHOLE * WHOLE, Currency.BASE))
 
-private fun short(month: String, w: Words): String =
+internal fun shortMonth(month: String, w: Words): String =
     YearMonth.parse(month).month.getDisplayName(TextStyle.SHORT_STANDALONE, w.locale).trimEnd('.')
 
 @Composable

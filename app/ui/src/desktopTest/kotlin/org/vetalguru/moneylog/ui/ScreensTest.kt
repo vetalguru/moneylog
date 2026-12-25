@@ -482,6 +482,8 @@ class ScreensTest {
             model.store.save(due.copy(body = due.body.copy(first = today.minusDays(1).toString())))
             onNodeWithText(Words.of(language).payments).performClick()
             fits("phone-$language-payments")
+            onNodeWithText(Words.of(language).charts).performClick()
+            fits("phone-$language-charts")
             ui.payment = model.coming.due.single()
             fits("phone-$language-payment")
             ui.payment = null

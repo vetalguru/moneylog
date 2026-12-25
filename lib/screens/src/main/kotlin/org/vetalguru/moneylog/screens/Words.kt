@@ -197,6 +197,18 @@ interface Words {
     val noLimit: String
     val limitForMonth: String
 
+    // Charts
+    val charts: String
+    val byMonths: String
+    val byMonthsHint: String
+    val pace: String
+    val paceHint: String
+    val byCategories: String
+    val byCategoriesHint: String
+    val wealth: String
+    val wealthHint: String
+    val nothingSpent: String
+
     // The year
     val year: String
     val onlyThisMonth: String

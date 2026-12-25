@@ -16,6 +16,9 @@ All notable changes, newest first. The format follows
   the limits ahead, planned payments and usual sums; a month that costs more
   than it brings is red, with how much to put aside before it. A month can
   have a limit of its own that the next ones do not follow.
+- Charts for my book and the family's: the last twelve months, the spending
+  of a month day by day against its limits, categories beside what is usual,
+  and all the money at the end of each month.
 - What will be left: day by day for 60 days, with the planned payments, usual
   spending and the family's share of an income, and the day when it is least
   or not enough.
