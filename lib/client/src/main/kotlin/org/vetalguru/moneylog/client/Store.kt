@@ -1,7 +1,6 @@
 package org.vetalguru.moneylog.client
 
 import kotlinx.serialization.KSerializer
-import kotlinx.serialization.SerializationException
 import kotlinx.serialization.json.JsonObject
 import org.vetalguru.moneylog.core.Rules
 import org.vetalguru.moneylog.core.Tx
@@ -10,10 +9,14 @@ import org.vetalguru.moneylog.core.TxCheck
 /**
  * Everything on this device: the records of both books, which of them the
  * server has not seen yet, and how far the last sync got. Works with no
- * network; [SyncEngine] sends and fetches when there is one.
+ * network; [SyncEngine] sends and fetches when there is one. Any thread may
+ * call it: one at a time gets to the database.
  */
 class Store(private val db: Db, private val now: () -> Long = System::currentTimeMillis, private val newId: () -> String = ::uuid) {
     private var listener: (() -> Unit)? = null
+
+    // What is not deleted, ready to show. Years of history are read once.
+    private val items = HashMap<Key, Item>()
 
     /** What the screens show. Replaced as a whole after every change. */
     @Volatile
@@ -23,7 +26,8 @@ class Store(private val db: Db, private val now: () -> Long = System::currentTim
     init {
         migrate()
         if (meta(DEVICE) == null) setMeta(DEVICE, newId())
-        books = read()
+        readAll()
+        books = Books.of(ownBooks(), items.values)
     }
 
     /** Called after every change, on the thread that made it. */
@@ -31,8 +35,10 @@ class Store(private val db: Db, private val now: () -> Long = System::currentTim
         listener = f
     }
 
-    val deviceId: String get() = meta(DEVICE)!!
-    val isEmpty: Boolean get() = books.mine == null
+    val deviceId: String @Synchronized get() = meta(DEVICE)!!
+
+    /** Nothing to work with yet: a new device, or one that met a server with no records. */
+    val isEmpty: Boolean get() = books.accounts.isEmpty()
 
     /**
      * Opens the two books of a new user. The starting accounts and
@@ -42,13 +48,13 @@ class Store(private val db: Db, private val now: () -> Long = System::currentTim
      */
     fun start(starter: Starter) {
         check(isEmpty) { "the books are open already" }
-        val mine = Book(newId(), BookKind.PERSONAL)
-        val family = Book(newId(), BookKind.FAMILY)
         change {
-            listOf(mine, family).forEach { db.exec("INSERT INTO books (id, kind) VALUES (?, ?)", it.id, it.kind.name) }
+            val (mine, family) = BookKind.entries.map { kind -> ownBooks().find { it.kind == kind } ?: Book(newId(), kind).also(::open) }
             starter.records(mine.id, family.id).forEach { write(it.copy(updatedAt = OLDEST, deviceId = STARTER_DEVICE), pending = true) }
         }
     }
+
+    private fun open(b: Book) = db.exec("INSERT INTO books (id, kind) VALUES (?, ?)", b.id, b.kind.name)
 
     /** The accounting rules for the person who keeps this device. */
     fun rules(): Rules = Rules(me = books.me, mine = books.me, family = books.family!!)
@@ -80,7 +86,7 @@ class Store(private val db: Db, private val now: () -> Long = System::currentTim
     fun restore(id: String) = mark(id, deleted = false)
 
     private fun mark(id: String, deleted: Boolean) = change {
-        val halves = select("kind = ? AND id = ?", Kinds.TX, id).filter { it.deleted != deleted }
+        val halves = both(Kinds.TX, id).filter { it.deleted != deleted }
         val last = halves.maxOfOrNull { it.updatedAt }
         stamp(halves.filter { it.updatedAt == last }.map { it.copy(deleted = deleted) })
     }
@@ -123,14 +129,17 @@ class Store(private val db: Db, private val now: () -> Long = System::currentTim
 
     // --- Sync ------------------------------------------------------------
 
-    val cursor: Long get() = meta(CURSOR)?.toLong() ?: 0
-    val lastSync: Long? get() = meta(LAST_SYNC)?.toLong()
-    val pendingCount: Int get() = db.query("SELECT count(*) FROM records WHERE pending = 1") { it.long(0) }.single().toInt()
+    val cursor: Long @Synchronized get() = meta(CURSOR)?.toLong() ?: 0
+    val lastSync: Long? @Synchronized get() = meta(LAST_SYNC)?.toLong()
+    val pendingCount: Int @Synchronized get() = db.query("SELECT count(*) FROM records WHERE pending = 1") { it.long(0) }.single().toInt()
+
+    @Synchronized
     fun ownBooks(): List<Book> = db.query("SELECT id, kind FROM books ORDER BY kind DESC") {
         Book(it.text(0), BookKind.valueOf(it.text(1)))
     }
 
     /** Up to [limit] changes the server has not seen, oldest first, never half an operation. */
+    @Synchronized
     fun pending(limit: Int): List<Record> {
         val rs = select("pending = 1 ORDER BY updated_at, kind, id, book LIMIT ${limit + 1}")
         if (rs.size <= limit) return rs
@@ -158,8 +167,10 @@ class Store(private val db: Db, private val now: () -> Long = System::currentTim
             if (here == null || !here.isNewerThan(r)) write(r, pending = false)
         }
         for (k in dropped) {
-            val sent = pushed.find { it.key == k } ?: continue
-            db.exec("DELETE FROM records WHERE book = ? AND kind = ? AND id = ? AND updated_at = ?", k.book, k.kind, k.id, sent.updatedAt)
+            val sent = pushed.find { it.key == k }
+            if (sent == null || one(k)?.updatedAt != sent.updatedAt) continue
+            db.exec("DELETE FROM records WHERE book = ? AND kind = ? AND id = ?", k.book, k.kind, k.id)
+            items.remove(k)
         }
         setMeta(CURSOR, cursor.toString())
         setMeta(LAST_SYNC, now().toString())
@@ -178,7 +189,8 @@ class Store(private val db: Db, private val now: () -> Long = System::currentTim
             db.exec("UPDATE records SET id = ? WHERE id = ?", theirs.id, b.id)
             db.exec("UPDATE records SET body = replace(body, ?, ?)", b.id, theirs.id)
         }
-        for (b in server) if (ownBooks().none { it.id == b.id }) db.exec("INSERT INTO books (id, kind) VALUES (?, ?)", b.id, b.kind.name)
+        for (b in server) if (ownBooks().none { it.id == b.id }) open(b)
+        readAll()
     }
 
     /** After signing in to another server or account: everything here is new to it. */
@@ -189,6 +201,7 @@ class Store(private val db: Db, private val now: () -> Long = System::currentTim
 
     // --- A copy in a file ------------------------------------------------
 
+    @Synchronized
     fun backup(): Backup = db.transaction { Backup(madeAt = now(), books = ownBooks(), records = select("1 = 1 ORDER BY kind, id, book")) }
 
     /**
@@ -197,7 +210,7 @@ class Store(private val db: Db, private val now: () -> Long = System::currentTim
      * the server with the next sync.
      */
     fun load(copy: Backup): Int = change {
-        if (ownBooks().isEmpty()) copy.books.forEach { db.exec("INSERT INTO books (id, kind) VALUES (?, ?)", it.id, it.kind.name) }
+        if (ownBooks().isEmpty()) copy.books.forEach(::open)
         copy.moved(ownBooks()).records.count { r ->
             val here = one(r.key)
             (here == null || r.isNewerThan(here)).also { if (it) write(r, pending = true) }
@@ -207,18 +220,32 @@ class Store(private val db: Db, private val now: () -> Long = System::currentTim
     // --- Database --------------------------------------------------------
 
     private fun <T> change(block: () -> T): T {
-        val r = db.transaction(block)
-        books = read()
+        val r = synchronized(this) {
+            try {
+                db.transaction(block)
+            } catch (@Suppress("TooGenericExceptionCaught") e: Throwable) {
+                // Nothing was written, so nothing changed on the screens.
+                readAll()
+                throw e
+            }.also { books = Books.of(ownBooks(), items.values) }
+        }
         listener?.invoke()
         return r
     }
 
-    private fun read(): Books {
-        val own = ownBooks()
-        return Books.of(own, select("deleted = 0"))
+    private fun readAll() {
+        items.clear()
+        select("deleted = 0").forEach(::keep)
     }
 
-    private fun live(kind: String, id: String) = select("kind = ? AND id = ? AND deleted = 0", kind, id)
+    private fun keep(r: Record) {
+        val item = Item.of(r)
+        if (item == null) items.remove(r.key) else items[r.key] = item
+    }
+
+    // By book first: that is how the table is ordered, so no scan.
+    private fun both(kind: String, id: String) = select("book IN (SELECT id FROM books) AND kind = ? AND id = ?", kind, id)
+    private fun live(kind: String, id: String) = both(kind, id).filterNot { it.deleted }
     private fun one(k: Key) = select("book = ? AND kind = ? AND id = ?", k.book, k.kind, k.id).firstOrNull()
 
     private fun select(where: String, vararg args: Any?): List<Record> =
@@ -234,17 +261,20 @@ class Store(private val db: Db, private val now: () -> Long = System::currentTim
             )
         }
 
-    private fun write(r: Record, pending: Boolean) = db.exec(
-        "INSERT OR REPLACE INTO records (book, kind, id, body, updated_at, device_id, deleted, pending) VALUES (?, ?, ?, ?, ?, ?, ?, ?)",
-        r.book,
-        r.kind,
-        r.id,
-        r.body.toString(),
-        r.updatedAt,
-        r.deviceId,
-        if (r.deleted) 1L else 0L,
-        if (pending) 1L else 0L,
-    )
+    private fun write(r: Record, pending: Boolean) {
+        db.exec(
+            "INSERT OR REPLACE INTO records (book, kind, id, body, updated_at, device_id, deleted, pending) VALUES (?, ?, ?, ?, ?, ?, ?, ?)",
+            r.book,
+            r.kind,
+            r.id,
+            r.body.toString(),
+            r.updatedAt,
+            r.deviceId,
+            if (r.deleted) 1L else 0L,
+            if (pending) 1L else 0L,
+        )
+        keep(r)
+    }
 
     private fun meta(key: String): String? = db.query("SELECT value FROM meta WHERE key = ?", key) { it.text(0) }.firstOrNull()
     private fun setMeta(key: String, value: String) = db.exec("INSERT OR REPLACE INTO meta (key, value) VALUES (?, ?)", key, value)
@@ -289,12 +319,6 @@ class Store(private val db: Db, private val now: () -> Long = System::currentTim
                 "CREATE INDEX records_pending ON records (pending, updated_at)",
             ),
         )
-
-        internal fun <T> decode(ser: KSerializer<T>, body: JsonObject): T? = try {
-            wire.decodeFromJsonElement(ser, body)
-        } catch (_: SerializationException) {
-            null
-        }
     }
 }
 

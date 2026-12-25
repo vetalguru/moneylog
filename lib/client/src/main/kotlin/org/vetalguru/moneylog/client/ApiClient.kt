@@ -7,6 +7,7 @@ import kotlinx.serialization.EncodeDefault
 import kotlinx.serialization.KSerializer
 import kotlinx.serialization.SerialName
 import kotlinx.serialization.Serializable
+import kotlinx.serialization.SerializationException
 
 @Serializable
 data class VersionInfo(val version: String, val commit: String, val api: String)
@@ -47,6 +48,9 @@ data class ApiErrorBody(val error: String, val field: String? = null, val messag
 class ApiException(val status: Int, val body: ApiErrorBody?) :
     IOException(listOfNotNull("HTTP $status", body?.error, body?.field, body?.message).joinToString(" "))
 
+/** The address answers, but not as a moneylog server. */
+class NotMoneylogException(cause: Throwable) : IOException("not a moneylog server", cause)
+
 /** The moneylog server's API (api/openapi.yaml). Blocks: call it off the screen's thread. */
 class ApiClient(private val baseUrl: String, private val token: String? = null, private val timeoutMs: Int = 15_000) {
     fun version(): VersionInfo = call("GET", "/api/version", null, VersionInfo.serializer())
@@ -70,8 +74,12 @@ class ApiClient(private val baseUrl: String, private val token: String? = null, 
         SyncResponse.serializer(),
     )
 
-    private fun <T> call(method: String, path: String, body: String?, ser: KSerializer<T>): T =
+    private fun <T> call(method: String, path: String, body: String?, ser: KSerializer<T>): T = try {
         wire.decodeFromString(ser, exchange(method, path, body))
+    } catch (e: SerializationException) {
+        // Something else answers at this address.
+        throw NotMoneylogException(e)
+    }
 
     /** One request: the body of a 2xx answer, or [ApiException] with the server's error. */
     private fun exchange(method: String, path: String, body: String?): String {

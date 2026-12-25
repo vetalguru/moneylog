@@ -23,6 +23,7 @@ Status: the foundation. Not usable yet. What changed:
 |---|---|
 | `lib/core/` | the accounting rules, plain Kotlin with no dependencies |
 | `lib/client/` | the store on a device, sync, a copy in a file |
+| `lib/screens/` | what the screens hold and do, in Russian and Ukrainian |
 | `lib/jdbc/` | SQLite on a computer for `lib/client` |
 | `server/` | the sync server: Go, SQLite |
 | `api/` | `openapi.yaml`, the contract between the app and the server |

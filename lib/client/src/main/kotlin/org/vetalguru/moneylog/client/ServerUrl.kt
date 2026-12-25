@@ -38,10 +38,11 @@ object ServerUrl {
 
     private val localSuffixes = listOf(".local", ".lan", ".home.arpa")
 
-    /** RFC 1918 private IPv4 ranges and Tailscale's own: the first octet and the second octet's range. */
+    /** RFC 1918 private IPv4 ranges, Tailscale's own and this very computer: the first octet and the second octet's range. */
     private val privateRanges = listOf(
         PrivateRange(first = 10, second = 0..255),
         PrivateRange(first = 100, second = 64..127),
+        PrivateRange(first = 127, second = 0..255),
         PrivateRange(first = 172, second = 16..31),
         PrivateRange(first = 192, second = 168..168),
     )

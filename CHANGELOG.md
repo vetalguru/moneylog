@@ -18,3 +18,6 @@ All notable changes, newest first. The format follows
 - The store on a device: works with no network and no server, syncs with a
   server when one is connected, takes over the books that are already there,
   and can write everything to a file and load it back.
+- What the screens hold and do: quick entry with a keypad that adds up,
+  split receipts, exchange, family debts, accounts, search, a table for
+  spreadsheets, Russian and Ukrainian.
