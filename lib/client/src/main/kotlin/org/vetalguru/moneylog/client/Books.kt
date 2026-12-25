@@ -56,7 +56,7 @@ class Books private constructor(
     companion object {
         // Down to the book, so that the two halves never change places.
         private val newestFirst = compareByDescending<Item> { (it.value as Tx).date }.thenByDescending { it.updatedAt }
-            .thenBy { it.key.id }.thenBy { it.key.book }
+            .thenBy { it.key.id }.thenBy { it.key.space }
 
         internal fun of(books: List<Book>, items: Collection<Item>): Books {
             fun id(k: BookKind) = books.find { it.kind == k }?.id

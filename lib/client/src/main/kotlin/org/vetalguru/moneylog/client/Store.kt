@@ -120,23 +120,23 @@ class Store(private val db: Db, private val now: () -> Long = System::currentTim
      * What the person said about a line stays; what the bank says of it may
      * change while the money is only held.
      */
-    fun addBank(lines: List<BankLine>): Int = change {
-        val before = lines.associate { it.id to one(Key(it.book, Kinds.BANK, it.id)) }
+    fun addBank(lines: List<BankLine>): Int = records.together {
+        val before = lines.associate { it.id to records.get(Key(it.book, Kinds.BANK, it.id)) }
         val fresh = lines.distinctBy { it.id }.mapNotNull { l ->
-            val old = before[l.id] ?: return@mapNotNull record(l)
-            val known = Item.of(old)?.value as? BankLine ?: return@mapNotNull null
-            val now = record(l.copy(tx = known.tx, skip = known.skip))
-            now.takeIf { it.body != old.body }
+            val old = before[l.id] ?: return@mapNotNull draft(l)
+            val known = old.toItem()?.value as? BankLine ?: return@mapNotNull null
+            draft(l.copy(tx = known.tx, skip = known.skip)).takeIf { it.body != old.body }
         }
-        // Each on its own: they are not halves of anything.
-        fresh.forEach { stamp(listOf(it)) }
+        records.save(fresh)
         fresh.count { before[it.id] == null }
     }
 
     /** What the person said about lines of a statement. */
-    fun saveBank(lines: List<BankLine>) = change { stamp(lines.map(::record)) }
+    fun saveBank(lines: List<BankLine>) {
+        records.save(lines.map(::draft))
+    }
 
-    private fun record(l: BankLine) = record(
+    private fun draft(l: BankLine): Draft = draft(
         l.book,
         Kinds.BANK,
         l.id,
