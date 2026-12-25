@@ -202,7 +202,7 @@ object English : Words {
     override val stopUsing = "Stop"
 
     override val csvHeader =
-        listOf("Date", "Whose", "Kind", "Account or category", "Amount", "Currency", "In hryvnias", "Where or what", "Note", "Paid by", "Number")
+        listOf("Date", "Whose", "Kind", "Account or category", "Amount", "Currency", "In hryvnias", "Place", "Note", "Paid by", "Number")
 
     override fun type(t: TxType) = when (t) {
         TxType.EXPENSE -> "Expense"
@@ -289,8 +289,7 @@ object English : Words {
         return (if (grouped) text.replace(",", "") else text).replace('.', ',')
     }
 
-    override fun signed(number: String, sign: String) =
-        if (number.startsWith(MINUS)) "$MINUS$sign${number.drop(1)}" else sign + number
+    override fun signed(number: String, sign: String) = if (number.startsWith(MINUS)) "$MINUS$sign${number.drop(1)}" else sign + number
 
     private const val MINUS = "\u2212"
 }
