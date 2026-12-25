@@ -19,7 +19,12 @@ data class PaceLine(val month: String, val byDay: List<Long>, val days: Int, val
 data class WealthPoint(val month: String, val sum: Long, val byKind: Map<AccountType, Long> = emptyMap())
 
 /** How far back the categories are summed up, ending with the picked month. */
-enum class Period(val months: Long) { MONTH(1), QUARTER(3), YEAR(12), ALL(Long.MAX_VALUE) }
+enum class Period(val months: Long) {
+    MONTH(months = 1),
+    QUARTER(months = 3),
+    YEAR(months = 12),
+    ALL(months = Long.MAX_VALUE),
+}
 
 /** What the charts show for one book, counted from the records each time. */
 class Charts(private val books: Books, private val shared: Boolean, private val today: LocalDate, yearsBack: Int = 0) {
@@ -49,7 +54,9 @@ class Charts(private val books: Books, private val shared: Boolean, private val 
     /** The months of [period] that have records, the picked one last. */
     private fun months(month: String, period: Period): List<String> {
         val last = YearMonth.parse(month)
-        return generateSequence(last) { it.minusMonths(1) }.takeWhile { it == last || (it >= first && it > last.back(period)) }.map { it.toString() }.toList()
+        return generateSequence(last) {
+            it.minusMonths(1)
+        }.takeWhile { it == last || (it >= first && it > last.back(period)) }.map { it.toString() }.toList()
     }
 
     private fun YearMonth.back(period: Period) = if (period == Period.ALL) first.minusMonths(1) else minusMonths(period.months)

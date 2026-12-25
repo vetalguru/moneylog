@@ -217,8 +217,7 @@ class ScreensTest {
         checkNotNull(model.record(usd))
         for (n in 1L..months) {
             val day = LocalDate.now().minusMonths(n).toString()
-            fun put(sum: Long, category: String, mode: Mode = Mode.EXPENSE, whose: Whose = Whose.MINE, from: String = "my-card") =
-                checkNotNull(model.record(Entry(day, mode, "$sum", category = category, whose = whose, source = Source.From(from))))
+            fun put(sum: Long, category: String, mode: Mode = Mode.EXPENSE, whose: Whose = Whose.MINE, from: String = "my-card") = checkNotNull(model.record(Entry(day, mode, "$sum", category = category, whose = whose, source = Source.From(from))))
             put(31_000 + n % 5 * 900, "salary", Mode.INCOME)
             put(6_000 + n % 7 * 450, "groceries")
             put(3_500 + n % 4 * 800, "home")
@@ -363,7 +362,7 @@ class ScreensTest {
     }
 
     @Test
-    fun `a payment is planned, waits for its day and is recorded with a tap`() = phone { ui ->
+    fun `a payment is planned, waits for its day and is recorded when it is confirmed`() = phone { ui ->
         for (k in listOf("2", "9", "9")) onNodeWithText(k).performClick()
         onNodeWithText("Дом").performClick()
         onNodeWithText("Моё").performClick()
@@ -382,7 +381,8 @@ class ScreensTest {
         onNodeWithText("Операции").performClick()
         onNodeWithText("1 платёж ждёт").performClick()
         shot("phone-payments")
-        onNodeWithText("Записать").performClick()
+        onNodeWithText("Оплачено").performClick()
+        onAllNodesWithText("Записать").onLast().performClick()
         waitForIdle()
         assertEquals(before + 2, ui.books.operations.size)
         onNodeWithText("Вернуть").performClick()
@@ -391,7 +391,7 @@ class ScreensTest {
 
         onAllNodesWithText("Дом").onFirst().performClick()
         shot("phone-payment")
-        onNodeWithText("Записать с другой суммой").performClick()
+        onNodeWithText("Оплачено").performClick()
         onAllNodesWithText("Записать").onLast().assertIsDisplayed()
         onNodeWithText("Закрыть").performClick()
         onAllNodesWithText("Дом").onFirst().performClick()

@@ -192,7 +192,9 @@ object Ukrainian : Words {
     override val limitForMonth = "Скільки можна витратити за місяць"
     override val carryRest = "Залишок переносити на наступний місяць"
     override val rates = "Курси"
-    override val nbuText = "Долар і євро за курсом Нацбанку раз на день, криптовалюта за цінами Binance раз на годину. Надсилаються лише коди валют, про тебе нічого."
+    override val nbuText =
+        "Долар і євро за курсом Нацбанку раз на день, криптовалюта за цінами Binance раз на годину. Надсилаються " +
+            "лише коди валют, про тебе нічого."
     override val nbuStart = "Брати курси з інтернету"
     override val nbuStop = "Не брати курси"
     override val rateUnknown = "курс не задано"
@@ -349,7 +351,7 @@ object Ukrainian : Words {
         AccountType.CASH -> "Готівка"
         AccountType.DEPOSIT -> "Депозит"
         AccountType.BOND -> "Облігації"
-        AccountType.CRYPTO -> "Криптовалюта"
+        AccountType.CRYPTO -> "Крипта"
         AccountType.OTHER -> "Інше"
     }
 
@@ -394,10 +396,12 @@ object Ukrainian : Words {
     override fun carried(sum: String) = "перенесено $sum"
 
     override fun ratesFrom(time: String) = "Оновлено $time"
-    override fun rateProblem(p: RateProblem) =
-        who(p.source, "Нацбанк", "Binance") +
-            if (p.status == null) " не відповів. Останні курси лишаються, спробую пізніше."
-            else " відмовив (${p.status}). Останні курси лишаються, курс можна вписати вручну."
+    override fun rateProblem(p: RateProblem) = who(p.source, "Нацбанк", "Binance") +
+        if (p.status == null) {
+            " не відповів. Останні курси лишаються, спробую пізніше."
+        } else {
+            " відмовив (${p.status}). Останні курси лишаються, курс можна вписати вручну."
+        }
     override fun notTraded(codes: String) = "На Binance немає: $codes. Впиши курс вручну."
     override fun daysBefore(days: Int) = "За ${plural(days, "день", "дні", "днів")}"
     override fun planWas(sum: String) = "Записано. У плані лишається $sum."

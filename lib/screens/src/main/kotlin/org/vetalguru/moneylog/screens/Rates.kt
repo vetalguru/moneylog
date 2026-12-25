@@ -142,11 +142,13 @@ class RatesModel(
 
     /** Call it every minute while the app is open. */
     fun tick() {
+        if (!on || store.isEmpty) return
         val now = outside.clock()
         val day = today().toString()
         val byBank = prefs[DAY] != day
         val coins = coins().takeIf { prefs[HOUR]?.toLongOrNull()?.let { now - it in 0 until HOUR_SECONDS } != true }.orEmpty()
-        if (!on || store.isEmpty || !byBank && coins.isEmpty() || asked?.let { now - it in 0 until PAUSE } == true) return
+        val soon = asked?.let { now - it in 0 until PAUSE } == true
+        if (soon || (!byBank && coins.isEmpty())) return
         asked = now
         background.execute {
             // One that does not answer is no reason to do without the other.
@@ -172,7 +174,11 @@ class RatesModel(
         val market = outside.market()
         val prices = coins.associateWith(market::price)
         for ((c, price) in prices) {
-            if (price != null) Rates.set(store, c, RateOn((price * dollar).setScale(PRICE_DIGITS, RoundingMode.HALF_UP).stripTrailingZeros(), day))
+            if (price !=
+                null
+            ) {
+                Rates.set(store, c, RateOn((price * dollar).setScale(PRICE_DIGITS, RoundingMode.HALF_UP).stripTrailingZeros(), day))
+            }
         }
         notTraded = prices.filterValues { it == null }.keys.toList()
         prefs[HOUR] = now.toString()

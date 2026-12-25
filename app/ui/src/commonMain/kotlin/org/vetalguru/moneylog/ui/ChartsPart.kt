@@ -103,9 +103,14 @@ internal fun ChartsPart(shared: Boolean) {
         if (categories.isEmpty()) Quiet(w.nothingSpent)
         val max = categories.maxOfOrNull { maxOf(it.sum, it.usual) } ?: 1
         for (x in categories) {
-            CategoryRow(x, max, tone, Modifier.clickable(role = Role.Button) {
-                ui.goCategory(Catalog.name(ui.books, x.category), shared, month.takeIf { period == Period.MONTH })
-            })
+            CategoryRow(
+                x,
+                max,
+                tone,
+                Modifier.clickable(role = Role.Button) {
+                    ui.goCategory(Catalog.name(ui.books, x.category), shared, month.takeIf { period == Period.MONTH })
+                },
+            )
         }
         if (categories.isNotEmpty()) Quiet(w.tapCategory)
         if (categories.any { it.usual > 0 }) Quiet(w.byCategoriesHint)

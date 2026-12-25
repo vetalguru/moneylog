@@ -55,7 +55,10 @@ class Reminder : BroadcastReceiver() {
         val opens = PendingIntent.getActivity(context, 0, open, FLAGS)
         val later = Intent(context, Reminder::class.java).setAction(LATER).setData(uri)
         val puts = PendingIntent.getBroadcast(context, 0, later, FLAGS)
-        val outside = Notification.Builder(context, CHANNEL).setSmallIcon(R.drawable.ic_launcher_foreground).setContentTitle(w.due(1)).build()
+        val outside = Notification.Builder(
+            context,
+            CHANNEL,
+        ).setSmallIcon(R.drawable.ic_launcher_foreground).setContentTitle(w.due(1)).build()
         return Notification.Builder(context, CHANNEL)
             .setSmallIcon(R.drawable.ic_launcher_foreground)
             .setContentTitle(coming.title(x, w) + sum)

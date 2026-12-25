@@ -193,7 +193,9 @@ object English : Words {
     override val limitForMonth = "How much can be spent in a month"
     override val carryRest = "Carry what is left to the next month"
     override val rates = "Rates"
-    override val nbuText = "Dollars and euros at the National Bank's rate once a day, coins at Binance prices every hour. Only currency codes are sent, nothing about you."
+    override val nbuText =
+        "Dollars and euros at the National Bank's rate once a day, coins at Binance prices every hour. Only " +
+            "currency codes are sent, nothing about you."
     override val nbuStart = "Get rates from the internet"
     override val nbuStop = "Stop getting rates"
     override val rateUnknown = "no rate yet"
@@ -395,10 +397,12 @@ object English : Words {
     override fun carried(sum: String) = "$sum carried over"
 
     override fun ratesFrom(time: String) = "Updated $time"
-    override fun rateProblem(p: RateProblem) =
-        who(p.source, "The National Bank", "Binance") +
-            if (p.status == null) " did not answer. The last rates stay; trying again later."
-            else " refused (${p.status}). The last rates stay, and you can type one in."
+    override fun rateProblem(p: RateProblem) = who(p.source, "The National Bank", "Binance") +
+        if (p.status == null) {
+            " did not answer. The last rates stay; trying again later."
+        } else {
+            " refused (${p.status}). The last rates stay, and you can type one in."
+        }
     override fun notTraded(codes: String) = "Not on Binance: $codes. Type the rate in."
     override fun daysBefore(days: Int) = if (days == 1) "1 day before" else "$days days before"
     override fun planWas(sum: String) = "Saved. The plan stays at $sum."

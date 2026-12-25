@@ -200,7 +200,15 @@ internal fun AccountSheet(a: Account, onClose: () -> Unit) {
             }
         }
         Input(balance, { balance = it }, w.balanceNow, number = true, suffix = currency.sign)
-        Quiet(if (!used) w.startHint else if (Accounts.isOpened(ui.books, a.id)) w.balanceHint else w.openingHint)
+        Quiet(
+            if (!used) {
+                w.startHint
+            } else if (Accounts.isOpened(ui.books, a.id)) {
+                w.balanceHint
+            } else {
+                w.openingHint
+            },
+        )
         if (currency != Currency.BASE && counts) {
             // A rate that has just come from the market fills an empty field.
             val came = Accounts.lastRate(ui.books, currency)

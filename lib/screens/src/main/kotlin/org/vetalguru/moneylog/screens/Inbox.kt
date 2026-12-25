@@ -83,7 +83,9 @@ class Inbox(private val books: Books, private val zone: ZoneId = ZoneId.systemDe
             .flatMap { byDay[d.plusDays(it).toString()].orEmpty() }
             .filter { (it.id to l.account) !in taken }
             .mapNotNull { t -> moved(t, l.account)?.let { t to it } }
-            .filter { (t, sum) -> sum > 0 == l.amount > 0 && (abs(sum - l.amount) <= slack(l) || paid(t) && ComingModel.near(sum, l.amount)) }
+            .filter { (t, sum) ->
+                sum > 0 == l.amount > 0 && (abs(sum - l.amount) <= slack(l) || paid(t) && ComingModel.near(sum, l.amount))
+            }
             .toList()
         val exact = near.filter { it.second == l.amount }
         if (exact.size == 1) return Guess.Recorded(row(exact[0].first))

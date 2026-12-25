@@ -192,7 +192,9 @@ object Russian : Words {
     override val limitForMonth = "Сколько можно потратить за месяц"
     override val carryRest = "Остаток переносить на следующий месяц"
     override val rates = "Курсы"
-    override val nbuText = "Доллар и евро по курсу Нацбанка раз в день, криптовалюта по ценам Binance раз в час. Уходят только коды валют, о тебе ничего."
+    override val nbuText =
+        "Доллар и евро по курсу Нацбанка раз в день, криптовалюта по ценам Binance раз в час. Уходят только коды " +
+            "валют, о тебе ничего."
     override val nbuStart = "Брать курсы из интернета"
     override val nbuStop = "Не брать курсы"
     override val rateUnknown = "курс не задан"
@@ -347,7 +349,7 @@ object Russian : Words {
         AccountType.CASH -> "Наличные"
         AccountType.DEPOSIT -> "Депозит"
         AccountType.BOND -> "Облигации"
-        AccountType.CRYPTO -> "Криптовалюта"
+        AccountType.CRYPTO -> "Крипта"
         AccountType.OTHER -> "Другое"
     }
 
@@ -392,10 +394,12 @@ object Russian : Words {
     override fun carried(sum: String) = "перенесено $sum"
 
     override fun ratesFrom(time: String) = "Обновлено $time"
-    override fun rateProblem(p: RateProblem) =
-        who(p.source, "Нацбанк", "Binance") +
-            if (p.status == null) " не ответил. Последние курсы остаются, попробую позже."
-            else " отказал (${p.status}). Последние курсы остаются, курс можно вписать вручную."
+    override fun rateProblem(p: RateProblem) = who(p.source, "Нацбанк", "Binance") +
+        if (p.status == null) {
+            " не ответил. Последние курсы остаются, попробую позже."
+        } else {
+            " отказал (${p.status}). Последние курсы остаются, курс можно вписать вручную."
+        }
     override fun notTraded(codes: String) = "На Binance нет: $codes. Впиши курс вручную."
     override fun daysBefore(days: Int) = "За ${plural(days, "день", "дня", "дней")}"
     override fun planWas(sum: String) = "Записано. В плане остаётся $sum."
