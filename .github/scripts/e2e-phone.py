@@ -103,7 +103,17 @@ def shot(name):
 def network(on):
     for kind in ("wifi", "data"):
         adb("shell", "svc", kind, "enable" if on else "disable")
-    time.sleep(8 if on else 3)
+    online() if on else time.sleep(3)
+
+
+def online():
+    """An emulator takes its time to get a network, more so on a busy machine."""
+    for _ in range(60):
+        if b" 0% packet loss" in adb("shell", "ping -c 1 -W 1 10.0.2.2 2>&1", check=False):
+            time.sleep(2)
+            return
+        time.sleep(1)
+    raise SystemExit("the emulator has no network")
 
 
 def buy(keys, category, whose, button):
@@ -149,6 +159,7 @@ find("450 ₴")
 shot("3-operations")
 
 # A server, connected later.
+online()
 tap("Настройки")
 write("Адрес", SERVER)
 write("Логин", "alex")

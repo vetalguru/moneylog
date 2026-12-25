@@ -3,6 +3,7 @@ name: Release
 # A tag vX.Y.Z makes a GitHub release. Run by hand (Actions -> Release ->
 # Run workflow) to make or redo the release of a tag that already exists;
 # with no tag it is a rehearsal: everything is built and nothing published.
+# A push to the branch release-rehearsal does the same.
 #
 # Assets:
 #   moneylog-X.Y.Z-android*.apk                 the phone app
@@ -14,6 +15,7 @@ name: Release
 on:
   push:
     tags: ["v*"]
+    branches: [release-rehearsal]
   workflow_dispatch:
     inputs:
       tag:
