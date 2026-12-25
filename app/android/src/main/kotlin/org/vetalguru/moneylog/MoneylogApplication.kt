@@ -30,6 +30,11 @@ class MoneylogApplication : Application() {
         )
         Ui(model, host)
     }
+
+    override fun onCreate() {
+        super.onCreate()
+        Reminder.schedule(this)
+    }
 }
 
 /** In the app's private storage; not in any copy. */

@@ -69,6 +69,7 @@ class ScreensTest {
         override fun copySecret(text: String) {
             copied = text
         }
+        override fun allowReminders() = Unit
         override fun pickFolder(done: (String) -> Unit) = done("copies")
         override fun label(id: String) = "Документы/$id"
         override fun open(id: String) = object : BackupFolder {

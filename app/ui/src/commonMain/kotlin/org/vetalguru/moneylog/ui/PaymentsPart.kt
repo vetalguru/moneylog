@@ -21,7 +21,6 @@ import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import java.time.LocalDate
 import org.vetalguru.moneylog.client.Every
-import org.vetalguru.moneylog.screens.Catalog
 import org.vetalguru.moneylog.screens.Forecast
 import org.vetalguru.moneylog.screens.ForecastLine
 import org.vetalguru.moneylog.screens.Mode
@@ -35,11 +34,7 @@ fun PaymentsBanner() {
     val p = LocalPalette.current
     val due = remember(ui.books, LocalDate.now()) { ui.model.coming.due }
     if (due.isEmpty()) return
-    val open = {
-        ui.budgetPart = BudgetPart.PAYMENTS
-        ui.go(Tab.BUDGET)
-    }
-    Card(Modifier.clickable(role = Role.Button, onClick = open), color = p.sharedSoft) {
+    Card(Modifier.clickable(role = Role.Button) { ui.goPayments() }, color = p.sharedSoft) {
         Row(verticalAlignment = Alignment.CenterVertically) {
             Text(ui.words.due(due.size), Modifier.weight(1f), color = p.sharedText, fontWeight = FontWeight.SemiBold)
             LineIcon("forward", p.sharedText)
@@ -82,12 +77,7 @@ private fun Lowest(f: Forecast) {
 
 private const val WHOLE = 100L
 
-private fun title(x: Payment, ui: Ui): String {
-    val b = x.planned.body
-    return b.party.ifEmpty {
-        b.category?.let { Catalog.name(ui.books, it) } ?: b.target?.let(ui.books::account)?.name ?: ui.words.transfer
-    }
-}
+private fun title(x: Payment, ui: Ui) = ui.model.coming.title(x, ui.words)
 
 private fun sum(x: Payment, ui: Ui): String {
     val e = ui.model.coming.payments.entry(x)

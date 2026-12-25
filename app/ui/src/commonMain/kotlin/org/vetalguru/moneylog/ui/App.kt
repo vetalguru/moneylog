@@ -153,8 +153,7 @@ private fun SideBar(modifier: Modifier) {
             SideItem(t.name(w), on, if (on) p.onInk else p.ink, if (on) p.ink else Color.Transparent) { ui.go(t) }
             if (t == Tab.BUDGET && due > 0) {
                 SideItem(w.due(due), false, p.sharedText, p.sharedSoft) {
-                    ui.go(t)
-                    ui.budgetPart = BudgetPart.PAYMENTS
+                    ui.goPayments()
                 }
             }
             if (t == Tab.OPERATIONS && ui.inbox.isNotEmpty()) {

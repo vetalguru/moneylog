@@ -47,6 +47,9 @@ class DesktopHost : Host {
 
     override fun copySecret(text: String) = Toolkit.getDefaultToolkit().systemClipboard.setContents(StringSelection(text), null)
 
+    // On a computer they wait in the side bar.
+    override fun allowReminders() = Unit
+
     override fun pickFolder(done: (String) -> Unit) {
         val chooser = JFileChooser().apply { fileSelectionMode = JFileChooser.DIRECTORIES_ONLY }
         if (chooser.showOpenDialog(owner) == JFileChooser.APPROVE_OPTION) done(chooser.selectedFile.path)
