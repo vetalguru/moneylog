@@ -11,6 +11,7 @@ import androidx.compose.ui.test.isRoot
 import androidx.compose.ui.test.onAllNodesWithText
 import androidx.compose.ui.test.onFirst
 import androidx.compose.ui.test.onLast
+import androidx.compose.ui.test.onNodeWithContentDescription
 import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.performClick
 import androidx.compose.ui.test.performScrollTo
@@ -28,6 +29,7 @@ import org.vetalguru.moneylog.client.Store
 import org.vetalguru.moneylog.core.Claim
 import org.vetalguru.moneylog.jdbc.JdbcDb
 import org.vetalguru.moneylog.screens.AppModel
+import org.vetalguru.moneylog.screens.Budget
 import org.vetalguru.moneylog.screens.Entry
 import org.vetalguru.moneylog.screens.Mode
 import org.vetalguru.moneylog.screens.Prefs
@@ -184,7 +186,7 @@ class ScreensTest {
         assertEquals(630_00L, ui.books.claim(Claim.BACK, ui.books.people.single { it.name == "Maria" }.id))
         onAllNodesWithText("Счета").onLast().performClick()
         shot("phone-accounts")
-        onNodeWithText("Настройки").performClick()
+        onNodeWithContentDescription("Настройки").performClick()
         shot("phone-settings")
         onNodeWithText("Сохранить копию").performScrollTo().performClick()
         assertEquals(ui.model.copyText().length, saved!!.second.length)
@@ -194,6 +196,46 @@ class ScreensTest {
         shot("phone-copies")
         onNodeWithText("Загрузить копию").performScrollTo().performClick()
         onNodeWithText("Это не копия moneylog").assertIsDisplayed()
+    }
+
+    @Test
+    fun `a limit is set in the plan and seen while typing`() = phone { ui ->
+        onNodeWithText("Бюджет").performClick()
+        onNodeWithText("Лимитов пока нет").assertIsDisplayed()
+        onNodeWithText("Поставить лимиты").performClick()
+        for (c in listOf("Кафе", "Авто", "Хобби")) onNodeWithContentDescription("$c +").performScrollTo().performClick()
+        onNodeWithContentDescription("Авто +").performScrollTo().performClick()
+        waitForIdle()
+        onNodeWithText("План").performScrollTo()
+        shot("phone-plan")
+        onNodeWithText("Лимиты").performScrollTo().performClick()
+        shot("phone-limits")
+        // 1 450 went to the car against 1 100.
+        onNodeWithText("Перерасход 350\u00A0₴").assertIsDisplayed()
+        onNodeWithText("Ещё 905\u00A0₴").assertIsDisplayed()
+        onNodeWithText("Ввод").performClick()
+        for (k in listOf("1", "0", "0")) onNodeWithText(k).performClick()
+        onNodeWithText("Кафе").performClick()
+        onNodeWithText("Моё").performClick()
+        onNodeWithText("Кафе: ещё 805\u00A0₴ из 1\u00A0000\u00A0₴").assertIsDisplayed()
+        shot("phone-entry-limit")
+    }
+
+    @Test
+    fun `limits on a computer`() = runDesktopComposeUiTest(width = 1280, height = 820) {
+        val ui = started()
+        val month = LocalDate.now().toString().take(7)
+        Budget.set(model.store, true, "groceries", month, 1_500_00)
+        Budget.set(model.store, true, "health", month, 2_000_00)
+        setContent { MoneylogApp(ui) }
+        onNodeWithText("Лимиты: семейное").assertIsDisplayed()
+        // 742 and the family's 860 of the split receipt.
+        onNodeWithText("Перерасход 102\u00A0₴").assertIsDisplayed()
+        shot("desktop-operations-limits")
+        onNodeWithText("Бюджет").performClick()
+        onNodeWithText("Семейное").performClick()
+        shot("desktop-budget")
+        onNodeWithText("Ещё 1\u00A0370\u00A0₴").assertIsDisplayed()
     }
 
     // What the bank would tell: a purchase typed by hand before, a known shop, a new one, a cash machine.

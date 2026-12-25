@@ -40,6 +40,7 @@ import androidx.compose.ui.unit.sp
 import androidx.compose.ui.window.Dialog
 import androidx.compose.ui.window.DialogProperties
 import java.time.LocalDate
+import org.vetalguru.moneylog.screens.Budget
 import org.vetalguru.moneylog.screens.Catalog
 import org.vetalguru.moneylog.screens.Entry
 import org.vetalguru.moneylog.screens.FamilyView
@@ -259,6 +260,7 @@ private fun Aside(modifier: Modifier) {
     val w = ui.words
     val view = remember(ui.books) { FamilyView(ui.books) }
     Column(modifier, verticalArrangement = Arrangement.spacedBy(14.dp)) {
+        LimitsAside()
         Card {
             Heading(w.family)
             if (view.debts.isEmpty()) Quiet(w.nobodyOwes)
@@ -277,3 +279,23 @@ private fun Aside(modifier: Modifier) {
         }
     }
 }
+
+/** What is left of the limits, nearest to its end first; whose follows the line being typed. */
+@Composable
+private fun LimitsAside() {
+    val ui = LocalUi.current
+    val w = ui.words
+    val shared = ui.entry.whose != Whose.MINE
+    val b = remember(ui.books, shared) { Budget(ui.books, shared, LocalDate.now().toString().take(7)) }
+    if (b.lines.isEmpty()) return
+    Card(Modifier.clickable(role = Role.Button) { ui.go(Tab.BUDGET) }) {
+        Heading("${w.limits}: ${(if (shared) w.shared else w.mine).lowercase()}")
+        for (l in b.lines.take(LIMITS_ASIDE)) {
+            val over = l.left < 0
+            val text = if (over) w.overspent(money(-l.left)) else w.more(money(l.left))
+            Line(Catalog.name(ui.books, l.category), text, rightColor = if (over) LocalPalette.current.bad else LocalPalette.current.ink)
+        }
+    }
+}
+
+private const val LIMITS_ASIDE = 5

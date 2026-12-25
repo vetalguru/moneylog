@@ -29,7 +29,7 @@ fun AccountsScreen(modifier: Modifier = Modifier) {
     val p = LocalPalette.current
     var open: Account? by remember { mutableStateOf(null) }
     Page(modifier) {
-        Title(w.accounts)
+        ScreenTitle(w.accounts)
         for ((book, name, tone) in listOf(Triple(ui.books.mine, w.mine, p.mineText), Triple(ui.books.family, w.shared, p.sharedText))) {
             if (book != null) BookCard(book, name, tone) { open = it }
         }

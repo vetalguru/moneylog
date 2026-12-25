@@ -22,6 +22,7 @@ import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.staticCompositionLocalOf
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
@@ -41,6 +42,9 @@ import org.vetalguru.moneylog.screens.SyncState
 import org.vetalguru.moneylog.screens.Words
 
 private val WIDE = 840.dp
+
+/** A computer's window: everything is in the side bar. */
+val LocalWide = staticCompositionLocalOf { false }
 private const val NOTICE_MS = 6000L
 
 /** The whole app: a phone's tabs in a narrow window, a computer's table in a wide one. */
@@ -52,7 +56,7 @@ fun MoneylogApp(ui: Ui) {
                 val wide = maxWidth >= WIDE
                 when {
                     ui.isNew -> WelcomeScreen(Modifier.widthIn(max = 520.dp).align(Alignment.TopCenter))
-                    wide -> WideApp()
+                    wide -> CompositionLocalProvider(LocalWide provides true) { WideApp() }
                     else -> PhoneApp()
                 }
                 ui.open?.let { OperationSheet(it) }
@@ -71,6 +75,7 @@ private fun PhoneApp() {
             when (ui.tab) {
                 Tab.ENTRY -> EntryScreen(ui.entry, { ui.entry = it }, Modifier.fillMaxSize()) { ui.record(ui.entry) }
                 Tab.OPERATIONS -> if (ui.sorting) InboxScreen(Modifier.fillMaxSize()) else OperationsScreen(Modifier.fillMaxSize())
+                Tab.BUDGET -> BudgetScreen(Modifier.fillMaxSize())
                 Tab.FAMILY -> FamilyScreen(Modifier.fillMaxSize())
                 Tab.ACCOUNTS -> AccountsScreen(Modifier.fillMaxSize())
                 Tab.SETTINGS -> SettingsScreen(Modifier.fillMaxSize())
@@ -87,7 +92,7 @@ private fun TabBar() {
     Column(Modifier.background(p.card)) {
         Box(Modifier.fillMaxWidth().height(1.dp).background(p.line))
         Row(Modifier.fillMaxWidth().padding(vertical = 6.dp)) {
-            for (t in Tab.entries) {
+            for (t in Tab.entries.filter { it != Tab.SETTINGS }) {
                 val on = ui.tab == t
                 Column(
                     Modifier.weight(1f).clickable(role = Role.Tab) { ui.go(t) }.semantics { selected = on }.padding(vertical = 4.dp),
@@ -121,6 +126,8 @@ private fun WideApp() {
             // The entry line stands over the table here, so there is no screen of its own.
             Tab.ENTRY, Tab.OPERATIONS ->
                 if (ui.sorting) Column(body) { InboxScreen(Modifier.widthIn(max = 560.dp)) } else TableScreen(body)
+
+            Tab.BUDGET -> Column(body) { BudgetScreen(Modifier.widthIn(max = 720.dp)) }
 
             Tab.FAMILY -> Column(body) { FamilyScreen(Modifier.widthIn(max = 720.dp)) }
 

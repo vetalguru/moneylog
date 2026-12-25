@@ -120,6 +120,9 @@ object Settings {
     /** In the family book: the per cent of an income that goes to the family. */
     const val SHARE = "share_percent"
     const val MAX_SHARE = 100
+
+    /** The server refuses a longer name. */
+    const val MAX_NAME = 64
 }
 
 /** What a new user starts with, in their language. */

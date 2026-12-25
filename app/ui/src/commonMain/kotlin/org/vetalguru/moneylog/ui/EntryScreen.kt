@@ -53,6 +53,7 @@ import org.vetalguru.moneylog.client.Books
 import org.vetalguru.moneylog.core.Amounts
 import org.vetalguru.moneylog.core.Claim
 import org.vetalguru.moneylog.core.Currency
+import org.vetalguru.moneylog.screens.Budget
 import org.vetalguru.moneylog.screens.Catalog
 import org.vetalguru.moneylog.screens.Effect
 import org.vetalguru.moneylog.screens.Entry
@@ -253,7 +254,14 @@ private fun ColumnScope.Expense(e: Entry, onChange: (Entry) -> Unit, plan: Plan)
 private fun spentHint(e: Entry, books: Books, w: Words): String {
     val category = e.category ?: return ""
     val scope = if (e.whose == Whose.MINE) Scope.MINE else Scope.SHARED
-    return w.spentOn(Catalog.name(books, category), money(Operations.spent(books, scope, e.date.take(7), category)))
+    val month = e.date.take(7)
+    val name = Catalog.name(books, category)
+    val spent = Operations.spent(books, scope, month, category)
+    val limit = Budget(books, scope == Scope.SHARED, month).limit(category) ?: return w.spentOn(name, money(spent))
+    // What is typed counts already: the line answers "can I".
+    val typed = if (e.id == null && e.currency(books) == Currency.BASE && e.whose != Whose.SPLIT) e.total(books) ?: 0 else 0
+    val left = limit - spent - typed
+    return if (left >= 0) w.leftOn(name, money(left), money(limit)) else w.overOn(name, money(-left))
 }
 
 @Composable
