@@ -174,7 +174,7 @@ fun syncLine(s: SyncState, w: Words): String = when {
     else -> s.last?.let { w.lastSync(clock(it)) }.orEmpty()
 }
 
-private fun clock(ms: Long): String =
+internal fun clock(ms: Long): String =
     Instant.ofEpochMilli(ms).atZone(ZoneId.systemDefault()).format(DateTimeFormatter.ofPattern("dd.MM HH:mm"))
 
 @Composable

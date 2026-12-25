@@ -8,12 +8,13 @@ import androidx.compose.runtime.staticCompositionLocalOf
 import org.vetalguru.moneylog.client.Books
 import org.vetalguru.moneylog.screens.AppModel
 import org.vetalguru.moneylog.screens.Entry
+import org.vetalguru.moneylog.screens.Folders
 import org.vetalguru.moneylog.screens.OperationRow
 import org.vetalguru.moneylog.screens.Scope
 import org.vetalguru.moneylog.screens.Words
 
 /** What the phone and the computer do in their own ways. */
-interface Host {
+interface Host : Folders {
     val version: String
 
     /** The system's language code, such as `uk`. */
@@ -24,6 +25,9 @@ interface Host {
 
     /** Asks for a file. [done] gets its text; nothing happens when none is chosen. */
     fun openFile(done: (String) -> Unit)
+
+    /** Asks for a folder. [done] gets its id for [Folders.open]; nothing happens when none is chosen. */
+    fun pickFolder(done: (String) -> Unit)
 }
 
 enum class Tab(val icon: String) {
@@ -48,6 +52,8 @@ class Ui(val model: AppModel, val host: Host) {
     var books: Books by mutableStateOf(model.books)
         private set
     var sync by mutableStateOf(model.sync)
+        private set
+    var copy by mutableStateOf(model.copy)
         private set
     var isNew by mutableStateOf(model.isNew)
         private set
@@ -75,6 +81,7 @@ class Ui(val model: AppModel, val host: Host) {
         val started = isNew && !model.isNew
         books = model.books
         sync = model.sync
+        copy = model.copy
         isNew = model.isNew
         words = words()
         theme = model.theme
