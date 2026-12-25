@@ -2,6 +2,7 @@ package org.vetalguru.moneylog.ui
 
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.padding
+import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
@@ -10,7 +11,9 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.semantics.Role
+import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
+import java.math.BigDecimal
 import java.time.LocalDate
 import org.vetalguru.moneylog.client.Account
 import org.vetalguru.moneylog.client.AccountType
@@ -22,6 +25,8 @@ import org.vetalguru.moneylog.core.TxType
 import org.vetalguru.moneylog.screens.Accounts
 import org.vetalguru.moneylog.screens.Entry
 import org.vetalguru.moneylog.screens.Keypad
+import org.vetalguru.moneylog.screens.RateOn
+import org.vetalguru.moneylog.screens.Rates
 
 @Composable
 fun AccountsScreen(modifier: Modifier = Modifier) {
@@ -40,6 +45,8 @@ fun AccountsScreen(modifier: Modifier = Modifier) {
         for ((book, name, tone) in listOf(Triple(ui.books.mine, w.mine, p.mineText), Triple(ui.books.family, w.shared, p.sharedText))) {
             if (book != null) BookCard(book, name, tone) { open = it }
         }
+        val foreign = ui.books.accounts.filter { !it.closed && it.currency != Currency.BASE }.map { it.currency }.distinct().sorted()
+        if (foreign.isNotEmpty()) RatesCard(foreign)
         val closed = ui.books.accounts.filter { it.closed }
         if (closed.isNotEmpty()) {
             Card {
@@ -57,6 +64,12 @@ private fun BookCard(book: String, name: String, tone: Color, onOpen: (Account) 
     val w = ui.words
     Card {
         Heading(name, color = tone)
+        val open = ui.books.accounts.filter { it.book == book && !it.closed }
+        if (open.any { it.currency != Currency.BASE && ui.books.balance(it) != 0L }) {
+            val (sum, unknown) = remember(ui.books) { Rates(ui.books).total(open) }
+            val without = if (unknown.isEmpty()) "" else ", " + w.withoutRate(unknown.joinToString(", ") { it.sign })
+            Text(w.allTogether(w.money(sum / WHOLE * WHOLE)) + without, fontWeight = FontWeight.Bold)
+        }
         Quiet(Accounts.totals(ui.books, book).joinToString(" · ") { (c, sum) -> w.money(sum, c) })
         val list = ui.books.accounts.filter { it.book == book && !it.closed }
         for (a in list) AccountLine(a) { onOpen(a) }
@@ -66,6 +79,49 @@ private fun BookCard(book: String, name: String, tone: Color, onOpen: (Account) 
         })
     }
 }
+
+/** What foreign money is worth. A tap types a rate by hand. */
+@Composable
+private fun RatesCard(foreign: List<Currency>) {
+    val ui = LocalUi.current
+    val w = ui.words
+    var typing: Currency? by remember { mutableStateOf(null) }
+    val rates = remember(ui.books) { Rates(ui.books) }
+    Card {
+        Heading(w.rates)
+        for (c in foreign) {
+            val known = rates.of(c)
+            Line(
+                "1 ${c.name}",
+                known?.let { w.money(Rate(c, it.rate).valueOf(UNIT.movePointRight(c.digits).toLong())) } ?: w.rateUnknown,
+                Modifier.clickable(role = Role.Button) { typing = c }.padding(vertical = 4.dp),
+                below = known?.let { w.nearDay(it.date) },
+            )
+        }
+        if (foreign.any { it == Currency.USD || it == Currency.EUR }) {
+            if (!ui.ratesOn) Quiet(w.nbuText)
+            if (ui.ratesFailed) Quiet(w.nbuFailed, color = LocalPalette.current.bad)
+            SmallButton(if (ui.ratesOn) w.nbuStop else w.nbuStart, { ui.model.rates.on = !ui.ratesOn })
+        }
+    }
+    typing?.let { c ->
+        var rate by remember(c) { mutableStateOf(Accounts.lastRate(ui.books, c)) }
+        val number = Keypad.number(rate)?.takeIf { it.signum() > 0 }
+        val save = {
+            if (number != null) {
+                Rates.set(ui.model.store, c, RateOn(number, LocalDate.now().toString()))
+                typing = null
+            }
+        }
+        Sheet({ typing = null }, "1 ${c.name}") {
+            Input(rate, { rate = it }, w.rateNow, number = true, suffix = "₴", onDone = save)
+            BigButton(w.done, save, enabled = number != null)
+        }
+    }
+}
+
+private const val WHOLE = 100L
+private val UNIT = BigDecimal.ONE
 
 @Composable
 private fun AccountLine(a: Account, onOpen: () -> Unit) {

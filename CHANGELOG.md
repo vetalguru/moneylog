@@ -8,6 +8,9 @@ All notable changes, newest first. The format follows
 
 ### Added
 
+- What everything is worth in hryvnias, for my accounts and the family's.
+  Rates come from recorded operations, are typed by hand, or, if you switch
+  it on, come once a day from the National Bank of Ukraine.
 - Payments to come: pick a day ahead, or a repeat (week, month, quarter,
   year), and the operation waits for its day. Then one tap records it, with
   another sum if need be, or skips it. Paid on two devices with no network,

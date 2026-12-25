@@ -76,6 +76,10 @@ class Ui(val model: AppModel, val host: Host) {
         private set
     var bank by mutableStateOf(model.bank.state)
         private set
+    var ratesOn by mutableStateOf(model.rates.on)
+        private set
+    var ratesFailed by mutableStateOf(model.rates.failed)
+        private set
     var inbox: List<InboxItem> by mutableStateOf(Inbox(model.books).items())
         private set
     var isNew by mutableStateOf(model.isNew)
@@ -126,6 +130,8 @@ class Ui(val model: AppModel, val host: Host) {
         folder = model.folder.state
         copy = model.copy
         bank = model.bank.state
+        ratesOn = model.rates.on
+        ratesFailed = model.rates.failed
         if (books !== before) inbox = Inbox(books).items()
         isNew = model.isNew
         words = words()

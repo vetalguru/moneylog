@@ -16,6 +16,7 @@ import org.vetalguru.moneylog.client.Books
 import org.vetalguru.moneylog.client.Every
 import org.vetalguru.moneylog.client.FolderAddress
 import org.vetalguru.moneylog.client.Mono
+import org.vetalguru.moneylog.client.Nbu
 import org.vetalguru.moneylog.client.NotMoneylogException
 import org.vetalguru.moneylog.client.Person
 import org.vetalguru.moneylog.client.Planned
@@ -84,6 +85,7 @@ class Outside(
     val server: (url: String, token: String?) -> ApiClient = { url, token -> ApiClient(url, token) },
     val mono: (token: String) -> Mono = { Mono(it) },
     val storage: (FolderAddress, user: String, password: String) -> Storage = ::openStorage,
+    val nbu: () -> Nbu = { Nbu() },
     /** The time in seconds. */
     val clock: () -> Long = { System.currentTimeMillis() / MS },
     /** Runs something in the background after so many milliseconds. */
@@ -111,6 +113,8 @@ class AppModel(
     var changed: () -> Unit = {}
 
     val folder = FolderModel(store, prefs, background, { changed() }, outside.storage)
+
+    val rates = RatesModel(store, prefs, background, { changed() }, today, outside.clock, outside.nbu)
 
     val coming = ComingModel(store, today, ::plan)
 
@@ -240,6 +244,7 @@ class AppModel(
     fun everyMinute() {
         exchange()
         bank.tick()
+        rates.tick()
     }
 
     /** With the server or the folder, whichever is connected. */

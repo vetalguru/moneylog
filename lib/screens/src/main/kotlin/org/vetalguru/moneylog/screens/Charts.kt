@@ -1,7 +1,5 @@
 package org.vetalguru.moneylog.screens
 
-import java.math.BigDecimal
-import java.math.RoundingMode
 import java.time.LocalDate
 import java.time.YearMonth
 import org.vetalguru.moneylog.client.Books
@@ -60,28 +58,21 @@ class Charts(private val books: Books, private val shared: Boolean, private val 
     val wealth: List<WealthPoint> by lazy {
         val txs = books.operations(book ?: return@lazy emptyList()).sortedBy { it.date }
         val held = HashMap<Currency, Long>()
-        val rate = HashMap<Currency, BigDecimal>()
+        val rates = Rates(books)
         var next = 0
         months.map { m ->
             while (next < txs.size && txs[next].date.take(MONTH) <= m) {
                 for (l in txs[next++].lines) {
                     if (!l.acc.isAccount) continue
                     held.merge(l.currency, l.amount, Long::plus)
-                    if (l.currency != Currency.BASE && l.amount != 0L && l.value != 0L) {
-                        rate[l.currency] = BigDecimal(l.value).divide(BigDecimal(l.amount), SCALE, RoundingMode.HALF_UP)
-                    }
                 }
             }
-            WealthPoint(m, held.entries.sumOf { (c, sum) -> worth(c, sum, rate[c]) })
+            WealthPoint(m, held.entries.sumOf { (c, sum) -> rates.worth(c, sum, m) ?: 0 })
         }
     }
-
-    private fun worth(c: Currency, sum: Long, rate: BigDecimal?): Long =
-        if (c == Currency.BASE) sum else BigDecimal(sum).multiply(rate ?: BigDecimal.ZERO).setScale(0, RoundingMode.HALF_UP).toLong()
 
     companion object {
         const val SHOWN = 12L
         private const val MONTH = 7
-        private const val SCALE = 12
     }
 }
