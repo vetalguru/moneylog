@@ -6,6 +6,21 @@ All notable changes, newest first. The format follows
 
 ## [Unreleased]
 
+### Added
+
+- Limits by category for my book and the family's: what is left, how it goes
+  against the days of the month, how much a day it makes. What is left shows
+  while a purchase is typed. A family purchase counts on its day, whoever
+  paid and whenever it is compensated.
+- The plan of this month and the next: the usual sums of the last three
+  months beside the limits, and what an ordinary income leaves without a
+  purpose.
+
+### Changed
+
+- On a phone the settings open from the corner of a screen; their place in
+  the bar went to the budget.
+
 ## [0.2.0] - 2026-12-25
 
 The first published version: 0.1.0 below is part of it.

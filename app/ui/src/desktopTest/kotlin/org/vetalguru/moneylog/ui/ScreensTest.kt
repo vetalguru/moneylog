@@ -29,6 +29,7 @@ import org.vetalguru.moneylog.client.Store
 import org.vetalguru.moneylog.core.Claim
 import org.vetalguru.moneylog.jdbc.JdbcDb
 import org.vetalguru.moneylog.screens.AppModel
+import org.vetalguru.moneylog.screens.Budget
 import org.vetalguru.moneylog.screens.Entry
 import org.vetalguru.moneylog.screens.Mode
 import org.vetalguru.moneylog.screens.Prefs
@@ -218,6 +219,23 @@ class ScreensTest {
         onNodeWithText("Моё").performClick()
         onNodeWithText("Кафе: ещё 805\u00A0₴ из 1\u00A0000\u00A0₴").assertIsDisplayed()
         shot("phone-entry-limit")
+    }
+
+    @Test
+    fun `limits on a computer`() = runDesktopComposeUiTest(width = 1280, height = 820) {
+        val ui = started()
+        val month = LocalDate.now().toString().take(7)
+        Budget.set(model.store, true, "groceries", month, 1_500_00)
+        Budget.set(model.store, true, "health", month, 2_000_00)
+        setContent { MoneylogApp(ui) }
+        onNodeWithText("Лимиты: семейное").assertIsDisplayed()
+        // 742 and the family's 860 of the split receipt.
+        onNodeWithText("Перерасход 102\u00A0₴").assertIsDisplayed()
+        shot("desktop-operations-limits")
+        onNodeWithText("Бюджет").performClick()
+        onNodeWithText("Семейное").performClick()
+        shot("desktop-budget")
+        onNodeWithText("Ещё 1\u00A0370\u00A0₴").assertIsDisplayed()
     }
 
     // What the bank would tell: a purchase typed by hand before, a known shop, a new one, a cash machine.
