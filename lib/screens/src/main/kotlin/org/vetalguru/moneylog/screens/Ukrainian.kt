@@ -131,7 +131,9 @@ object Ukrainian : Words {
 
     override val sameRecords = "Ті самі записи на всіх пристроях"
     override val folder = "Тека на NAS"
-    override val folderText = "Телефон і компʼютер обмінюються записами через спільну теку, програма на NAS не потрібна. Записи в теці зашифровані."
+    override val folderText =
+        "Телефон і компʼютер обмінюються записами через спільну теку, програма на NAS не потрібна. " +
+            "Записи в теці зашифровані."
     override val folderAddress = "Адреса теки"
     override val folderAddressHint = "//nas/тека/moneylog або https://… для WebDAV"
     override val folderUser = "Користувач NAS"

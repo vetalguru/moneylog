@@ -24,7 +24,7 @@ class ComputerSideTest {
     fun `the same through a folder, with no server`() {
         val address = System.getenv("MONEYLOG_E2E_FOLDER").orEmpty()
         assumeTrue("only with a phone", address.isNotEmpty())
-        val laptop = Desk("laptop-${System.nanoTime()}", start = false, storage = Outside().storage)
+        val laptop = Desk("laptop-${System.nanoTime()}", start = false)
         laptop.clock = System.currentTimeMillis()
         laptop.app.folder.connect(address, "sync", "sync-password", System.getenv("MONEYLOG_E2E_CODE"))
         assertNull(laptop.app.folder.state.problem)

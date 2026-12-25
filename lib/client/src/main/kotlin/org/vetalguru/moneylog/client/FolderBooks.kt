@@ -44,24 +44,26 @@ class FolderBooks(private val store: Store, private val storage: Storage, privat
         /** The first device of a person. [familyCode] is the code another person of the family gave. */
         fun start(store: Store, storage: Storage, ownCode: String, familyCode: String? = null): FolderBooks {
             val own = SpaceSecret.parse(ownCode) ?: throw UnknownCodeException()
-            val mine = listOfNotNull(store.books.me, store.books.family)
-            if (familyCode == null && (SpaceFolder.spaces(storage, APP) - mine.toSet()).isNotEmpty()) throw FolderTakenException()
-            try {
-                SpaceFolder.create(storage, store.books.me, APP, own)
-                val before = store.books.setting(store.books.me, FAMILY_CODE)?.let(SpaceSecret::parse)
-                val family = if (familyCode == null) {
-                    val secret = before ?: SpaceSecret.random()
-                    store.setSetting(store.books.me, FAMILY_CODE, secret.code)
-                    SpaceFolder.create(storage, store.books.family!!, APP, secret)
-                } else {
-                    store.adopt(listOf(Book(find(storage, familyCode), BookKind.FAMILY)))
-                    SpaceSecret.parse(familyCode)!!
-                }
-                store.setSetting(store.books.me, FAMILY_CODE, family.code)
-            } catch (e: WrongKeyException) {
-                throw FolderTakenException().initCause(e)
+            val mine = setOf(store.books.me, store.books.family)
+            if (familyCode == null && (SpaceFolder.spaces(storage, APP) - mine).isNotEmpty()) throw FolderTakenException()
+            create(storage, store.books.me, own)
+            val family = if (familyCode == null) {
+                val secret = store.books.setting(store.books.me, FAMILY_CODE)?.let(SpaceSecret::parse) ?: SpaceSecret.random()
+                // Before the folder has it, or a start that is cut short could not go on.
+                store.setSetting(store.books.me, FAMILY_CODE, secret.code)
+                create(storage, store.books.family!!, secret)
+            } else {
+                store.adopt(listOf(Book(find(storage, familyCode), BookKind.FAMILY)))
+                SpaceSecret.parse(familyCode)!!
             }
+            store.setSetting(store.books.me, FAMILY_CODE, family.code)
             return FolderBooks(store, storage, own.code)
+        }
+
+        private fun create(storage: Storage, book: String, secret: SpaceSecret): SpaceSecret = try {
+            SpaceFolder.create(storage, book, APP, secret)
+        } catch (e: WrongKeyException) {
+            throw FolderTakenException().initCause(e)
         }
 
         /** Another device of the same person. */

@@ -39,7 +39,7 @@ class AutoCopyTest {
         override fun label(id: String) = "Documents/$id"
     }
 
-    private fun desk(name: String, start: Boolean = true) = Desk(name, start, folders = folders, later = { _, f -> waiting += f })
+    private fun desk(name: String, start: Boolean = true) = Desk(name, start, folders = folders, outside = Outside(later = { _, f -> waiting += f }))
 
     private fun minute() = waiting.toList().also { waiting.clear() }.forEach { it() }
 

@@ -19,7 +19,7 @@ class BankTest {
     val mono = FakeMono()
 
     private var time = NOON
-    private val desk = Desk("phone", mono = { Mono(it, mono.url) }, seconds = { time })
+    private val desk = Desk("phone", outside = Outside(mono = { Mono(it, mono.url) }, clock = { time }))
     private val bank get() = desk.app.bank
     private fun items() = Inbox(desk.books, ZoneOffset.UTC).items()
     private fun one() = items().single()

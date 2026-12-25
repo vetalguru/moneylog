@@ -131,7 +131,9 @@ object Russian : Words {
 
     override val sameRecords = "Одни записи на всех устройствах"
     override val folder = "Папка на NAS"
-    override val folderText = "Телефон и компьютер обмениваются записями через общую папку, программа на NAS не нужна. Записи в папке зашифрованы."
+    override val folderText =
+        "Телефон и компьютер обмениваются записями через общую папку, программа на NAS не нужна. Записи " +
+            "в папке зашифрованы."
     override val folderAddress = "Адрес папки"
     override val folderAddressHint = "//nas/папка/moneylog или https://… для WebDAV"
     override val folderUser = "Пользователь NAS"

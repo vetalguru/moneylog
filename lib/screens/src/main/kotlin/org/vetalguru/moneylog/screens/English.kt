@@ -132,7 +132,9 @@ object English : Words {
 
     override val sameRecords = "The same records on every device"
     override val folder = "Folder on a NAS"
-    override val folderText = "Your phone and computer exchange records through a shared folder; nothing has to run on the NAS. The records in it are encrypted."
+    override val folderText =
+        "Your phone and computer exchange records through a shared folder; nothing has to run on the " +
+            "NAS. The records in it are encrypted."
     override val folderAddress = "Folder address"
     override val folderAddressHint = "//nas/share/moneylog, or https://… for WebDAV"
     override val folderUser = "NAS user"
@@ -262,7 +264,9 @@ object English : Words {
         FolderProblem.FULL -> "The NAS is full"
         FolderProblem.TAKEN -> "The folder has records already. Enter the code from that device."
         FolderProblem.WRONG_CODE -> "The code does not fit"
-        FolderProblem.EMPTY -> "There are no moneylog records in the folder: it was emptied, or another disk is there. Everything is safe here."
+        FolderProblem.EMPTY ->
+            "There are no moneylog records in the folder: it was emptied, or another disk is " +
+                "there. Everything is safe here."
         FolderProblem.NEWER -> "A newer version keeps this folder. Update the app."
         FolderProblem.OTHER -> "The NAS answered with an error"
         FolderProblem.CLOCK -> "The clocks here and on the NAS differ. Check the time."

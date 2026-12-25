@@ -32,7 +32,7 @@ class FolderTest {
         }
     }
 
-    private fun desk(name: String, start: Boolean = true) = Desk(name, start, storage = ::storage)
+    private fun desk(name: String, start: Boolean = true) = Desk(name, start, outside = Outside(storage = ::storage))
 
     private val nas = "//nas/home/money"
     private fun Desk.connect(code: String = "") = app.folder.connect(nas, "alex", "secret", code)
@@ -121,7 +121,7 @@ class FolderTest {
     fun `after a restart it goes on by itself`() {
         val phone = desk("phone")
         phone.connect()
-        val again = Desk("phone", start = false, storage = ::storage, store = phone.store, prefs = phone.prefs)
+        val again = Desk("phone", start = false, outside = Outside(storage = ::storage), before = phone)
         assertEquals(nas, again.folder.address)
         assertEquals(phone.folder.code, again.folder.code)
         again.buy("10")

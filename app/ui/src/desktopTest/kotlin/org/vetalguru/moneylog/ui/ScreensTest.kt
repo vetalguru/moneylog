@@ -459,10 +459,10 @@ class ScreensTest {
             shot("phone-folder-form")
             val fields = onAllNodes(hasSetTextAction())
             fields[0].performTextInput("nas")
-            onNodeWithText("Подключить").performScrollTo().performClick()
+            onAllNodesWithText("Подключить")[0].performScrollTo().performClick()
             onNodeWithText("Это не похоже на адрес папки в домашней сети или https").assertIsDisplayed()
             fields[0].performTextReplacement(dir.path)
-            onNodeWithText("Подключить").performScrollTo().performClick()
+            onAllNodesWithText("Подключить")[0].performScrollTo().performClick()
             waitForIdle()
             val code = ui.folder.code
             assertEquals(null, ui.folder.problem)
