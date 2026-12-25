@@ -4,8 +4,6 @@ import android.content.Context
 import androidx.test.core.app.ApplicationProvider
 import java.time.LocalDate
 import org.junit.Assert.assertEquals
-import org.junit.Assert.assertThrows
-import org.junit.Assert.assertTrue
 import org.junit.Test
 import org.junit.runner.RunWith
 import org.robolectric.RobolectricTestRunner
@@ -14,6 +12,7 @@ import org.vetalguru.moneylog.screens.AppModel
 import org.vetalguru.moneylog.screens.Mode
 import org.vetalguru.moneylog.screens.Russian
 import org.vetalguru.moneylog.screens.Source
+import org.vetalguru.offlinesync.android.AndroidDb
 
 /** The store on Android's SQLite, with a made-up person. */
 @RunWith(RobolectricTestRunner::class)
@@ -42,18 +41,30 @@ class AndroidStoreTest {
         assertEquals(2, open().books.operations.size)
     }
 
+    /** Records of a version before offline-sync, in the tables it made. */
     @Test
-    fun `half a change is no change`() {
-        val db = AndroidDb.open(context, "tx.db")
-        db.exec("CREATE TABLE t (a INTEGER)")
-        assertThrows(IllegalStateException::class.java) {
-            db.transaction {
-                db.exec("INSERT INTO t VALUES (?)", 1L)
-                error("no")
-            }
+    fun `the phone's records move into the new tables`() {
+        val app = open()
+        app.start(Russian, "Alex", 40, "Maria")
+        app.record(app.newEntry().copy(amount = "450", category = "groceries", source = Source.From("my-card")))
+        val copy = app.store.backup()
+        val db = AndroidDb.open(context, "old.db")
+        listOf(
+            "CREATE TABLE meta (key TEXT PRIMARY KEY, value TEXT NOT NULL)",
+            "CREATE TABLE books (id TEXT PRIMARY KEY, kind TEXT NOT NULL UNIQUE)",
+            """CREATE TABLE records (
+                    book TEXT NOT NULL, kind TEXT NOT NULL, id TEXT NOT NULL, body TEXT NOT NULL,
+                    updated_at INTEGER NOT NULL, device_id TEXT NOT NULL,
+                    deleted INTEGER NOT NULL, pending INTEGER NOT NULL,
+                    PRIMARY KEY (book, kind, id)) WITHOUT ROWID""",
+            "PRAGMA user_version = 1",
+        ).forEach { db.exec(it) }
+        copy.books.forEach { db.exec("INSERT INTO books VALUES (?, ?)", it.id, it.kind.name) }
+        for (r in copy.records) {
+            db.exec("INSERT INTO records VALUES (?, ?, ?, ?, ?, ?, 0, 1)", r.book, r.kind, r.id, r.body.toString(), r.updatedAt, r.deviceId)
         }
-        assertTrue(db.query("SELECT a FROM t") { it.long(0) }.isEmpty())
-        db.exec("INSERT INTO t VALUES (?)", 7L)
-        assertEquals(listOf(7L), db.query("SELECT a FROM t WHERE a = ?", 7L) { it.long(0) })
+        val now = Store(db)
+        assertEquals(copy.records.toSet(), now.backup().records.toSet())
+        assertEquals(app.books.operations, now.books.operations)
     }
 }

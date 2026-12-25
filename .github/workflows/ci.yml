@@ -251,6 +251,8 @@ jobs:
     runs-on: ubuntu-24.04
     steps:
       - uses: actions/checkout@v4
+        with:
+          submodules: true
       - uses: actions/setup-java@v4
         with:
           distribution: temurin
@@ -296,11 +298,11 @@ jobs:
       # Style: .editorconfig.
       - name: ktlint
         if: always()
-        run: java -jar /tmp/ktlint.jar --relative "**/*.kt" "**/*.kts"
+        run: java -jar /tmp/ktlint.jar --relative "lib/**/*.kt" "app/**/*.kt" "lib/**/*.kts" "app/**/*.kts"
       - name: What ktlint would change
         if: failure()
         run: |
-          java -jar /tmp/ktlint.jar --log-level=none --format "**/*.kt" "**/*.kts" > /dev/null || true
+          java -jar /tmp/ktlint.jar --log-level=none --format "lib/**/*.kt" "app/**/*.kt" "lib/**/*.kts" "app/**/*.kts" > /dev/null || true
           git diff
       # Rules: detekt.yml on top of detekt's defaults.
       - name: detekt
@@ -317,6 +319,8 @@ jobs:
       contents: write
     steps:
       - uses: actions/checkout@v4
+        with:
+          submodules: true
       - uses: ./.github/actions/setup-app
       - name: Compile and test
         run: ./gradlew -p app :ui:desktopTest :desktop:test
@@ -346,6 +350,8 @@ jobs:
     runs-on: ubuntu-24.04
     steps:
       - uses: actions/checkout@v4
+        with:
+          submodules: true
       - uses: ./.github/actions/setup-app
         with:
           android: "true"
@@ -362,6 +368,8 @@ jobs:
     runs-on: ubuntu-24.04
     steps:
       - uses: actions/checkout@v4
+        with:
+          submodules: true
       - uses: ./.github/actions/setup-app
         with:
           android: "true"
@@ -377,6 +385,8 @@ jobs:
     runs-on: ubuntu-24.04
     steps:
       - uses: actions/checkout@v4
+        with:
+          submodules: true
       - uses: ./.github/actions/setup-app
       - run: sudo apt-get update && sudo apt-get install -y --no-install-recommends fakeroot xvfb xauth
       - run: ./gradlew -p app :desktop:packageDeb
@@ -393,6 +403,8 @@ jobs:
     runs-on: windows-2022
     steps:
       - uses: actions/checkout@v4
+        with:
+          submodules: true
       - uses: ./.github/actions/setup-app
       - run: ./gradlew.bat -p app :desktop:test :desktop:packageMsi
       - uses: actions/upload-artifact@v4
@@ -417,6 +429,8 @@ jobs:
             target: google_apis
     steps:
       - uses: actions/checkout@v4
+        with:
+          submodules: true
       - name: Enable KVM for the emulator
         run: |
           echo 'KERNEL=="kvm", GROUP="kvm", MODE="0666", OPTIONS+="static_node=kvm"' \

@@ -11,6 +11,7 @@ import org.vetalguru.moneylog.screens.AppModel
 import org.vetalguru.moneylog.screens.Outside
 import org.vetalguru.moneylog.screens.Prefs
 import org.vetalguru.moneylog.ui.Ui
+import org.vetalguru.offlinesync.android.AndroidDb
 
 /** Keeps the books open while the process lives: a turned phone loses nothing typed. */
 class MoneylogApplication : Application() {
