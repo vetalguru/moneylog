@@ -193,6 +193,9 @@ class AppModel(
         return (plan(e.copy(amount = sum)) as? Plan.Ready)?.operations?.singleOrNull() ?: return halves
     }
 
+    /** A new operation for a line that looks like a recorded one but is not. */
+    fun freshEntry(item: InboxItem): Entry = Inbox(books).fresh(item.line)
+
     /** Nothing to record: another bank's fee that came back, a card check. Returns how to take it back. */
     fun skip(line: BankLine): () -> Unit {
         store.saveBank(listOf(line.copy(tx = null, skip = true)))

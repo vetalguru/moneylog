@@ -119,6 +119,9 @@ class Inbox(private val books: Books, private val zone: ZoneId = ZoneId.systemDe
 
     // --- New -------------------------------------------------------------
 
+    /** Filled in as a new operation, whatever it looks like. */
+    fun fresh(l: BankLine): Entry = (new(l).on(l) as Guess.New).entry
+
     private fun new(l: BankLine): Guess {
         val account = books.account(l.account)!!
         val income = l.amount > 0

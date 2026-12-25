@@ -58,6 +58,7 @@ fun OperationsScreen(modifier: Modifier = Modifier) {
                         Scope.SHARED -> p.shared
                     }
                 })
+                InboxBanner()
                 Input(query, { query = it }, "", placeholder = w.search, background = p.card, onDone = {})
             }
         }
@@ -123,7 +124,6 @@ private fun details(r: OperationRow, w: Words) = listOf(
 fun OperationSheet(r: OperationRow) {
     val ui = LocalUi.current
     val w = ui.words
-    val p = LocalPalette.current
     val close = { ui.open = null }
     val halves = remember(r.id) { ui.books.operation(r.id) }
     var entry by remember(r.id) { mutableStateOf(Entry.of(halves, ui.books)) }
@@ -135,13 +135,30 @@ fun OperationSheet(r: OperationRow) {
         }
         return
     }
+    EntryDialog(e, { entry = it }, { if (ui.record(e)) close() }, close) { DeleteAndClose(r, close) }
+}
+
+/** The entry screen over a list, with [below] under it. */
+@Composable
+private fun EntryDialog(e: Entry, onChange: (Entry) -> Unit, onRecord: () -> Unit, close: () -> Unit, below: @Composable () -> Unit) {
+    val p = LocalPalette.current
     Dialog(onDismissRequest = close, properties = DialogProperties(usePlatformDefaultWidth = false)) {
         Column(
             Modifier.widthIn(max = 460.dp).heightIn(max = 900.dp).padding(8.dp).clip(RoundedCornerShape(24.dp)).background(p.background),
         ) {
-            EntryScreen(e, { entry = it }, Modifier.weight(1f, fill = false)) { if (ui.record(e)) close() }
-            Column(Modifier.padding(start = 16.dp, end = 16.dp, bottom = 12.dp)) { DeleteAndClose(r, close) }
+            EntryScreen(e, onChange, Modifier.weight(1f, fill = false), onRecord)
+            Column(Modifier.padding(start = 16.dp, end = 16.dp, bottom = 12.dp)) { below() }
         }
+    }
+}
+
+/** A line of the bank's, filled in by hand. */
+@Composable
+fun SortSheet(e: Entry) {
+    val ui = LocalUi.current
+    val close = { ui.sortEntry = null }
+    EntryDialog(e, { ui.sortEntry = it }, { if (ui.recordFromBank(e)) close() }, close) {
+        SmallButton(ui.words.close, close, Modifier.fillMaxWidth())
     }
 }
 

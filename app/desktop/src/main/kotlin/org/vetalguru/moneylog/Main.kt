@@ -56,7 +56,7 @@ fun main(args: Array<String>) {
             host.owner = window
             LaunchedEffect(Unit) {
                 while (true) {
-                    ui.model.syncNow()
+                    ui.model.everyMinute()
                     delay(SYNC_EVERY_MS)
                 }
             }

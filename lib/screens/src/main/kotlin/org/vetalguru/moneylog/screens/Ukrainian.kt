@@ -152,6 +152,34 @@ object Ukrainian : Words {
     override val dark = "Темна"
     override val version = "Версія"
 
+    override val sort = "Розібрати"
+    override val sortedAll = "Усе розібрано."
+    override val monobank = "monobank"
+    override val alreadyRecorded = "Схоже, це вже записано:"
+    override val whichOne = "Це одна з них?"
+    override val thisOne = "Це вона"
+    override val anotherOne = "Інша, записати"
+    override val otherwise = "Інакше"
+    override val notNeeded = "Не потрібно"
+    override val whatWasIt = "Що це було?"
+    override val joined = "Об’єднано"
+    override val setAside = "Відкладено"
+    override val recorded = "Записано"
+    override val badToken = "monobank не прийняв токен. Отримай новий."
+    override val bankUnreachable = "monobank зараз недоступний. Повторю за хвилину."
+    override val bankCatchingUp = "Завантажую покупки: банк відповідає раз на хвилину. Застосунок має бути відкритим."
+    override val bankPick = "Нові покупки чекають в «Операціях». Без твого натискання нічого не записується."
+    override val notUsed = "Не береться"
+    override val pickAccount = "Вибрати рахунок"
+    override val tokenText = "Токен лише читає виписку і зберігається на цьому пристрої: його немає ні на сервері, ні в копіях."
+    override val getToken = "Отримати токен"
+    override val token = "Токен"
+    override val whichAccountHere = "Який це рахунок тут"
+    override val sinceWhen = "З якого дня брати покупки"
+    override val monthStart = "З 1 числа"
+    override val threeMonths = "3 місяці"
+    override val stopUsing = "Не брати"
+
     override val csvHeader =
         listOf("Дата", "Чиє", "Вид", "Рахунок або категорія", "Сума", "Валюта", "У гривнях", "Де або що", "Нотатка", "Хто платив", "Номер")
 
@@ -209,5 +237,6 @@ object Ukrainian : Words {
     override fun lastSync(time: String) = "Синхронізовано $time"
     override fun lastCopy(time: String) = "Копія актуальна: $time"
     override fun waiting(count: Int) = "Чекають на відправлення: " + plural(count, "запис", "записи", "записів")
+    override fun toSort(count: Int) = "Розібрати ${plural(count, "покупку", "покупки", "покупок")} з банку"
     override fun loaded(count: Int) = "Завантажено: " + plural(count, "запис", "записи", "записів")
 }

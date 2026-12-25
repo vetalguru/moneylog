@@ -29,7 +29,7 @@ class MainActivity : ComponentActivity() {
     // While the app is on the screen it asks the server now and then.
     private val sync = object : Runnable {
         override fun run() {
-            app.ui.model.syncNow()
+            app.ui.model.everyMinute()
             handler.postDelayed(this, SYNC_EVERY_MS)
         }
     }

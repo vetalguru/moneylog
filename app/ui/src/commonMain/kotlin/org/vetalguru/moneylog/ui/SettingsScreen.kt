@@ -27,6 +27,7 @@ fun SettingsScreen(modifier: Modifier = Modifier) {
         Title(w.settings)
         ServerCard()
         CopyCard()
+        BankCard()
         FamilyCard()
         CategoriesCard()
         Card {

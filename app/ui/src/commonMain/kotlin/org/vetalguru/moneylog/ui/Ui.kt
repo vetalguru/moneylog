@@ -9,6 +9,8 @@ import org.vetalguru.moneylog.client.Books
 import org.vetalguru.moneylog.screens.AppModel
 import org.vetalguru.moneylog.screens.Entry
 import org.vetalguru.moneylog.screens.Folders
+import org.vetalguru.moneylog.screens.Inbox
+import org.vetalguru.moneylog.screens.InboxItem
 import org.vetalguru.moneylog.screens.OperationRow
 import org.vetalguru.moneylog.screens.Scope
 import org.vetalguru.moneylog.screens.Words
@@ -55,6 +57,10 @@ class Ui(val model: AppModel, val host: Host) {
         private set
     var copy by mutableStateOf(model.copy)
         private set
+    var bank by mutableStateOf(model.bank.state)
+        private set
+    var inbox: List<InboxItem> by mutableStateOf(Inbox(model.books).items())
+        private set
     var isNew by mutableStateOf(model.isNew)
         private set
     var words by mutableStateOf(words())
@@ -69,6 +75,12 @@ class Ui(val model: AppModel, val host: Host) {
     /** A recorded operation that is open over the list. */
     var open: OperationRow? by mutableStateOf(null)
 
+    /** The list of what the bank knows is open. */
+    var sorting by mutableStateOf(false)
+
+    /** One line of it is being filled in by hand. */
+    var sortEntry: Entry? by mutableStateOf(null)
+
     /** Said once at the bottom, with something to take back. */
     var notice: Notice? by mutableStateOf(null)
 
@@ -79,9 +91,12 @@ class Ui(val model: AppModel, val host: Host) {
     // From any thread: the screens see all of it at once.
     private fun refresh() = Snapshot.withMutableSnapshot {
         val started = isNew && !model.isNew
+        val before = books
         books = model.books
         sync = model.sync
         copy = model.copy
+        bank = model.bank.state
+        if (books !== before) inbox = Inbox(books).items()
         isNew = model.isNew
         words = words()
         theme = model.theme
@@ -97,14 +112,34 @@ class Ui(val model: AppModel, val host: Host) {
         return true
     }
 
+    fun recordFromBank(e: Entry): Boolean {
+        val before = books.operations.map { it.id }.toSet()
+        if (model.record(e) == null) return false
+        val made = model.books.operations.map { it.id }.filter { it !in before }.distinct()
+        took(words.recorded) { made.forEach(model.store::delete) }
+        return true
+    }
+
+    /** Says what was done with a line of the bank's, and how to take it back. */
+    fun took(text: String, back: () -> Unit) {
+        notice = Notice(text, words.undo, back)
+    }
+
     fun delete(id: String) {
         model.store.delete(id)
         notice = Notice(words.deleted, words.undo) { model.store.restore(id) }
     }
 
+    fun go(t: Tab) {
+        tab = t
+        sorting = false
+    }
+
     /** One step back inside the app. False when there is nowhere to go. */
     fun back(): Boolean = when {
+        sortEntry != null -> true.also { sortEntry = null }
         open != null -> true.also { open = null }
+        sorting -> true.also { sorting = false }
         tab != Tab.ENTRY -> true.also { tab = Tab.ENTRY }
         else -> false
     }
