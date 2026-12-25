@@ -138,6 +138,7 @@ object Russian : Words {
     override val stopCopies = "Не копировать"
     override val copyFailed = "Папка недоступна, копия не записана"
     override val haveFolder = "Папка с копиями"
+    override val folderEmpty = "В этой папке копий нет. Новые будут появляться в ней."
     override val people = "Кто в семье"
     override val newPerson = "Новый человек"
     override val categories = "Категории"

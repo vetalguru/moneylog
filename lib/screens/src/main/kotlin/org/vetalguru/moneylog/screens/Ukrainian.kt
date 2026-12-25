@@ -138,6 +138,7 @@ object Ukrainian : Words {
     override val stopCopies = "Не копіювати"
     override val copyFailed = "Тека недоступна, копію не записано"
     override val haveFolder = "Тека з копіями"
+    override val folderEmpty = "У цій теці копій немає. Нові з’являтимуться в ній."
     override val people = "Хто в сімʼї"
     override val newPerson = "Нова людина"
     override val categories = "Категорії"

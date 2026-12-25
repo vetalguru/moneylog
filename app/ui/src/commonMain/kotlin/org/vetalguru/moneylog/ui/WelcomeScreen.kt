@@ -43,6 +43,7 @@ fun WelcomeScreen(modifier: Modifier = Modifier) {
         SmallButton(w.haveCopy, { loadCopy(ui) })
         // Loads the newest copy from it and goes on copying there.
         SmallButton(w.haveFolder, { ui.host.pickFolder(ui.model::pickFolder) })
+        if (ui.copy.folder != null) Quiet(w.folderEmpty)
         SmallButton(w.haveServer, { connecting = !connecting })
         if (connecting) Card { ConnectForm() }
     }

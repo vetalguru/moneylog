@@ -142,6 +142,7 @@ interface Words {
     val stopCopies: String
     val copyFailed: String
     val haveFolder: String
+    val folderEmpty: String
     val people: String
     val newPerson: String
     val categories: String
