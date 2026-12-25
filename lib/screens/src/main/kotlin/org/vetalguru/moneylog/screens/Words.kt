@@ -208,6 +208,20 @@ interface Words {
     fun allTogether(sum: String): String
     fun withoutRate(signs: String): String
 
+    // Deposits and bonds
+    val planInterest: String
+    val percentAYear: String
+    val taxPercent: String
+    val startDay: String
+    val endDay: String
+    val howOften: String
+    val atTheEnd: String
+    val paidTo: String
+    val giveBack: String
+    val noEnd: String
+    fun eachPayment(sum: String): String
+    fun lastTime(day: String): String
+
     // Charts
     val charts: String
     val byMonths: String

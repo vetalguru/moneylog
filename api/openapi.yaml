@@ -312,8 +312,9 @@ components:
       required: [first, every, mode, amount]
       properties:
         first: { type: string, format: date }
-        every: { type: string, enum: [once, week, month, quarter, year] }
+        every: { type: string, enum: [once, week, month, quarter, half_year, year] }
         done: { type: string, format: date, description: The last day that was dealt with }
+        last: { type: string, format: date, description: Nothing comes after this day }
         mode: { type: string, enum: [expense, income, transfer] }
         amount: { type: integer, format: int64, minimum: 1, description: In the smallest unit of the source's currency }
         own: { type: integer, format: int64, minimum: 0, description: A person's own part of a split receipt }

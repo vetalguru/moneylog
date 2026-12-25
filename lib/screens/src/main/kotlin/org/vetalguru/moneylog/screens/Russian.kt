@@ -197,6 +197,16 @@ object Russian : Words {
     override val nbuFailed = "Нацбанк не ответил, попробую позже."
     override val rateUnknown = "курс не задан"
     override val rateNow = "Сколько гривен за единицу"
+    override val planInterest = "Запланировать проценты"
+    override val percentAYear = "Процентов в год"
+    override val taxPercent = "Налог с процентов"
+    override val startDay = "Открыт"
+    override val endDay = "Закончится"
+    override val howOften = "Как часто платят"
+    override val atTheEnd = "В конце срока"
+    override val paidTo = "Куда платят"
+    override val giveBack = "В конце вернуть и сами деньги"
+    override val noEnd = "Без конца"
     override val charts = "Графики"
     override val byMonths = "По месяцам"
     override val byMonthsHint = "Столбик это траты, чёрточка доход. Нажми на месяц."
@@ -315,11 +325,15 @@ object Russian : Words {
     override fun allTogether(sum: String) = "Всего $sum"
     override fun withoutRate(signs: String) = "без $signs: курс не задан"
 
+    override fun eachPayment(sum: String) = "Каждая выплата $sum"
+    override fun lastTime(day: String) = "Последний раз: $day"
+
     override fun every(e: Every) = when (e) {
         Every.ONCE -> "один раз"
         Every.WEEK -> "каждую неделю"
         Every.MONTH -> "каждый месяц"
         Every.QUARTER -> "каждые 3 месяца"
+        Every.HALF_YEAR -> "каждые полгода"
         Every.YEAR -> "каждый год"
     }
 

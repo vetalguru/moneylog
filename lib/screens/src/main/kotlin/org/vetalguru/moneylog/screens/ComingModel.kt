@@ -42,8 +42,18 @@ class ComingModel(private val store: Store, private val today: () -> LocalDate, 
     /** Changes what is to come; what was recorded stays. False when something is missing. */
     fun replan(p: Planned, e: Entry): Boolean {
         if (plan(e) !is Plan.Ready) return false
-        store.save(p.copy(body = payments.body(e)))
+        store.save(p.copy(body = payments.body(e, last = p.body.last?.takeIf { it >= e.date })))
         return true
+    }
+
+    /** Nothing comes after [day]; null for no end. */
+    fun until(p: Planned, day: String?) = store.save(p.copy(body = p.body.copy(last = day)))
+
+    /** Plans what a deposit or bonds bring, and the money's way back. Returns how to take it back. */
+    fun plan(i: Interest): () -> Unit {
+        val made = i.plans(store.books, today()).map { Planned(store.newOperationId(), it) }
+        made.forEach(store::save)
+        return { made.forEach(store::delete) }
     }
 
     fun forecast(shared: Boolean) = Forecast(store.books, shared, today(), plan)

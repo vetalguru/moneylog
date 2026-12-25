@@ -197,6 +197,16 @@ object Ukrainian : Words {
     override val nbuFailed = "Нацбанк не відповів, спробую пізніше."
     override val rateUnknown = "курс не задано"
     override val rateNow = "Скільки гривень за одиницю"
+    override val planInterest = "Запланувати відсотки"
+    override val percentAYear = "Відсотків на рік"
+    override val taxPercent = "Податок з відсотків"
+    override val startDay = "Відкрито"
+    override val endDay = "Закінчиться"
+    override val howOften = "Як часто платять"
+    override val atTheEnd = "Наприкінці строку"
+    override val paidTo = "Куди платять"
+    override val giveBack = "Наприкінці повернути й самі гроші"
+    override val noEnd = "Без кінця"
     override val charts = "Графіки"
     override val byMonths = "За місяцями"
     override val byMonthsHint = "Стовпчик це витрати, риска дохід. Натисни на місяць."
@@ -315,11 +325,15 @@ object Ukrainian : Words {
     override fun allTogether(sum: String) = "Усього $sum"
     override fun withoutRate(signs: String) = "без $signs: курс не задано"
 
+    override fun eachPayment(sum: String) = "Кожна виплата $sum"
+    override fun lastTime(day: String) = "Останній раз: $day"
+
     override fun every(e: Every) = when (e) {
         Every.ONCE -> "один раз"
         Every.WEEK -> "щотижня"
         Every.MONTH -> "щомісяця"
         Every.QUARTER -> "кожні 3 місяці"
+        Every.HALF_YEAR -> "кожні пів року"
         Every.YEAR -> "щороку"
     }
 

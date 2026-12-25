@@ -153,6 +153,9 @@ enum class Every(val months: Long = 0, val days: Long = 0) {
     @SerialName("quarter")
     QUARTER(months = 3),
 
+    @SerialName("half_year")
+    HALF_YEAR(months = 6),
+
     @SerialName("year")
     YEAR(months = 12),
 }
@@ -164,6 +167,8 @@ data class PlannedBody(
     @kotlinx.serialization.EncodeDefault val every: Every = Every.ONCE,
     /** The last day that was dealt with and needs no operation. */
     val done: String? = null,
+    /** No more after this day. */
+    val last: String? = null,
     val mode: String,
     /** In the smallest units of the source's currency. */
     val amount: Long,

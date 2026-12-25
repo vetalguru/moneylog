@@ -24,6 +24,7 @@ import org.vetalguru.moneylog.core.Rate
 import org.vetalguru.moneylog.core.TxType
 import org.vetalguru.moneylog.screens.Accounts
 import org.vetalguru.moneylog.screens.Entry
+import org.vetalguru.moneylog.screens.Interest
 import org.vetalguru.moneylog.screens.Keypad
 import org.vetalguru.moneylog.screens.RateOn
 import org.vetalguru.moneylog.screens.Rates
@@ -150,6 +151,8 @@ private fun AccountSheet(a: Account, onClose: () -> Unit) {
     val counted = if (balance.isBlank()) before else parseSigned(balance, currency)
     val known = if (currency == Currency.BASE) Rate.BASE else Keypad.number(rate)?.takeIf { it.signum() > 0 }?.let { Rate(currency, it) }
     val counts = counted != null && counted != before
+    var interest by remember { mutableStateOf(false) }
+    if (interest) return InterestSheet(a, onClose)
     Sheet(onClose, a.name.ifEmpty { w.newAccount }) {
         Input(name, { name = it }, w.name)
         Quiet(w.kind)
@@ -173,6 +176,7 @@ private fun AccountSheet(a: Account, onClose: () -> Unit) {
             if (counts) Accounts.count(ui.model.books, ui.model.store.rules(), facts, saved, counted!!, known!!)?.let(ui.model.store::save)
             onClose()
         }, enabled = name.isNotBlank() && counted != null && (!counts || known != null))
+        if (Interest.fits(a) && before > 0) SmallButton(w.planInterest, { interest = true })
         if (a.name.isNotEmpty()) {
             SmallButton(if (a.closed) w.reopenAccount else w.closeAccount, {
                 ui.model.store.save(a.copy(closed = !a.closed))

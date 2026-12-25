@@ -30,6 +30,8 @@ import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
 import org.junit.Assert.assertTrue
 import org.junit.Test
+import org.vetalguru.moneylog.client.Account
+import org.vetalguru.moneylog.client.AccountType
 import org.vetalguru.moneylog.client.BackupFolder
 import org.vetalguru.moneylog.client.BankLine
 import org.vetalguru.moneylog.client.Every
@@ -436,11 +438,22 @@ class ScreensTest {
             shot("phone-$language-operations")
             ui.go(Tab.FAMILY)
             fits("phone-$language-family")
-            checkNotNull(model.record(Entry(LocalDate.now().toString(), Mode.INCOME, "100", category = "salary", source = Source.From("envelope-usd"), rate = "41,5")))
+            val usd = Source.From("envelope-usd")
+            checkNotNull(model.record(Entry(LocalDate.now().toString(), Mode.INCOME, "100", category = "salary", source = usd, rate = "41,5")))
             ui.go(Tab.ACCOUNTS)
             fits("phone-$language-accounts")
             onNodeWithText(w.myCard).performClick()
             fits("phone-$language-account")
+            onNodeWithText(w.closeAccount).performClick()
+            model.store.save(Account("savings", ui.books.me, "Savings", AccountType.DEPOSIT, order = 9))
+            checkNotNull(model.record(Entry(ui.entry.date, Mode.TRANSFER, "100000", source = Source.From("my-cash"), target = "savings")))
+            onNodeWithText("Savings").performClick()
+            onNodeWithText(w.planInterest).performScrollTo().performClick()
+            onAllNodes(hasSetTextAction()).onFirst().performTextInput("14")
+            fits("phone-$language-interest")
+            onNodeWithText(w.schedule).performScrollTo().performClick()
+            waitForIdle()
+            assertEquals(2, ui.books.planned.size)
         }
     }
 
