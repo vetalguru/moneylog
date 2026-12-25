@@ -459,6 +459,7 @@ object Russian : Words {
     override val allPayments = "Все платежи"
     override val loanText = "Банк считает дни и копейки по-своему, поэтому суммы могут немного отличаться."
     override val payFrom = "С какого счёта платить"
+    override val totalAtFirst = "Сколько взял сначала"
     override val ofItInterest = "Из них проценты"
     override val picture = "Картинка"
     override val fromGallery = "Выбрать картинку"

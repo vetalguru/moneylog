@@ -461,6 +461,7 @@ object Ukrainian : Words {
     override val allPayments = "Усі платежі"
     override val loanText = "Банк рахує дні й копійки по-своєму, тому суми можуть трохи відрізнятися."
     override val payFrom = "З якого рахунку платити"
+    override val totalAtFirst = "Скільки взяв спочатку"
     override val ofItInterest = "З них відсотки"
     override val picture = "Картинка"
     override val fromGallery = "Обрати картинку"

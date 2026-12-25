@@ -462,6 +462,7 @@ object English : Words {
     override val allPayments = "All payments"
     override val loanText = "A bank counts days and rounds in its own way, so its sums may differ a little."
     override val payFrom = "Which account to pay from"
+    override val totalAtFirst = "How much it was at first"
     override val ofItInterest = "Of it interest"
     override val picture = "Picture"
     override val fromGallery = "Choose a picture"

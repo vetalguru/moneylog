@@ -51,21 +51,22 @@ fun BudgetScreen(modifier: Modifier = Modifier) {
     Page(modifier) {
         ScreenTitle(w.budget)
         Segments(listOf(false to w.mine, true to w.shared), shared, { shared = it }, color = { if (it) p.shared else p.mine })
-        Segments(
-            listOf(
-                BudgetPart.LIMITS to w.limits,
-                BudgetPart.PLAN to w.plan,
-                BudgetPart.PAYMENTS to w.payments,
-                BudgetPart.CHARTS to w.charts,
-            ),
-            part,
-            { ui.budgetPart = it },
+        val parts = listOf(
+            BudgetPart.LIMITS to w.limits,
+            BudgetPart.PLAN to w.plan,
+            BudgetPart.PAYMENTS to w.payments,
+            BudgetPart.CHARTS to w.charts,
+            BudgetPart.OUTLOOK to w.outlook,
+            BudgetPart.GOALS to w.goals,
         )
+        Tiles(parts, if (LocalWide.current) parts.size else 3) { (x, name), m -> Choice(name, x == part, { ui.budgetPart = x }, m) }
         when (part) {
             BudgetPart.LIMITS -> LimitsPart(shared) { ui.budgetPart = BudgetPart.PLAN }
             BudgetPart.PLAN -> PlanPart(shared)
             BudgetPart.PAYMENTS -> PaymentsPart(shared)
             BudgetPart.CHARTS -> ChartsPart(shared)
+            BudgetPart.OUTLOOK -> OutlookPart(shared)
+            BudgetPart.GOALS -> GoalsPart(shared)
         }
     }
 }

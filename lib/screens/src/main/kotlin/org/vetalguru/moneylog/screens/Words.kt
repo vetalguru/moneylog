@@ -368,6 +368,7 @@ interface Words {
     val allPayments: String
     val loanText: String
     val payFrom: String
+    val totalAtFirst: String
     val ofItInterest: String
     val picture: String
     val fromGallery: String

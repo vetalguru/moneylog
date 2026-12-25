@@ -5,11 +5,14 @@ import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.setValue
 import androidx.compose.runtime.snapshots.Snapshot
 import androidx.compose.runtime.staticCompositionLocalOf
+import androidx.compose.ui.graphics.ImageBitmap
 import java.time.YearMonth
 import org.vetalguru.moneylog.client.Books
+import org.vetalguru.moneylog.client.Goal
 import org.vetalguru.moneylog.screens.AppModel
 import org.vetalguru.moneylog.screens.Entry
 import org.vetalguru.moneylog.screens.Folders
+import org.vetalguru.moneylog.screens.Goals
 import org.vetalguru.moneylog.screens.Inbox
 import org.vetalguru.moneylog.screens.InboxItem
 import org.vetalguru.moneylog.screens.OperationRow
@@ -39,6 +42,15 @@ interface Host : Folders {
     /** Asks the person to let the app remind of payments. Asking again does nothing. */
     fun allowReminders()
 
+    /**
+     * Asks for a picture, from what is stored or from the camera. [done] gets a small JPEG with nothing
+     * in it but the picture (no place, no time), or null when it cannot be read.
+     */
+    fun pickPicture(camera: Boolean, done: (ByteArray?) -> Unit)
+
+    /** A JPEG to be drawn, or null when it is broken. */
+    fun picture(jpeg: ByteArray): ImageBitmap?
+
     /** Asks for a folder. [done] gets its id for [Folders.open]; nothing happens when none is chosen. */
     fun pickFolder(done: (String) -> Unit)
 }
@@ -65,7 +77,7 @@ enum class Tab(val icon: String) {
 }
 
 /** What the budget screen shows. */
-enum class BudgetPart { LIMITS, PLAN, PAYMENTS, CHARTS }
+enum class BudgetPart { LIMITS, PLAN, PAYMENTS, CHARTS, OUTLOOK, GOALS }
 
 /** What the screens watch. Lives as long as the app, across a turn of the phone. */
 class Ui(val model: AppModel, val host: Host) {
@@ -118,6 +130,9 @@ class Ui(val model: AppModel, val host: Host) {
 
     /** A planned payment that is open over the list. */
     var payment: Payment? by mutableStateOf(null)
+
+    /** A goal that is being bought. */
+    var buying: Goal? by mutableStateOf(null)
 
     /** The list of what the bank knows is open. */
     var sorting by mutableStateOf(false)
@@ -195,6 +210,19 @@ class Ui(val model: AppModel, val host: Host) {
         return true
     }
 
+    /** Records the purchase of a goal; its savings are free then. */
+    fun buy(g: Goal, e: Entry): Boolean {
+        val before = books.operations.map { it.id }.toSet()
+        if (model.record(e) == null) return false
+        val made = model.books.operations.first { it.id !in before }.id
+        Goals.buy(model.store, g, made)
+        took(words.recorded) {
+            model.store.delete(made)
+            model.store.save(g)
+        }
+        return true
+    }
+
     /** Opens a payment to be confirmed: from a reminder, by its operation. */
     fun confirm(operation: String) {
         goPayments()
@@ -242,6 +270,7 @@ class Ui(val model: AppModel, val host: Host) {
     /** One step back inside the app. False when there is nowhere to go. */
     fun back(): Boolean = when {
         payment != null -> true.also { payment = null }
+        buying != null -> true.also { buying = null }
         guide != null -> model.guide.back() || true.also { model.guide.close() }
         sortEntry != null -> true.also { sortEntry = null }
         open != null -> true.also { open = null }
