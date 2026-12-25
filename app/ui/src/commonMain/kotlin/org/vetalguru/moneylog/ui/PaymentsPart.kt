@@ -1,0 +1,184 @@
+package org.vetalguru.moneylog.ui
+
+import androidx.compose.foundation.clickable
+import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.material3.Text
+import androidx.compose.runtime.Composable
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.remember
+import androidx.compose.runtime.setValue
+import androidx.compose.ui.Alignment
+import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.clip
+import androidx.compose.ui.semantics.Role
+import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.unit.dp
+import java.time.LocalDate
+import org.vetalguru.moneylog.client.Every
+import org.vetalguru.moneylog.screens.Catalog
+import org.vetalguru.moneylog.screens.Forecast
+import org.vetalguru.moneylog.screens.ForecastLine
+import org.vetalguru.moneylog.screens.Mode
+import org.vetalguru.moneylog.screens.Payment
+import org.vetalguru.moneylog.screens.Words
+
+/** Payments that wait for a word, over the list of operations. */
+@Composable
+fun PaymentsBanner() {
+    val ui = LocalUi.current
+    val p = LocalPalette.current
+    val due = remember(ui.books, LocalDate.now()) { ui.model.due }
+    if (due.isEmpty()) return
+    val open = {
+        ui.budgetPart = BudgetPart.PAYMENTS
+        ui.go(Tab.BUDGET)
+    }
+    Card(Modifier.clickable(role = Role.Button, onClick = open), color = p.sharedSoft) {
+        Row(verticalAlignment = Alignment.CenterVertically) {
+            Text(ui.words.due(due.size), Modifier.weight(1f), color = p.sharedText, fontWeight = FontWeight.SemiBold)
+            LineIcon("forward", p.sharedText)
+        }
+    }
+}
+
+/** What is to come, and whether the money lasts. */
+@Composable
+internal fun PaymentsPart(shared: Boolean) {
+    val ui = LocalUi.current
+    val w = ui.words
+    val f = remember(ui.books, shared, LocalDate.now()) { ui.model.forecast(shared) }
+    if (f.lines.isNotEmpty() || f.perDay > 0) Lowest(f)
+    val today = LocalDate.now()
+    val (due, later) = f.lines.partition { it.payment.isDue(today) }
+    if (due.isNotEmpty()) Card { for (l in due) DueRow(l) }
+    if (later.isNotEmpty()) Card { for (l in later) PaymentRow(l) }
+    if (f.lines.isEmpty()) {
+        Card {
+            Heading(w.noPayments)
+            Quiet(w.noPaymentsText)
+            BigButton(w.entry, { ui.go(Tab.ENTRY) })
+        }
+    }
+}
+
+@Composable
+private fun Lowest(f: Forecast) {
+    val w = LocalUi.current.words
+    val (day, sum) = f.lowest
+    val on = w.nearDay(day.toString())
+    val short = sum < 0
+    Title(
+        if (short) w.forecastShort(on, w.money(-sum / WHOLE * WHOLE)) else w.forecastLow(on, w.money(sum / WHOLE * WHOLE)),
+        color = if (short) LocalPalette.current.bad else LocalPalette.current.ink,
+    )
+    Quiet(w.forecastFrom(w.money(f.now), w.money(f.perDay / WHOLE * WHOLE)))
+}
+
+private const val WHOLE = 100L
+
+private fun title(x: Payment, ui: Ui): String {
+    val b = x.planned.body
+    return b.party.ifEmpty {
+        b.category?.let { Catalog.name(ui.books, it) } ?: b.target?.let(ui.books::account)?.name ?: ui.words.transfer
+    }
+}
+
+private fun sum(x: Payment, ui: Ui): String {
+    val e = ui.model.payments.entry(x)
+    val money = ui.words.money(x.planned.body.amount, e.currency(ui.books))
+    return if (e.mode == Mode.INCOME) "+$money" else money
+}
+
+private fun details(l: ForecastLine, w: Words): String {
+    val every = l.payment.planned.body.every
+    return listOf(
+        w.nearDay(l.payment.date.toString()),
+        if (every == Every.ONCE) "" else w.every(every),
+        if (l.change == null) w.sumUnknown else w.leftAfter(w.money(l.left / WHOLE * WHOLE)),
+    ).filter { it.isNotEmpty() }.joinToString(", ")
+}
+
+@Composable
+private fun PaymentRow(l: ForecastLine) {
+    val ui = LocalUi.current
+    val p = LocalPalette.current
+    Row(
+        Modifier.fillMaxWidth().clip(RoundedCornerShape(12.dp)).clickable(role = Role.Button) { ui.payment = l.payment }
+            .padding(vertical = 4.dp),
+    ) {
+        Line(
+            title(l.payment, ui),
+            sum(l.payment, ui),
+            below = details(l, ui.words),
+            rightColor = if (l.left < 0) p.bad else p.ink,
+        )
+    }
+}
+
+/** One that waits: a tap records it. */
+@Composable
+private fun DueRow(l: ForecastLine) {
+    val ui = LocalUi.current
+    val w = ui.words
+    Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
+        PaymentRow(l)
+        Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+            SmallButton(w.payNow, { if (!ui.pay(l.payment)) ui.payment = l.payment }, Modifier.weight(1f), color = LocalPalette.current.ink, textColor = LocalPalette.current.onInk)
+            SmallButton(w.notNeeded, { ui.took(w.setAside, ui.model.skip(l.payment)) }, Modifier.weight(1f))
+        }
+    }
+}
+
+private enum class Step { CHOICE, PAY, CHANGE }
+
+/** Everything that can be done with a planned payment. */
+@Composable
+fun PaymentSheet(x: Payment) {
+    val ui = LocalUi.current
+    val w = ui.words
+    val close = { ui.payment = null }
+    var entry by remember(x) { mutableStateOf(ui.model.payEntry(x)) }
+    var step by remember(x) { mutableStateOf(Step.CHOICE) }
+    when (step) {
+        Step.CHOICE -> Sheet(close, title(x, ui)) {
+            val every = x.planned.body.every
+            val repeat = if (every == Every.ONCE) "" else ", " + w.every(every)
+            Line(sum(x, ui), "", below = w.nearDay(x.date.toString()) + repeat)
+            BigButton(w.payNow, {
+                close()
+                if (!ui.pay(x)) {
+                    ui.payment = x
+                    step = Step.PAY
+                }
+            })
+            SmallButton(w.payOther, { step = Step.PAY }, Modifier.fillMaxWidth())
+            SmallButton(w.skipOnce, {
+                ui.took(w.setAside, ui.model.skip(x))
+                close()
+            }, Modifier.fillMaxWidth())
+            SmallButton(w.changePlan, {
+                entry = ui.model.payments.template(x.planned)
+                step = Step.CHANGE
+            }, Modifier.fillMaxWidth())
+            SmallButton(w.deletePlan, {
+                ui.model.store.delete(x.planned)
+                ui.took(w.deleted) { ui.model.store.save(x.planned) }
+                close()
+            }, Modifier.fillMaxWidth(), textColor = LocalPalette.current.bad)
+        }
+
+        Step.PAY -> EntryDialog(entry, { entry = it }, { if (ui.model.record(entry) != null) close() }, close) {
+            SmallButton(w.close, close, Modifier.fillMaxWidth())
+        }
+
+        Step.CHANGE -> EntryDialog(entry, { entry = it }, { if (ui.model.replan(x.planned, entry) != null) close() }, close, w.saveChange) {
+            SmallButton(w.close, close, Modifier.fillMaxWidth())
+        }
+    }
+}

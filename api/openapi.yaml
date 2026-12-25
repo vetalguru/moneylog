@@ -217,7 +217,7 @@ components:
       required: [book, kind, id, body, updated_at, device_id, deleted]
       properties:
         book: { $ref: "#/components/schemas/Id" }
-        kind: { type: string, enum: [tx, account, category, person, setting, bank] }
+        kind: { type: string, enum: [tx, account, category, person, setting, bank, planned] }
         id: { $ref: "#/components/schemas/Id" }
         body:
           oneOf:
@@ -226,6 +226,8 @@ components:
             - $ref: "#/components/schemas/Category"
             - $ref: "#/components/schemas/Person"
             - $ref: "#/components/schemas/Setting"
+            - $ref: "#/components/schemas/Bank"
+            - $ref: "#/components/schemas/Planned"
         updated_at: { type: integer, format: int64, description: Milliseconds since the Unix epoch }
         device_id: { type: string, minLength: 1, maxLength: 64 }
         deleted: { type: boolean }
@@ -289,6 +291,39 @@ components:
       required: [name]
       properties:
         name: { type: string, minLength: 1, maxLength: 64 }
+    Bank:
+      type: object
+      description: A line of a bank's statement. It is no operation until a person says what it was.
+      additionalProperties: false
+      required: [account, at, amount, description]
+      properties:
+        account: { $ref: "#/components/schemas/Id" }
+        at: { type: integer, format: int64, description: Milliseconds since the Unix epoch }
+        amount: { type: integer, format: int64, description: Below zero when paid }
+        description: { type: string, maxLength: 2000 }
+        mcc: { type: integer, minimum: 0, maximum: 9999 }
+        hold: { type: boolean }
+        tx: { $ref: "#/components/schemas/Id" }
+        skip: { type: boolean }
+    Planned:
+      type: object
+      description: An operation to come, once or again and again.
+      additionalProperties: false
+      required: [first, every, mode, amount]
+      properties:
+        first: { type: string, format: date }
+        every: { type: string, enum: [once, week, month, quarter, year] }
+        done: { type: string, format: date, description: The last day that was dealt with }
+        mode: { type: string, enum: [expense, income, transfer] }
+        amount: { type: integer, format: int64, minimum: 1, description: In the smallest unit of the source's currency }
+        own: { type: integer, format: int64, minimum: 0, description: A person's own part of a split receipt }
+        source: { $ref: "#/components/schemas/Id" }
+        person: { $ref: "#/components/schemas/Id" }
+        target: { $ref: "#/components/schemas/Id" }
+        category: { $ref: "#/components/schemas/Id" }
+        whose: { type: string, enum: [mine, shared, split] }
+        party: { type: string, maxLength: 200 }
+        note: { type: string, maxLength: 2000 }
     Setting:
       type: object
       additionalProperties: false

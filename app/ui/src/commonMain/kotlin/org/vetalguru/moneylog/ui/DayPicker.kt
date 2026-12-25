@@ -28,18 +28,32 @@ import java.time.DayOfWeek
 import java.time.LocalDate
 import java.time.YearMonth
 import java.time.format.TextStyle
+import org.vetalguru.moneylog.client.Every
 
 private const val WEEK = 7
 
-/** A month of days; the week starts on Monday. */
+/**
+ * A month of days; the week starts on Monday. With [onRepeat] it also asks
+ * how often it comes again; a tap on a day ends it.
+ */
 @Composable
-fun DayPicker(date: String, onClose: () -> Unit, onPick: (String) -> Unit) {
+fun DayPicker(
+    date: String,
+    onClose: () -> Unit,
+    every: Every = Every.ONCE,
+    onRepeat: ((Every) -> Unit)? = null,
+    onPick: (String) -> Unit,
+) {
     val ui = LocalUi.current
     val w = ui.words
     val p = LocalPalette.current
     val chosen = LocalDate.parse(date)
     var month by remember { mutableStateOf(YearMonth.from(chosen)) }
     Sheet(onClose) {
+        if (onRepeat != null) {
+            Heading(w.repeat)
+            Tiles(Every.entries, 2) { x, m -> Choice(w.every(x).replaceFirstChar { it.uppercase() }, x == every, { onRepeat(x) }, m) }
+        }
         Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
             Arrow("back", "‹") { month = month.minusMonths(1) }
             Box(Modifier.weight(1f), contentAlignment = Alignment.Center) { Heading(w.month(month.toString())) }

@@ -12,6 +12,7 @@ import org.vetalguru.moneylog.screens.Folders
 import org.vetalguru.moneylog.screens.Inbox
 import org.vetalguru.moneylog.screens.InboxItem
 import org.vetalguru.moneylog.screens.OperationRow
+import org.vetalguru.moneylog.screens.Payment
 import org.vetalguru.moneylog.screens.Scope
 import org.vetalguru.moneylog.screens.Words
 
@@ -56,6 +57,9 @@ enum class Tab(val icon: String) {
     }
 }
 
+/** What the budget screen shows. */
+enum class BudgetPart { LIMITS, PLAN, PAYMENTS }
+
 /** What the screens watch. Lives as long as the app, across a turn of the phone. */
 class Ui(val model: AppModel, val host: Host) {
     var books: Books by mutableStateOf(model.books)
@@ -85,6 +89,11 @@ class Ui(val model: AppModel, val host: Host) {
 
     /** A recorded operation that is open over the list. */
     var open: OperationRow? by mutableStateOf(null)
+
+    var budgetPart by mutableStateOf(BudgetPart.LIMITS)
+
+    /** A planned payment that is open over the list. */
+    var payment: Payment? by mutableStateOf(null)
 
     /** The list of what the bank knows is open. */
     var sorting by mutableStateOf(false)
@@ -120,7 +129,11 @@ class Ui(val model: AppModel, val host: Host) {
 
     /** Records what is typed. Says nothing when something is missing: the button does. */
     fun record(e: Entry): Boolean {
+        val before = books.planned
         val next = model.record(e) ?: return false
+        model.books.planned.firstOrNull { it !in before }?.let { p ->
+            if (model.isLater(e)) took(words.scheduled) { model.store.delete(p) }
+        }
         if (e.id == null) entry = next
         return true
     }
@@ -138,6 +151,13 @@ class Ui(val model: AppModel, val host: Host) {
         notice = Notice(text, words.undo, back)
     }
 
+    /** Records a planned payment. False where something has to be typed first. */
+    fun pay(x: Payment): Boolean {
+        val undo = model.pay(x) ?: return false
+        took(words.recorded, undo)
+        return true
+    }
+
     fun delete(id: String) {
         model.store.delete(id)
         notice = Notice(words.deleted, words.undo) { model.store.restore(id) }
@@ -150,6 +170,7 @@ class Ui(val model: AppModel, val host: Host) {
 
     /** One step back inside the app. False when there is nowhere to go. */
     fun back(): Boolean = when {
+        payment != null -> true.also { payment = null }
         sortEntry != null -> true.also { sortEntry = null }
         open != null -> true.also { open = null }
         sorting -> true.also { sorting = false }

@@ -4,6 +4,7 @@ import java.math.BigDecimal
 import java.math.RoundingMode
 import org.vetalguru.moneylog.client.Account
 import org.vetalguru.moneylog.client.Books
+import org.vetalguru.moneylog.client.Every
 import org.vetalguru.moneylog.core.Acc
 import org.vetalguru.moneylog.core.AccountRef
 import org.vetalguru.moneylog.core.Amounts
@@ -100,6 +101,8 @@ data class Entry(
     val sharePercent: Int? = null,
     /** Lines of bank statements that this operation explains. */
     val lines: List<String> = emptyList(),
+    /** How often it comes again. */
+    val every: Every = Every.ONCE,
 ) {
     /** A key of the keypad: a digit, `00`, `,`, `+`, `=`, [CLEAR] or [BACK]. */
     fun press(key: String): Entry = with(field, Keypad.press(value(field), key, currencyDigits(field)))

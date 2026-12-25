@@ -23,6 +23,8 @@ func with(f func(*Record)) Record {
 	return r
 }
 
+const rent = `{"first":"2027-01-31","every":"month","mode":"expense","amount":45000,"source":"card","category":"home","whose":"mine"}`
+
 func TestValidRecords(t *testing.T) {
 	for _, r := range []Record{
 		rec(KindTx, buy),
@@ -100,6 +102,16 @@ func TestInvalidRecords(t *testing.T) {
 		{"bank mcc", rec(KindBank, `{"account":"a","at":1798000000000,"amount":1,"mcc":10000}`), "body.mcc: is not a merchant category code"},
 		{"bank tx", rec(KindBank, `{"account":"a","at":1798000000000,"amount":1,"tx":"?"}`), "body.tx: is not an id"},
 		{"bank skip", rec(KindBank, `{"account":"a","at":1798000000000,"amount":1,"tx":"t","skip":true}`), "body.skip: it is recorded already"},
+		{"planned first", rec(KindPlanned, strings.Replace(rent, `"2027-01-31"`, `"soon"`, 1)), "body.first: is not a date"},
+		{"planned every", rec(KindPlanned, strings.Replace(rent, `"month"`, `"day"`, 1)), "body.every: is not known to this server: it may need an upgrade"},
+		{"planned done", rec(KindPlanned, strings.Replace(rent, `"mode"`, `"done":"x","mode"`, 1)), "body.done: is not a date"},
+		{"planned mode", rec(KindPlanned, strings.Replace(rent, `"expense"`, `"gift"`, 1)), "body.mode: must be expense, income or transfer"},
+		{"planned amount", rec(KindPlanned, strings.Replace(rent, `45000`, `0`, 1)), "body.amount: is out of range"},
+		{"planned own", rec(KindPlanned, strings.Replace(rent, `45000`, `45000,"own":45000`, 1)), "body.own: is out of range"},
+		{"planned whose", rec(KindPlanned, strings.Replace(rent, `"mine"`, `"ours"`, 1)), "body.whose: must be mine, shared or split"},
+		{"planned category", rec(KindPlanned, strings.Replace(rent, `"home"`, `"?"`, 1)), "body.category: is not an id"},
+		{"planned party", rec(KindPlanned, strings.Replace(rent, `"mode"`, `"party":"`+strings.Repeat("я", 201)+`","mode"`, 1)), "body.party: is too long"},
+		{"planned note", rec(KindPlanned, strings.Replace(rent, `"mode"`, `"note":"`+strings.Repeat("я", 2001)+`","mode"`, 1)), "body.note: is too long"},
 		{"setting", rec(KindSetting, `{"value":"`+strings.Repeat("я", 2001)+`"}`), "body.value: is too long"},
 	}
 	for _, c := range cases {

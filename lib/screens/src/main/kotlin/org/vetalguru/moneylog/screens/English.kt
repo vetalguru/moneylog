@@ -3,6 +3,7 @@ package org.vetalguru.moneylog.screens
 import java.time.LocalDate
 import java.util.Locale
 import org.vetalguru.moneylog.client.AccountType
+import org.vetalguru.moneylog.client.Every
 import org.vetalguru.moneylog.core.TxType
 
 @Suppress("TooManyFunctions")
@@ -190,6 +191,19 @@ object English : Words {
     override val planHint = "A limit holds from this month on, until you change it. Past months stay as they were."
     override val noLimit = "none"
     override val limitForMonth = "How much can be spent in a month"
+    override val payments = "Payments"
+    override val repeat = "Repeat"
+    override val schedule = "Plan it"
+    override val scheduled = "Planned"
+    override val noPayments = "Nothing planned yet"
+    override val noPaymentsText = "Type a sum and pick a day ahead or a repeat: rent, a subscription, a salary."
+    override val payNow = "Save"
+    override val payOther = "Save with another sum"
+    override val skipOnce = "Skip this time"
+    override val changePlan = "Change the plan"
+    override val deletePlan = "Delete the plan"
+    override val tomorrow = "Tomorrow"
+    override val sumUnknown = "needs a rate"
     override val sort = "Sort"
     override val sortedAll = "All sorted."
     override val monobank = "monobank"
@@ -271,6 +285,23 @@ object English : Words {
         FolderProblem.OTHER -> "The NAS answered with an error"
         FolderProblem.CLOCK -> "The clocks here and on the NAS differ. Check the time."
     }
+
+    override fun every(e: Every) = when (e) {
+        Every.ONCE -> "once"
+        Every.WEEK -> "every week"
+        Every.MONTH -> "every month"
+        Every.QUARTER -> "every 3 months"
+        Every.YEAR -> "every year"
+    }
+
+    override fun recordAndRepeat(e: Every) = "Save and repeat ${every(e)}"
+    override fun due(count: Int) = if (count == 1) "1 payment is due" else "$count payments are due"
+    override fun forecastLow(day: String, sum: String) = "The least, on $day: $sum"
+    override fun forecastShort(day: String, sum: String) = "$sum short on $day"
+    override fun forecastFrom(now: String, perDay: String) =
+        "Now $now on cards and in cash. Usual spending of $perDay a day and planned payments are " +
+            "counted 60 days ahead."
+    override fun leftAfter(sum: String) = "$sum left"
 
     override fun familyOwes(person: String) = "Family owes $person"
     override fun pledged(person: String) = "Share of income: $person"

@@ -28,9 +28,11 @@ import java.time.YearMonth
 import javax.imageio.ImageIO
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
+import org.junit.Assert.assertTrue
 import org.junit.Test
 import org.vetalguru.moneylog.client.BackupFolder
 import org.vetalguru.moneylog.client.BankLine
+import org.vetalguru.moneylog.client.Every
 import org.vetalguru.moneylog.client.Store
 import org.vetalguru.moneylog.core.Claim
 import org.vetalguru.moneylog.screens.AppModel
@@ -256,6 +258,45 @@ class ScreensTest {
     }
 
     @Test
+    fun `a payment is planned, waits for its day and is recorded with a tap`() = phone { ui ->
+        for (k in listOf("2", "9", "9")) onNodeWithText(k).performClick()
+        onNodeWithText("Дом").performClick()
+        onNodeWithText("Моё").performClick()
+        onNodeWithText("Сегодня").performClick()
+        onNodeWithText("Каждый месяц").performClick()
+        shot("phone-repeat")
+        onAllNodesWithText("Сегодня").onLast().performClick()
+        val before = ui.books.operations.size
+        onNodeWithText("Записать и повторять каждый месяц").performClick()
+        waitForIdle()
+        assertEquals(before + 1, ui.books.operations.size)
+
+        // A month later.
+        val p = ui.books.planned.single()
+        model.store.save(p.copy(body = p.body.copy(first = LocalDate.now().toString(), done = null)))
+        onNodeWithText("Операции").performClick()
+        onNodeWithText("1 платёж ждёт").performClick()
+        shot("phone-payments")
+        onNodeWithText("Записать").performClick()
+        waitForIdle()
+        assertEquals(before + 2, ui.books.operations.size)
+        onNodeWithText("Вернуть").performClick()
+        waitForIdle()
+        assertEquals(before + 1, ui.books.operations.size)
+
+        onAllNodesWithText("Дом").onFirst().performClick()
+        shot("phone-payment")
+        onNodeWithText("Записать с другой суммой").performClick()
+        onNodeWithText("Записать").assertIsDisplayed()
+        onNodeWithText("Закрыть").performClick()
+        onAllNodesWithText("Дом").onFirst().performClick()
+        onNodeWithText("Удалить план").performScrollTo().performClick()
+        waitForIdle()
+        assertTrue(ui.books.planned.isEmpty())
+        onNodeWithText("Пока ничего не запланировано").assertIsDisplayed()
+    }
+
+    @Test
     fun `limits on a computer`() = runDesktopComposeUiTest(width = 1280, height = 820) {
         val ui = started()
         val month = LocalDate.now().toString().take(7)
@@ -430,6 +471,21 @@ class ScreensTest {
             fits("phone-$language-limits")
             onNodeWithText(Words.of(language).plan).performClick()
             fits("phone-$language-plan")
+            val today = LocalDate.now()
+            val rent = Entry(today.plusDays(3).toString(), Mode.EXPENSE, "14500", category = "home", source = Source.From("my-card"))
+            model.record(rent.copy(whose = Whose.MINE, every = Every.QUARTER))
+            model.record(rent.copy(whose = Whose.MINE, amount = "299", party = "Internet"))
+            val due = model.books.planned.first { it.body.party.isNotEmpty() }
+            model.store.save(due.copy(body = due.body.copy(first = today.minusDays(1).toString())))
+            onNodeWithText(Words.of(language).payments).performClick()
+            fits("phone-$language-payments")
+            ui.payment = model.due.single()
+            fits("phone-$language-payment")
+            ui.payment = null
+            ui.entry = rent.copy(date = today.toString(), every = Every.QUARTER)
+            ui.go(Tab.ENTRY)
+            onNodeWithText(Words.of(language).today).performClick()
+            fits("phone-$language-repeat")
         }
         runDesktopComposeUiTest(width = 1280, height = 820) {
             setContent { MoneylogApp(Ui(model, host)) }

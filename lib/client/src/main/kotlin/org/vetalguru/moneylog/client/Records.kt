@@ -65,6 +65,7 @@ object Kinds {
     const val PERSON = "person"
     const val SETTING = "setting"
     const val BANK = "bank"
+    const val PLANNED = "planned"
 }
 
 @Serializable
@@ -136,6 +137,48 @@ data class BankLine(
     /** The person said that it needs no operation. */
     val skip: Boolean = false,
 )
+
+/** How often a planned payment comes. */
+@Serializable
+enum class Every(val months: Long = 0, val days: Long = 0) {
+    @SerialName("once")
+    ONCE,
+
+    @SerialName("week")
+    WEEK(days = 7),
+
+    @SerialName("month")
+    MONTH(months = 1),
+
+    @SerialName("quarter")
+    QUARTER(months = 3),
+
+    @SerialName("year")
+    YEAR(months = 12),
+}
+
+/** An operation to come. The words of [mode] and [whose] are the screens' own. */
+@Serializable
+data class PlannedBody(
+    val first: String,
+    @kotlinx.serialization.EncodeDefault val every: Every = Every.ONCE,
+    /** The last day that was dealt with and needs no operation. */
+    val done: String? = null,
+    val mode: String,
+    /** In the smallest units of the source's currency. */
+    val amount: Long,
+    /** The person's own part of a split receipt. */
+    val own: Long = 0,
+    val source: String? = null,
+    val person: String? = null,
+    val target: String? = null,
+    val category: String? = null,
+    val whose: String? = null,
+    val party: String = "",
+    val note: String = "",
+)
+
+data class Planned(val id: String, val body: PlannedBody)
 
 @Serializable
 internal data class AccountBody(

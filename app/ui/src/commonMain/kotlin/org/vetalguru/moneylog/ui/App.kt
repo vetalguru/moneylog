@@ -22,6 +22,7 @@ import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.remember
 import androidx.compose.runtime.staticCompositionLocalOf
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
@@ -62,6 +63,7 @@ fun MoneylogApp(ui: Ui) {
                 }
                 ui.open?.let { OperationSheet(it) }
                 ui.sortEntry?.let { SortSheet(it) }
+                ui.payment?.let { PaymentSheet(it) }
                 NoticeBar(Modifier.align(Alignment.BottomCenter).padding(bottom = if (wide) 24.dp else 88.dp))
             }
         }
@@ -142,12 +144,19 @@ private fun WideApp() {
 @Composable
 private fun SideBar(modifier: Modifier) {
     val ui = LocalUi.current
+    val due = remember(ui.books) { ui.model.due.size }
     val w = ui.words
     val p = LocalPalette.current
     Column(modifier.padding(12.dp), verticalArrangement = Arrangement.spacedBy(4.dp)) {
         for (t in Tab.entries.filter { it != Tab.ENTRY }) {
             val on = (ui.tab == t || (t == Tab.OPERATIONS && ui.tab == Tab.ENTRY)) && !(t == Tab.OPERATIONS && ui.sorting)
             SideItem(t.name(w), on, if (on) p.onInk else p.ink, if (on) p.ink else Color.Transparent) { ui.go(t) }
+            if (t == Tab.BUDGET && due > 0) {
+                SideItem(w.due(due), false, p.sharedText, p.sharedSoft) {
+                    ui.go(t)
+                    ui.budgetPart = BudgetPart.PAYMENTS
+                }
+            }
             if (t == Tab.OPERATIONS && ui.inbox.isNotEmpty()) {
                 val sorting = ui.sorting && (ui.tab == t || ui.tab == Tab.ENTRY)
                 SideItem("${w.sort}: ${ui.inbox.size}", sorting, if (sorting) p.onInk else p.mineText, if (sorting) p.ink else p.mineSoft) {
