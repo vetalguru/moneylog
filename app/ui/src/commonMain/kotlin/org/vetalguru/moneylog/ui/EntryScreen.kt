@@ -133,7 +133,7 @@ internal fun DayButton(date: String, modifier: Modifier = Modifier, onClick: () 
     Text(
         LocalUi.current.words.nearDay(date),
         modifier.clip(RoundedCornerShape(12.dp)).background(p.line).clickable(role = Role.Button, onClick = onClick)
-            .padding(horizontal = 12.dp, vertical = 8.dp),
+            .padding(horizontal = 10.dp, vertical = 8.dp),
         color = p.ink,
         fontWeight = FontWeight.SemiBold,
         maxLines = 1,
@@ -152,8 +152,8 @@ private fun Head(e: Entry, onChange: (Entry) -> Unit) {
                 name,
                 Modifier.clip(RoundedCornerShape(10.dp)).clickable(role = Role.Tab) {
                     onChange(e.inMode(mode))
-                }.padding(horizontal = 8.dp, vertical = 8.dp),
-                fontSize = 16.sp,
+                }.padding(horizontal = 6.dp, vertical = 8.dp),
+                fontSize = 15.sp,
                 fontWeight = FontWeight.SemiBold,
                 color = if (on) p.ink else p.mute,
                 textDecoration = if (on) TextDecoration.Underline else null,
@@ -321,27 +321,19 @@ private fun Categories(e: Entry, income: Boolean, tone: Color, soft: Color, onPi
     val ui = LocalUi.current
     val all = Catalog.categories(ui.books, income)
     var more by remember { mutableStateOf(false) }
-    // The chosen one is always in sight.
-    val short = all.take(SHOWN_CATEGORIES).let { s ->
-        if (e.category == null ||
-            s.any { it.id == e.category }
-        ) {
-            s
-        } else {
-            s.dropLast(1) + all.filter { it.id == e.category }
-        }
+    val few = all.size <= SHOWN_CATEGORIES
+    // The last tile opens the rest. The chosen one is always in sight.
+    val short = all.take(SHOWN_CATEGORIES - 1).let { s ->
+        if (e.category == null || s.any { it.id == e.category }) s else s.dropLast(1) + all.filter { it.id == e.category }
     }
-    val shown = if (more || all.size <= SHOWN_CATEGORIES) all else short
-    Tiles(shown, 4) { c, m -> Choice(c.name, c.id == e.category, { onPick(c.id) }, m, tone, soft, c.icon ?: "other", minHeight = 62.dp) }
-    if (all.size > SHOWN_CATEGORIES) {
-        Quiet(
-            if (more) "−" else "+ " + (all.size - SHOWN_CATEGORIES),
-            Modifier.fillMaxWidth().clip(RoundedCornerShape(10.dp)).clickable(role = Role.Button) { more = !more }.padding(4.dp).semantics {
-                contentDescription =
-                    ui.words.categories
-            },
-            align = TextAlign.Center,
-        )
+    val shown = if (few || more) all else short
+    Tiles(if (few) shown else shown + null, 4) { c, m ->
+        if (c != null) {
+            Choice(c.name, c.id == e.category, { onPick(c.id) }, m, tone, soft, c.icon ?: "other", minHeight = 62.dp)
+        } else {
+            val text = if (more) "−" else "+ ${all.size - short.size}"
+            Choice(text, false, { more = !more }, m.semantics { contentDescription = ui.words.categories }, minHeight = 62.dp)
+        }
     }
 }
 

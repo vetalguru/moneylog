@@ -227,7 +227,7 @@ fun <T> Segments(
                 } else {
                     p.onInk
                 }
-                Text(name, fontWeight = FontWeight.SemiBold, color = text, maxLines = 1)
+                Fitted(name, text, 16.sp, FontWeight.SemiBold, Modifier.padding(horizontal = 4.dp))
             }
         }
     }
