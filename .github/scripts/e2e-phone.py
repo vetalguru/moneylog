@@ -235,7 +235,7 @@ if not code:
 computer(MONEYLOG_E2E_FOLDER=FOLDER.replace("10.0.2.2", "127.0.0.1"), MONEYLOG_E2E_CODE=code)
 reach("Done")
 tap("Done")
-tap("Add")
+tap("History")
 tap("Settings")
 tap("Sync now")
 time.sleep(5)
