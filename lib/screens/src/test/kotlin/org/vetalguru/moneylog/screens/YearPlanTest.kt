@@ -67,7 +67,7 @@ class YearPlanTest {
     }
 
     @Test
-    fun `the first month: what has come and gone already`() {
+    fun `in the first month, what has come and gone already`() {
         app.record(desk.type("1000", app.newEntry().inMode(Mode.INCOME)).copy(category = "salary", sharePercent = 0))
         app.record(desk.type("300").copy(category = "home", whose = Whose.MINE))
         Budget.set(desk.store, false, "home", "2027-01", 200_00)
