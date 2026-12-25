@@ -28,7 +28,7 @@ kotlin {
                 implementation(libs.junit)
                 implementation(libs.compose.ui.test)
                 implementation(compose.desktop.currentOs)
-                implementation("org.vetalguru.moneylog:jdbc")
+                implementation("org.vetalguru.offlinesync:jdbc")
             }
         }
     }

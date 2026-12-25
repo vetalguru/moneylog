@@ -5,6 +5,6 @@ plugins {
 dependencies {
     api(project(":client"))
     testImplementation(libs.junit)
-    testImplementation(project(":jdbc"))
+    testImplementation("org.vetalguru.offlinesync:jdbc")
     testImplementation(testFixtures(project(":client")))
 }

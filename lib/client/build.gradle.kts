@@ -10,5 +10,5 @@ dependencies {
     implementation(libs.kotlinx.serialization.json)
     testFixturesImplementation(libs.junit)
     testImplementation(libs.junit)
-    testImplementation(project(":jdbc"))
+    testImplementation("org.vetalguru.offlinesync:jdbc")
 }

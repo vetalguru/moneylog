@@ -27,4 +27,4 @@ dependencyResolutionManagement {
 
 includeBuild("../offline-sync")
 
-include(":core", ":client", ":jdbc", ":screens")
+include(":core", ":client", ":screens")
