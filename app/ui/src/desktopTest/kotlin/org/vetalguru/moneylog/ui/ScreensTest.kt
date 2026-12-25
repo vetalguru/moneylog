@@ -166,6 +166,8 @@ class ScreensTest {
         assertEquals(1_234_567L, ui.books.balance(coin))
         assertEquals(AccountType.CRYPTO, coin.type)
         onNodeWithText("Дальше").performScrollTo().performClick()
+        waitForIdle()
+        onNodeWithText("Что ещё умеет программа").assertIsDisplayed()
         onNodeWithText("Платежи").performScrollTo().performClick()
         waitForIdle()
         assertEquals(null, ui.guide)

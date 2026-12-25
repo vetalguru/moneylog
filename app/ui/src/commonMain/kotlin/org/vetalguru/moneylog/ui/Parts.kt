@@ -1,6 +1,7 @@
 package org.vetalguru.moneylog.ui
 
 import androidx.compose.foundation.BorderStroke
+import androidx.compose.foundation.ScrollState
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
@@ -343,9 +344,14 @@ fun Line(left: String, right: String, modifier: Modifier = Modifier, below: Stri
 
 /** A column that scrolls, with the screens' margins. */
 @Composable
-fun Page(modifier: Modifier = Modifier, padding: PaddingValues = PaddingValues(16.dp), content: @Composable ColumnScope.() -> Unit) {
+fun Page(
+    modifier: Modifier = Modifier,
+    padding: PaddingValues = PaddingValues(16.dp),
+    scroll: ScrollState = rememberScrollState(),
+    content: @Composable ColumnScope.() -> Unit,
+) {
     Column(
-        modifier.verticalScroll(rememberScrollState()).padding(padding),
+        modifier.verticalScroll(scroll).padding(padding),
         verticalArrangement = Arrangement.spacedBy(12.dp),
         content = content,
     )

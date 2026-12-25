@@ -6,10 +6,12 @@ import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.key
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
@@ -28,7 +30,9 @@ fun GuideScreen(step: GuideStep, modifier: Modifier = Modifier) {
     val ui = LocalUi.current
     val w = ui.words
     val guide = ui.model.guide
-    Page(modifier) {
+    // Each step starts from its top, however far the last one was scrolled.
+    val scroll = key(step) { rememberScrollState() }
+    Page(modifier, scroll = scroll) {
         Quiet(w.stepOf(step.ordinal + 1, GuideStep.entries.size))
         when (step) {
             GuideStep.ABOUT -> {
