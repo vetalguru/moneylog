@@ -27,6 +27,7 @@ fun SettingsScreen(modifier: Modifier = Modifier) {
         Title(w.settings)
         ServerCard()
         CopyCard()
+        BankCard()
         FamilyCard()
         CategoriesCard()
         Card {
@@ -70,10 +71,8 @@ fun ConnectForm() {
     var address by remember { mutableStateOf(ui.sync.server.orEmpty()) }
     var login by remember { mutableStateOf(ui.sync.login.orEmpty()) }
     var password by remember { mutableStateOf("") }
-    val connect = {
-        ui.model.connect(address, login, password)
-        password = ""
-    }
+    // It stays typed until the form closes: no network is no reason to type it again.
+    val connect = { ui.model.connect(address, login, password) }
     Input(address, { address = it }, w.address)
     Input(login, { login = it }, w.login)
     Input(password, { password = it }, w.password, password = true, onDone = connect)

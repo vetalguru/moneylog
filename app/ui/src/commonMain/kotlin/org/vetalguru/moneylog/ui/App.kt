@@ -56,6 +56,7 @@ fun MoneylogApp(ui: Ui) {
                     else -> PhoneApp()
                 }
                 ui.open?.let { OperationSheet(it) }
+                ui.sortEntry?.let { SortSheet(it) }
                 NoticeBar(Modifier.align(Alignment.BottomCenter).padding(bottom = if (wide) 24.dp else 88.dp))
             }
         }
@@ -69,7 +70,7 @@ private fun PhoneApp() {
         Box(Modifier.weight(1f).fillMaxWidth()) {
             when (ui.tab) {
                 Tab.ENTRY -> EntryScreen(ui.entry, { ui.entry = it }, Modifier.fillMaxSize()) { ui.record(ui.entry) }
-                Tab.OPERATIONS -> OperationsScreen(Modifier.fillMaxSize())
+                Tab.OPERATIONS -> if (ui.sorting) InboxScreen(Modifier.fillMaxSize()) else OperationsScreen(Modifier.fillMaxSize())
                 Tab.FAMILY -> FamilyScreen(Modifier.fillMaxSize())
                 Tab.ACCOUNTS -> AccountsScreen(Modifier.fillMaxSize())
                 Tab.SETTINGS -> SettingsScreen(Modifier.fillMaxSize())
@@ -89,7 +90,7 @@ private fun TabBar() {
             for (t in Tab.entries) {
                 val on = ui.tab == t
                 Column(
-                    Modifier.weight(1f).clickable(role = Role.Tab) { ui.tab = t }.semantics { selected = on }.padding(vertical = 4.dp),
+                    Modifier.weight(1f).clickable(role = Role.Tab) { ui.go(t) }.semantics { selected = on }.padding(vertical = 4.dp),
                     horizontalAlignment = Alignment.CenterHorizontally,
                     verticalArrangement = Arrangement.spacedBy(3.dp),
                 ) {
@@ -118,7 +119,8 @@ private fun WideApp() {
         val body = Modifier.weight(1f).fillMaxHeight()
         when (ui.tab) {
             // The entry line stands over the table here, so there is no screen of its own.
-            Tab.ENTRY, Tab.OPERATIONS -> TableScreen(body)
+            Tab.ENTRY, Tab.OPERATIONS ->
+                if (ui.sorting) Column(body) { InboxScreen(Modifier.widthIn(max = 560.dp)) } else TableScreen(body)
 
             Tab.FAMILY -> Column(body) { FamilyScreen(Modifier.widthIn(max = 720.dp)) }
 
@@ -136,8 +138,15 @@ private fun SideBar(modifier: Modifier) {
     val p = LocalPalette.current
     Column(modifier.padding(12.dp), verticalArrangement = Arrangement.spacedBy(4.dp)) {
         for (t in Tab.entries.filter { it != Tab.ENTRY }) {
-            val on = ui.tab == t || (t == Tab.OPERATIONS && ui.tab == Tab.ENTRY)
-            SideItem(t.name(w), on, if (on) p.onInk else p.ink, if (on) p.ink else Color.Transparent) { ui.tab = t }
+            val on = (ui.tab == t || (t == Tab.OPERATIONS && ui.tab == Tab.ENTRY)) && !(t == Tab.OPERATIONS && ui.sorting)
+            SideItem(t.name(w), on, if (on) p.onInk else p.ink, if (on) p.ink else Color.Transparent) { ui.go(t) }
+            if (t == Tab.OPERATIONS && ui.inbox.isNotEmpty()) {
+                val sorting = ui.sorting && (ui.tab == t || ui.tab == Tab.ENTRY)
+                SideItem("${w.sort}: ${ui.inbox.size}", sorting, if (sorting) p.onInk else p.mineText, if (sorting) p.ink else p.mineSoft) {
+                    ui.go(t)
+                    ui.sorting = true
+                }
+            }
         }
         Spacer(Modifier.height(16.dp))
         for ((s, name) in listOf(Scope.ALL to w.all, Scope.MINE to w.mine, Scope.SHARED to w.shared)) {
@@ -148,7 +157,7 @@ private fun SideBar(modifier: Modifier) {
             }
             SideItem(name, ui.scope == s, tone, if (ui.scope == s) p.card else Color.Transparent) {
                 ui.scope = s
-                ui.tab = Tab.OPERATIONS
+                ui.go(Tab.OPERATIONS)
             }
         }
         Spacer(Modifier.weight(1f))

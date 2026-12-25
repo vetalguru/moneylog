@@ -8,6 +8,7 @@ import java.util.concurrent.ScheduledExecutorService
 import java.util.concurrent.TimeUnit
 import org.vetalguru.moneylog.client.Store
 import org.vetalguru.moneylog.screens.AppModel
+import org.vetalguru.moneylog.screens.Outside
 import org.vetalguru.moneylog.screens.Prefs
 import org.vetalguru.moneylog.ui.Ui
 
@@ -24,7 +25,7 @@ class MoneylogApplication : Application() {
             worker,
             deviceName = Build.MODEL ?: "Android",
             folders = host,
-            later = { ms, f -> worker.schedule(f, ms, TimeUnit.MILLISECONDS) },
+            outside = Outside(later = { ms, f -> worker.schedule(f, ms, TimeUnit.MILLISECONDS) }),
         )
         Ui(model, host)
     }

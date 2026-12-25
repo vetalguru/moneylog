@@ -18,6 +18,7 @@ import kotlinx.coroutines.delay
 import org.vetalguru.moneylog.client.Store
 import org.vetalguru.moneylog.jdbc.JdbcDb
 import org.vetalguru.moneylog.screens.AppModel
+import org.vetalguru.moneylog.screens.Outside
 import org.vetalguru.moneylog.ui.MoneylogApp
 import org.vetalguru.moneylog.ui.Ui
 
@@ -42,7 +43,7 @@ fun main(args: Array<String>) {
         worker,
         deviceName = name,
         folders = host,
-        later = { ms, f -> worker.schedule(f, ms, TimeUnit.MILLISECONDS) },
+        outside = Outside(later = { ms, f -> worker.schedule(f, ms, TimeUnit.MILLISECONDS) }),
     )
     val ui = Ui(model, host)
     val icon = DesktopHost::class.java.getResourceAsStream("/moneylog.png")?.use { BitmapPainter(it.readAllBytes().decodeToImageBitmap()) }
@@ -56,7 +57,7 @@ fun main(args: Array<String>) {
             host.owner = window
             LaunchedEffect(Unit) {
                 while (true) {
-                    ui.model.syncNow()
+                    ui.model.everyMinute()
                     delay(SYNC_EVERY_MS)
                 }
             }

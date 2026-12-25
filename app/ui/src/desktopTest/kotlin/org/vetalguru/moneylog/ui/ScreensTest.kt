@@ -23,6 +23,7 @@ import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
 import org.junit.Test
 import org.vetalguru.moneylog.client.BackupFolder
+import org.vetalguru.moneylog.client.BankLine
 import org.vetalguru.moneylog.client.Store
 import org.vetalguru.moneylog.core.Claim
 import org.vetalguru.moneylog.jdbc.JdbcDb
@@ -193,6 +194,61 @@ class ScreensTest {
         shot("phone-copies")
         onNodeWithText("Загрузить копию").performScrollTo().performClick()
         onNodeWithText("Это не копия moneylog").assertIsDisplayed()
+    }
+
+    // What the bank would tell: a purchase typed by hand before, a known shop, a new one, a cash machine.
+    private fun Ui.fromBank() {
+        val now = System.currentTimeMillis()
+        fun line(id: String, amount: Long, words: String, mcc: Int = 0, days: Int = 0): BankLine {
+            val at = now - days * 86_400_000L - id.length
+            return BankLine(id, books.me, "my-card", at, amount, words, mcc)
+        }
+        model.store.addBank(
+            listOf(
+                line("a", -1_240_00, "Супермаркет 24", 5411),
+                line("bb", -1_520_00, "Заправка 7", 5541),
+                line("ccc", -289_00, "Новое место", 5999, days = 1),
+                line("dddd", -2_000_00, "Банкомат", 6011, days = 1),
+            ),
+        )
+    }
+
+    @Test
+    fun `purchases from the bank are sorted with taps`() = phone { ui ->
+        ui.fromBank()
+        onNodeWithText("Операции").performClick()
+        shot("phone-operations-bank")
+        onNodeWithText("Разобрать 4 покупки из банка").performClick()
+        shot("phone-inbox")
+        onNodeWithText("Это она").performClick()
+        onNodeWithText("Авто, моё").performClick()
+        onNodeWithText("Моя карта → Наличные").performScrollTo().performClick()
+        waitForIdle()
+        assertEquals(1, ui.inbox.size)
+        assertEquals(29_310_00L - 1_520_00 - 2_000_00, ui.books.balance(ui.books.account("my-card")!!))
+        onNodeWithText("Вернуть").performClick()
+        waitForIdle()
+        assertEquals(2, ui.inbox.size)
+        onNodeWithText("Что это было?").performScrollTo().performClick()
+        shot("phone-inbox-new")
+        onNodeWithText("Дом").performClick()
+        onNodeWithText("Записать").performClick()
+        waitForIdle()
+        assertEquals(listOf("Банкомат"), ui.inbox.map { it.line.description })
+        onNodeWithText("Не нужно").performClick()
+        onNodeWithText("Всё разобрано.").assertIsDisplayed()
+    }
+
+    @Test
+    fun `purchases from the bank on a computer`() = runDesktopComposeUiTest(width = 1280, height = 820) {
+        val ui = started()
+        ui.fromBank()
+        setContent { MoneylogApp(ui) }
+        onNodeWithText("Разобрать: 4").performClick()
+        shot("desktop-inbox")
+        onNodeWithText("Это она").assertIsDisplayed()
+        onNodeWithText("Операции").performClick()
+        onNodeWithText("Это она").assertDoesNotExist()
     }
 
     @Test
