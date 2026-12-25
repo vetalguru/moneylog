@@ -51,11 +51,15 @@ object Operations {
 
     /** What went to categories of spending, less refunds, in kopecks. */
     fun spent(books: Books, scope: Scope, month: String, category: String? = null): Long {
+        val sums = spentByCategory(books, scope, month)
+        return if (category == null) sums.values.sum() else sums[category] ?: 0
+    }
+
+    fun spentByCategory(books: Books, scope: Scope, month: String): Map<String, Long> {
         val income = Catalog.categories(books, income = true, hidden = true).map { it.id }.toSet()
         return books.operations.filter { it.date.startsWith(month) && it.type in spending && ofBook(books, it, scope) }
-            .sumOf { t ->
-                t.lines.filter { it.acc.isCategory && it.acc.id !in income && (category ?: it.acc.id) == it.acc.id }.sumOf { it.value }
-            }
+            .flatMap { it.lines }.filter { it.acc.isCategory && it.acc.id !in income }
+            .groupingBy { it.acc.id }.fold(0L) { sum, l -> sum + l.value }
     }
 
     private fun ofBook(books: Books, t: Tx, scope: Scope) = when (scope) {
