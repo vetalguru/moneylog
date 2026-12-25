@@ -161,7 +161,9 @@ private const val HUNDRED = 100 * WHOLE
 private const val FIRST = 10 * HUNDRED
 private const val LARGE = 50 * HUNDRED
 
-private fun step(sum: Long) = if (sum >= LARGE) 5 * HUNDRED else HUNDRED
+private const val WIDE_STEP = 5 * HUNDRED
+
+private fun step(sum: Long) = if (sum >= LARGE) WIDE_STEP else HUNDRED
 
 /** Up to a whole hundred. */
 private fun rounded(sum: Long) = (sum + HUNDRED - 1) / HUNDRED * HUNDRED
