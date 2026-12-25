@@ -16,6 +16,7 @@ import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.performClick
 import androidx.compose.ui.test.performScrollTo
 import androidx.compose.ui.test.performTextInput
+import androidx.compose.ui.test.performTextReplacement
 import androidx.compose.ui.test.runDesktopComposeUiTest
 import java.io.File
 import java.time.LocalDate
@@ -222,18 +223,42 @@ class ScreensTest {
     }
 
     @Test
+    fun `yesterday's purchase, balances at the start and a compensation on another day`() = phone { ui ->
+        for (k in listOf("9", "0")) onAllNodesWithText(k).onLast().performClick()
+        onNodeWithText("Кафе").performClick()
+        onNodeWithText("Моё").performClick()
+        onNodeWithText("Сегодня").performClick()
+        shot("phone-day")
+        onNodeWithText("Вчера").performClick()
+        onNodeWithText("Записать").performClick()
+        waitForIdle()
+        val yesterday = LocalDate.now().minusDays(1).toString()
+        assertEquals(yesterday, ui.books.operations.single { t -> t.lines.any { it.amount == -90_00L } }.date)
+
+        onAllNodesWithText("Счета").onLast().performClick()
+        onNodeWithText("Впиши, сколько сейчас на счетах").assertIsDisplayed()
+        onNodeWithText("Моя карта").performClick()
+        onAllNodes(hasSetTextAction()).onLast().performTextReplacement("10000")
+        shot("phone-balance")
+        onNodeWithText("Сохранить").performScrollTo().performClick()
+        waitForIdle()
+        assertEquals(10_000_00L, ui.books.balance(ui.books.account("my-card")!!))
+        onNodeWithText("Впиши, сколько сейчас на счетах").assertDoesNotExist()
+    }
+
+    @Test
     fun `limits on a computer`() = runDesktopComposeUiTest(width = 1280, height = 820) {
         val ui = started()
         val month = LocalDate.now().toString().take(7)
         Budget.set(model.store, true, "groceries", month, 1_500_00)
         Budget.set(model.store, true, "health", month, 2_000_00)
         setContent { MoneylogApp(ui) }
-        onNodeWithText("Лимиты: семейное").assertIsDisplayed()
+        onNodeWithText("Осталось: семейное").assertIsDisplayed()
         // 742 and the family's 860 of the split receipt.
-        onNodeWithText("Перерасход 102\u00A0₴").assertIsDisplayed()
+        onNodeWithText("\u2212102\u00A0₴").assertIsDisplayed()
         shot("desktop-operations-limits")
         onNodeWithText("Бюджет").performClick()
-        onNodeWithText("Семейное").performClick()
+        onAllNodesWithText("Семейное").onLast().performClick()
         shot("desktop-budget")
         onNodeWithText("Ещё 1\u00A0370\u00A0₴").assertIsDisplayed()
     }

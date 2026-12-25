@@ -129,9 +129,18 @@ fun OperationSheet(r: OperationRow) {
     var entry by remember(r.id) { mutableStateOf(Entry.of(halves, ui.books)) }
     val e = entry
     if (e == null) {
+        var picking by remember { mutableStateOf(false) }
         Sheet(close, name(r, w)) {
-            Line(sum(r), w.nearDay(r.date), below = details(r, w))
+            Line(sum(r), "", below = details(r, w))
+            // A compensation or a share is counted from debts, so its sum is not typed over: delete it and settle again.
+            DayButton(r.date) { picking = true }
             DeleteAndClose(r, close)
+        }
+        if (picking) {
+            DayPicker(r.date, { picking = false }) { day ->
+                ui.model.store.save(halves.map { it.copy(date = day) })
+                close()
+            }
         }
         return
     }

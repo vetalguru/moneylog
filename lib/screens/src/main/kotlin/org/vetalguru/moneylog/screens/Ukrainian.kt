@@ -91,6 +91,10 @@ object Ukrainian : Words {
     override val kind = "Вид"
     override val balanceNow = "Скільки там зараз"
     override val balanceHint = "Різниця із записами потрапить в операції"
+    override val openingHint = "Різниця запишеться як початковий залишок: це не витрата і не дохід."
+    override val fillBalances = "Впиши, скільки зараз на рахунках"
+    override val fillBalancesText = "Натисни на рахунок або конверт і введи суму. Можна будь-якого дня: записані витрати не завадять."
+    override val otherDay = "Інший день"
     override val newAccount = "Новий рахунок"
     override val closeAccount = "Більше не користуюся"
     override val reopenAccount = "Знову користуюся"
@@ -154,6 +158,7 @@ object Ukrainian : Words {
 
     override val budget = "Бюджет"
     override val limits = "Ліміти"
+    override val leftWord = "Залишилось"
     override val plan = "План"
     override val noLimits = "Лімітів поки немає"
     override val noLimitsText = "Постав суму на місяць для категорій, за якими хочеш стежити. Залишок буде видно просто під час введення."

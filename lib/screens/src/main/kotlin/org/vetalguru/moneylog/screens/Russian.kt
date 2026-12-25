@@ -91,6 +91,10 @@ object Russian : Words {
     override val kind = "Вид"
     override val balanceNow = "Сколько там сейчас"
     override val balanceHint = "Разница с записями попадёт в операции"
+    override val openingHint = "Разница запишется как начальный остаток: это не трата и не доход."
+    override val fillBalances = "Впиши, сколько сейчас на счетах"
+    override val fillBalancesText = "Нажми на счёт или конверт и введи сумму. Можно в любой день: записанные траты не помешают."
+    override val otherDay = "Другой день"
     override val newAccount = "Новый счёт"
     override val closeAccount = "Больше не использую"
     override val reopenAccount = "Снова использую"
@@ -154,6 +158,7 @@ object Russian : Words {
 
     override val budget = "Бюджет"
     override val limits = "Лимиты"
+    override val leftWord = "Осталось"
     override val plan = "План"
     override val noLimits = "Лимитов пока нет"
     override val noLimitsText = "Поставь сумму на месяц для категорий, за которыми хочешь следить. Остаток будет виден прямо при вводе."

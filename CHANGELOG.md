@@ -16,6 +16,14 @@ All notable changes, newest first. The format follows
   months beside the limits, and what an ordinary income leaves without a
   purpose.
 
+### Fixed
+
+- A balance told after the first purchases counted as an income or a purchase;
+  now it is what was on the account at the start.
+- The day of a purchase is a button, and stands in a computer's line too; a
+  compensation or a share can be moved to another day.
+- The accounts ask for the balances until one is there.
+
 ### Changed
 
 - On a phone the settings open from the corner of a screen; their place in
