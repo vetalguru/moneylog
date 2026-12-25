@@ -372,6 +372,7 @@ object Russian : Words {
     override fun overspent(sum: String) = "Перерасход $sum"
     override fun more(sum: String) = "Ещё $sum"
     override fun ofLimits(sum: String, month: String) = "из $sum на $month"
+    override fun canSpend(sum: String) = "Можно $sum в день"
     override fun perDay(sum: String) = "по $sum в день"
     override fun spentOf(spent: String, limit: String) = "$spent из $limit"
     override fun unplanned(sum: String) = "Не распределено $sum"

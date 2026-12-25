@@ -184,6 +184,12 @@ class Ui(val model: AppModel, val host: Host) {
         sorting = false
     }
 
+    /** An empty entry; what was typed and not recorded stays unless a category is asked for. */
+    fun goEntry(category: String?) {
+        if (category != null && !isNew) entry = model.pickCategory(model.newEntry(), category)
+        go(Tab.ENTRY)
+    }
+
     fun goPayments() {
         budgetPart = BudgetPart.PAYMENTS
         go(Tab.BUDGET)
