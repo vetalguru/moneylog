@@ -408,6 +408,7 @@ object Ukrainian : Words {
     override val withLimits = "Якщо триматися лімітів"
     override val whereFrom = "Звідки це число"
     override val haveNow = "Є зараз"
+    override val toSettle = "Розрахунки із сімʼєю"
     override val usualMonthIn = "Звичайний дохід за місяць"
     override val usualMonthOut = "Звичайні витрати за місяць"
     override val outlookHow =

@@ -54,9 +54,10 @@ class OutlookTest {
         assertEquals(6000_00L to 4000_00L, o.income to o.spending)
         // 40 000 came and 25 000 went; what is promised to the family is still on the card.
         assertEquals(15_000_00L, o.now)
-        assertEquals(17_000_00L, o.after(1).sum)
-        assertEquals(27_000_00L, o.after(6).sum)
-        assertEquals(39_000_00L, o.after(12).sum)
+        assertEquals("16 000 is promised to the family", -16_000_00L, o.settling)
+        assertEquals(1_000_00L, o.after(1).sum)
+        assertEquals(11_000_00L, o.after(6).sum)
+        assertEquals(23_000_00L, o.after(12).sum)
         assertEquals("the ordinary months are all alike", o.after(12).sum, o.after(12).low)
         assertNull(o.runsOut)
     }
@@ -66,10 +67,10 @@ class OutlookTest {
         months()
         val rent = desk.type("3500").copy(category = "groceries", whose = Whose.MINE, source = Source.From("my-card"), date = "2027-01-20", every = Every.MONTH)
         app.record(rent)
-        assertEquals("the larger of 3 000 and 3 500", 16_500_00L, mine().after(1).sum)
+        assertEquals("the larger of 3 000 and 3 500", 500_00L, mine().after(1).sum)
         val yearly = desk.type("2400").copy(category = "travel", whose = Whose.MINE, source = Source.From("my-card"), date = "2027-07-01", every = Every.YEAR)
         app.record(yearly)
-        assertEquals(15_000_00L + 12 * 1500_00L - 2400_00L, mine().after(12).sum)
+        assertEquals(-1_000_00L + 12 * 1500_00L - 2400_00L, mine().after(12).sum)
         assertEquals(listOf("groceries" to 3500_00L, "cafe" to 1000_00L, "travel" to 200_00L), mine().movers.map { it.category to it.perMonth })
         assertEquals(3500_00L, mine().movers.first().planned)
     }

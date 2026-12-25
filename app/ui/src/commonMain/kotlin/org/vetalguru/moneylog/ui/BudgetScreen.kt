@@ -175,6 +175,12 @@ private fun MonthPlan(shared: Boolean, month: String, alone: Boolean) {
     } else {
         Title(w.limitsAre(w.money(b.planned)))
     }
+    if (b.obligations.isNotEmpty()) {
+        Card {
+            Heading(w.obligations)
+            for (x in b.obligations) Line(x.name, w.money(x.sum))
+        }
+    }
     Card {
         for (l in b.plan) PlanRow(l, { typing = l }) { set(l.category.id, it) }
         val draft = b.plan.filter { it.limit == null && it.usual > 0 }

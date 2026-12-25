@@ -16,6 +16,19 @@ first screen.
 
 ### Added
 
+- What will be in a month, half a year and a year if everything goes on as it
+  does: the line with a band of doubt, the same with the limits kept to, where
+  the number comes from, what takes the most, and what less of it would give.
+  It is counted on the device, and says so when there is little to go by.
+- Purchases to save for: a price in hryvnias, dollars or euros, a day, a
+  picture. Money put aside stays on its account and is only no longer free;
+  the app says when there will be enough and what it takes to be in time.
+- Loans: what is left, when they end, what the interest costs, every payment
+  ahead, and what an extra payment changes. Equal payments, equal parts and
+  0%; only the interest is spending. A credit card can be kept as a sum.
+- Pictures of purchases and loans: made small and drawn anew on the device, so
+  no place or time of the photo is left in them; they go with the records.
+- The plan of a month counts loans by their whole payments, and what goals take.
 - A guide at the first start: what an account is and why, ready accounts of
   every kind with what is on them already, and what else the app can do. Each
   step can be passed by; Settings open it again.

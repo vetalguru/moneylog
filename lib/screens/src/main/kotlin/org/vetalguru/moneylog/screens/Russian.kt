@@ -406,6 +406,7 @@ object Russian : Words {
     override val withLimits = "Если держаться лимитов"
     override val whereFrom = "Откуда это число"
     override val haveNow = "Есть сейчас"
+    override val toSettle = "Расчёты с семьёй"
     override val usualMonthIn = "Обычный доход за месяц"
     override val usualMonthOut = "Обычные траты за месяц"
     override val outlookHow =

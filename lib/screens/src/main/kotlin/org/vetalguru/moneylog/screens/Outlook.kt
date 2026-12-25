@@ -4,6 +4,7 @@ import java.math.BigInteger
 import java.time.LocalDate
 import java.time.YearMonth
 import org.vetalguru.moneylog.client.Books
+import org.vetalguru.moneylog.core.Claim
 import org.vetalguru.moneylog.core.Currency
 
 /** How much the forecast can be trusted, by how much there is to go by. */
@@ -67,6 +68,13 @@ class Outlook(
     private val held = Rates(books).total(books.accounts.filter { it.book == book() && !it.closed })
     val now: Long = held.first
     val withoutRate: List<Currency> = held.second
+
+    /** What the other book will give to this one, or below zero take from it, once people settle up. Taken as settled within a month. */
+    val settling: Long = books.people.sumOf { p ->
+        // My own claims for my book, everyone's for the family's.
+        val fromFamily = books.claim(Claim.BACK, p.id) - books.claim(Claim.PLEDGE, p.id) - books.claim(Claim.BORROW, p.id)
+        if (shared) -fromFamily else fromFamily.takeIf { p.id == books.me } ?: 0
+    }
 
     // --- An ordinary month -----------------------------------------------
 
@@ -165,6 +173,7 @@ class Outlook(
     private fun points(limited: Boolean): List<OutlookPoint> {
         var sum = now
         return steps.mapIndexed { i, day ->
+            if (i == 1) sum += settling
             if (i > 0) sum += came(i) - spent(i, limited) - (bought[i] ?: 0)
             // Good and bad months even out: the doubt grows as a square root does.
             val doubt = root(i) * spread / ROOT_UNIT
