@@ -304,6 +304,97 @@ interface Words {
     fun planWas(sum: String): String
     fun stepOf(step: Int, all: Int): String
 
+    // The year ahead
+    val outlook: String
+    val outlookNone: String
+    val outlookRough: String
+    val outlookFair: String
+    val oneMonth: String
+    val halfYear: String
+    val asItGoes: String
+    val withLimits: String
+    val whereFrom: String
+    val haveNow: String
+    val usualMonthIn: String
+    val usualMonthOut: String
+    val outlookHow: String
+    val mostGoes: String
+    val inAYear: String
+    val whatIfLess: String
+    val pickCategoryLess: String
+    val lessPerMonth: String
+
+    // Goals and loans
+    val goals: String
+    val noGoals: String
+    val noGoalsText: String
+    val newGoal: String
+    val price: String
+    val wantedBy: String
+    val anyDay: String
+    val putMonthly: String
+    val optional: String
+    val linkTo: String
+    val putAside: String
+    val takeBack: String
+    val boughtIt: String
+    val moreImportant: String
+    val change: String
+    val putAsideText: String
+    val enoughNow: String
+    val neverAtThisPace: String
+    val lateForIt: String
+    val alreadyBought: String
+    val tooMuchBack: String
+    val loans: String
+    val newLoan: String
+    val owedNow: String
+    val owedNowHint: String
+    val annuity: String
+    val equalParts: String
+    val knowTerm: String
+    val knowPayment: String
+    val monthsLeft: String
+    val monthlyPayment: String
+    val monthlyPart: String
+    val nextPayment: String
+    val endlessLoan: String
+    val noTerms: String
+    val paidOff: String
+    val whatIfMore: String
+    val moreMonthly: String
+    val moreOnce: String
+    val shorterTerm: String
+    val smallerPayment: String
+    val allPayments: String
+    val loanText: String
+    val payFrom: String
+    val ofItInterest: String
+    val picture: String
+    val fromGallery: String
+    val takePhoto: String
+    val noPicture: String
+    val badPicture: String
+    val aboutOutlook: String
+    val aboutGoals: String
+    val obligations: String
+    fun willBe(day: String, sum: String): String
+    fun between(low: String, high: String): String
+    fun runsOut(day: String): String
+    fun lessGives(half: String, year: String): String
+    fun limitsGive(year: String): String
+    fun yearly(sum: String): String
+    fun savedOf(saved: String, price: String): String
+    fun readyBy(day: String): String
+    fun needed(sum: String, day: String): String
+    fun freeMoney(free: String, reserved: String): String
+    fun endsOn(day: String): String
+    fun interestLeft(sum: String): String
+    fun whatIfSooner(day: String, saved: String): String
+    fun whatIfSmaller(sum: String, saved: String): String
+    fun percentYear(percent: String): String
+    fun purchaseThen(name: String, day: String): String
+
     /** What an account of this kind is for. */
     fun about(t: AccountType): String
 
