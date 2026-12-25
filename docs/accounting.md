@@ -53,6 +53,13 @@ each one was.
 9. Balances are never stored. They are counted from the operations, so two
    devices cannot disagree about them.
 
+10. A loan is an account below zero. A payment of it is two records: the
+    interest, which is spending, and the rest, a transfer that makes the debt
+    smaller. If I pay a family loan from my card, the family owes me both.
+11. Money put aside for a purchase does not move. It is a mark that less of
+    what is on the accounts is free, and it is gone when the purchase is
+    recorded.
+
 ## Amounts
 
 Whole numbers of the smallest unit (kopecks, cents, satoshi). Each line has
