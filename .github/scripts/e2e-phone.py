@@ -79,25 +79,31 @@ def tap(text, **how):
     time.sleep(0.7)
 
 
-def keyboard(up):
+def keyboard(up, wait=15):
     """Waits for it: on a slow emulator "back" would come before the keyboard. The question itself fails at times there."""
-    for _ in range(30):
+    end = time.time() + wait
+    while time.time() < end:
         if (b"mInputShown=true" in adb("shell", "dumpsys", "input_method", check=False)) == up:
             time.sleep(0.5)
-            return
+            return True
         time.sleep(0.5)
-    raise SystemExit(f"the keyboard is {'not ' if up else 'still '}there")
+    return False
 
 
 def write(label, text):
     # The words above the field, then the field itself, which says the same.
     tap(label, last=True)
-    keyboard(True)
+    if not keyboard(True):
+        raise SystemExit("the keyboard is not there")
     adb("shell", "input", "text", text)
     time.sleep(0.5)
-    # Closed, or the cursor blinks and the screen is never still enough to read.
-    adb("shell", "input", "keyevent", "KEYCODE_BACK")
-    keyboard(False)
+    # Closed, or the cursor blinks and the screen is never still enough to read. A "back" can be lost.
+    for _ in range(3):
+        adb("shell", "input", "keyevent", "KEYCODE_BACK")
+        if keyboard(False, wait=6):
+            return
+    shot("failed")
+    raise SystemExit("the keyboard is still there")
 
 
 def scroll():
