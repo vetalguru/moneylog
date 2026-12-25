@@ -391,7 +391,7 @@ class ScreensTest {
 
         onAllNodesWithText("Дом").onFirst().performClick()
         shot("phone-payment")
-        onNodeWithText("Оплачено").performClick()
+        onAllNodesWithText("Оплачено").onLast().performClick()
         onAllNodesWithText("Записать").onLast().assertIsDisplayed()
         onNodeWithText("Закрыть").performClick()
         onAllNodesWithText("Дом").onFirst().performClick()
