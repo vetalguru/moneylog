@@ -288,7 +288,7 @@ class ScreensTest {
         onAllNodesWithText("Дом").onFirst().performClick()
         shot("phone-payment")
         onNodeWithText("Записать с другой суммой").performClick()
-        onNodeWithText("Записать").assertIsDisplayed()
+        onAllNodesWithText("Записать").onLast().assertIsDisplayed()
         onNodeWithText("Закрыть").performClick()
         onAllNodesWithText("Дом").onFirst().performClick()
         onNodeWithText("Удалить план").performScrollTo().performClick()
