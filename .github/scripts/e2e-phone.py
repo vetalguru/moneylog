@@ -281,7 +281,7 @@ shot("6-folder-both")
 if int(adb("shell", "getprop", "ro.build.version.sdk")) >= 30:
     adb("shell", "mkdir", "-p", "/sdcard/Documents/copies")
     tap("Settings")
-    scroll()
+    reach("Choose a folder")
     tap("Choose a folder")
     pick_folder()
     find("Documents/copies")
