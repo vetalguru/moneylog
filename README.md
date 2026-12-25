@@ -40,9 +40,9 @@ From [Releases](https://github.com/vetalguru/moneylog/releases):
 The first start asks for a name and nothing else. Settings → Copy in a file
 saves everything to one file and loads it on another device. Pick a folder
 there and the copies make themselves after every change; the app installed
-anew takes the newest one from it. To see the same
-records on a phone and a computer, run the server (below) and connect both
-in Settings.
+anew takes the newest one from it. The newest ten stay, one for each of the
+last 30 days and one for each month. To see the same records on a phone and a
+computer, run the server (below) and connect both in Settings.
 
 ### Purchases from monobank
 
@@ -60,7 +60,7 @@ wait under History → Sort; nothing is recorded without a tap.
 | `lib/core/` | the accounting rules, plain Kotlin with no dependencies |
 | `lib/client/` | the store on a device, sync, a copy in a file |
 | `lib/screens/` | what the screens hold and do, in Russian, Ukrainian and English |
-| `lib/jdbc/` | SQLite on a computer for `lib/client` |
+| `offline-sync/` | [the library](https://github.com/vetalguru/offline-sync) that keeps the records and syncs them, a git submodule |
 | `app/ui/` | the screens, Compose Multiplatform |
 | `app/android/`, `app/desktop/` | the phone app; the Linux and Windows app |
 | `server/` | the sync server: Go, SQLite |
@@ -69,6 +69,9 @@ wait under History → Sort; nothing is recorded without a tap.
 | `docs/` | how the books work |
 
 ## Build
+
+`git clone --recurse-submodules`, or `git submodule update --init` in a clone
+made without it.
 
 The Kotlin part, with JDK 17 or newer:
 
