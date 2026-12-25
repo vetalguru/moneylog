@@ -129,6 +129,21 @@ class Outlook(
         Catalog.categories(books, income = false, hidden = true).mapNotNull { c -> budget.limit(c.id, month.toString())?.let { c.id to it } }.toMap()
     }
 
+    /** Purchases that are saved for and will be made by then: the step and what each costs, in kopecks. */
+    val purchases: List<Pair<Int, GoalView>> by lazy {
+        Goals(books, shared, today).open.mapNotNull { v ->
+            val wanted = v.goal.body.by?.let(LocalDate::parse)
+            val day = v.ready?.let { if (wanted == null) it else maxOf(it, wanted) } ?: return@mapNotNull null
+            val step = steps.indexOfFirst { day <= it }.takeIf { it >= 0 } ?: return@mapNotNull null
+            maxOf(1, step) to v
+        }
+    }
+
+    private val bought: Map<Int, Long> by lazy {
+        val rates = Rates(books)
+        purchases.groupBy({ it.first }, { rates.worth(it.second.goal.body.currency, it.second.goal.body.price) ?: 0 }).mapValues { it.value.sum() }
+    }
+
     // --- The lines -------------------------------------------------------
 
     /** How much an ordinary month differs from another one. */
@@ -150,7 +165,7 @@ class Outlook(
     private fun points(limited: Boolean): List<OutlookPoint> {
         var sum = now
         return steps.mapIndexed { i, day ->
-            if (i > 0) sum += came(i) - spent(i, limited)
+            if (i > 0) sum += came(i) - spent(i, limited) - (bought[i] ?: 0)
             // Good and bad months even out: the doubt grows as a square root does.
             val doubt = root(i) * spread / ROOT_UNIT
             OutlookPoint(day, sum, sum - doubt, sum + doubt)

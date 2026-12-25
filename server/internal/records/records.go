@@ -5,6 +5,7 @@ package records
 
 import (
 	"bytes"
+	"encoding/base64"
 	"encoding/json"
 	"errors"
 	"fmt"
@@ -119,6 +120,40 @@ type Planned struct {
 	Note     string `json:"note,omitempty"`
 }
 
+// Goal is a purchase to save for.
+type Goal struct {
+	Name     string `json:"name"`
+	Price    int64  `json:"price"`
+	Currency string `json:"currency"`
+	By       string `json:"by,omitempty"`
+	Monthly  int64  `json:"monthly,omitempty"`
+	Order    int    `json:"order,omitempty"`
+	Link     string `json:"link,omitempty"`
+	Bought   string `json:"bought,omitempty"`
+}
+
+// Saving is money put aside for a goal, or taken back when below zero.
+type Saving struct {
+	Goal   string `json:"goal"`
+	Date   string `json:"date"`
+	Amount int64  `json:"amount"`
+}
+
+// Loan is how the debt on the account of the same id is paid back.
+type Loan struct {
+	Percent string `json:"percent"`
+	Kind    string `json:"kind"`
+	Next    string `json:"next"`
+	Months  int    `json:"months,omitempty"`
+	Payment int64  `json:"payment,omitempty"`
+	Total   int64  `json:"total,omitempty"`
+}
+
+// Picture is a small picture of the goal or the loan of the same id.
+type Picture struct {
+	JPEG string `json:"jpeg"`
+}
+
 // Kinds of records.
 const (
 	KindTx       = "tx"
@@ -128,6 +163,10 @@ const (
 	KindSetting  = "setting"
 	KindBank     = "bank"
 	KindPlanned  = "planned"
+	KindGoal     = "goal"
+	KindSaving   = "saving"
+	KindLoan     = "loan"
+	KindPicture  = "picture"
 )
 
 // Kinds of books.
@@ -165,11 +204,15 @@ const (
 	maxMCC     = 9999
 	base       = "UAH"
 	maxRemind  = 31
+	maxLink    = 500
+	maxMonths  = 600
+	maxPicture = 200_000
 )
 
 var (
-	idRe  = regexp.MustCompile(`^[A-Za-z0-9_-]{1,64}$`)
-	accRe = regexp.MustCompile(`^((a|c):[A-Za-z0-9_-]{1,64}|s:(back|pledge|borrow|given):[A-Za-z0-9_-]{1,64}|s:opening)$`)
+	idRe      = regexp.MustCompile(`^[A-Za-z0-9_-]{1,64}$`)
+	percentRe = regexp.MustCompile(`^\d{1,4}(\.\d{1,6})?$`)
+	accRe     = regexp.MustCompile(`^((a|c):[A-Za-z0-9_-]{1,64}|s:(back|pledge|borrow|given):[A-Za-z0-9_-]{1,64}|s:opening)$`)
 )
 
 func fail(field, msg string) *FieldError { return &FieldError{Field: field, Message: msg} }
@@ -221,6 +264,14 @@ func Validate(r Record, now time.Time) *FieldError {
 		err = check(r.Body, checkBank)
 	case KindPlanned:
 		err = check(r.Body, checkPlanned)
+	case KindGoal:
+		err = check(r.Body, checkGoal)
+	case KindSaving:
+		err = check(r.Body, checkSaving)
+	case KindLoan:
+		err = check(r.Body, checkLoan)
+	case KindPicture:
+		err = check(r.Body, checkPicture)
 	default:
 		return fail("kind", "is not known to this server: it may need an upgrade")
 	}
@@ -341,7 +392,7 @@ func checkAccount(a Account) *FieldError {
 	if err := checkName(a.Name); err != nil {
 		return err
 	}
-	if !oneOf(a.Type, "card", "cash", "deposit", "bond", "crypto", "other") {
+	if !oneOf(a.Type, "card", "cash", "deposit", "bond", "crypto", "other", "loan") {
 		return fail("type", "is not a type of account")
 	}
 	if !oneOf(a.Currency, currencies...) {
@@ -388,6 +439,71 @@ func checkBank(b Bank) *FieldError {
 		return fail("tx", "is not an id")
 	case b.Tx != "" && b.Skip:
 		return fail("skip", "it is recorded already")
+	}
+	return nil
+}
+
+func checkGoal(g Goal) *FieldError {
+	if err := checkName(g.Name); err != nil {
+		return err
+	}
+	switch {
+	case g.Price <= 0 || !bounded(g.Price):
+		return fail("price", "is out of range")
+	case !oneOf(g.Currency, currencies...):
+		return fail("currency", "is not a currency")
+	case g.By != "" && !validDate(g.By):
+		return fail("by", "is not a date")
+	case g.Monthly < 0 || !bounded(g.Monthly):
+		return fail("monthly", "is out of range")
+	case utf8.RuneCountInString(g.Link) > maxLink:
+		return fail("link", "is too long")
+	case g.Bought != "" && !idRe.MatchString(g.Bought):
+		return fail("bought", "is not an id")
+	}
+	return checkOrder(g.Order)
+}
+
+func checkSaving(s Saving) *FieldError {
+	switch {
+	case !idRe.MatchString(s.Goal):
+		return fail("goal", "is not an id")
+	case !validDate(s.Date):
+		return fail("date", "is not a date")
+	case s.Amount == 0 || !bounded(s.Amount):
+		return fail("amount", "is out of range")
+	}
+	return nil
+}
+
+func checkLoan(l Loan) *FieldError {
+	switch {
+	case !percentRe.MatchString(l.Percent):
+		return fail("percent", "is not a rate")
+	case !oneOf(l.Kind, "annuity", "equal_parts"):
+		return fail("kind", "must be annuity or equal_parts")
+	case !validDate(l.Next):
+		return fail("next", "is not a date")
+	case l.Months < 0 || l.Months > maxMonths:
+		return fail("months", "is out of range")
+	case l.Payment < 0 || !bounded(l.Payment):
+		return fail("payment", "is out of range")
+	case (l.Months == 0) == (l.Payment == 0):
+		return fail("months", "either months or payment")
+	case l.Total < 0 || !bounded(l.Total):
+		return fail("total", "is out of range")
+	}
+	return nil
+}
+
+// A picture is small and nothing but a JPEG: the clients show it as it is.
+func checkPicture(p Picture) *FieldError {
+	if len(p.JPEG) > maxPicture {
+		return fail("jpeg", "is too large")
+	}
+	b, err := base64.StdEncoding.DecodeString(p.JPEG)
+	if err != nil || len(p.JPEG) > 0 && !bytes.HasPrefix(b, []byte{0xFF, 0xD8, 0xFF}) {
+		return fail("jpeg", "is not a JPEG in Base64")
 	}
 	return nil
 }
