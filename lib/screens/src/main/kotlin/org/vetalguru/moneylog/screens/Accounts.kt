@@ -34,14 +34,21 @@ object Accounts {
         val recorded = books.balance(account)
         return when {
             counted == recorded -> null
-            !isOpened(books, account.id) -> rules.opening(facts.copy(date = start(books, account.id, facts.date)), account.ref, counted - recorded, rate)
+            !isOpened(books, account.id) -> rules.opening(
+                facts.copy(date = start(books, account.id, facts.date)),
+                account.ref,
+                counted - recorded,
+                rate,
+            )
             else -> rules.adjust(facts, account.ref, recorded, counted, OTHER, rate)
         }
     }
 
     // It was there before the first purchase.
-    private fun start(books: Books, account: String, today: String): String =
-        books.operations.filter { t -> t.lines.any { it.acc.isAccount && it.acc.id == account } }.minOfOrNull { it.date }?.let { minOf(it, today) } ?: today
+    private fun start(books: Books, account: String, today: String): String = books.operations.filter { t ->
+        t.lines.any { it.acc.isAccount && it.acc.id == account }
+    }.minOfOrNull { it.date }?.let { minOf(it, today) }
+        ?: today
 
     /** The rate of the latest operation in [currency], to offer it again. */
     fun lastRate(books: Books, currency: Currency): String {
