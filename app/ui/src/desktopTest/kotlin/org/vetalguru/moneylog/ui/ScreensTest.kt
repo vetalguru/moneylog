@@ -284,9 +284,8 @@ class ScreensTest {
         for (language in listOf("ru", "uk", "en")) ScreensTest().ahead(language)
     }
 
-    private fun ahead(language: String) {
-        model.language = language
-        started()
+    /** Five months of a made-up life, two things to save for and a loan. */
+    private fun aLife() {
         val today = LocalDate.now()
         val store = model.store
         for (n in 1L..5) {
@@ -307,6 +306,13 @@ class ScreensTest {
         val terms = LoanBody("18.5", "annuity", today.plusDays(9).toString(), months = 14, total = 48_000_00)
         model.saveLoan(laptop, 36_000_00, terms, "my-card")
         store.setPicture(store.books.mine!!, laptop.id, photo)
+    }
+
+    private fun ahead(language: String) {
+        model.language = language
+        started()
+        aLife()
+        val today = LocalDate.now()
         val w = Words.of(language)
         for ((theme, width) in listOf("light" to 360, "dark" to 360, "light" to 1280)) {
             runDesktopComposeUiTest(width = width, height = if (width == 360) 3000 else 1700) {
@@ -333,7 +339,7 @@ class ScreensTest {
                 onNodeWithText(w.saveChange).performScrollTo().performClick()
                 waitForIdle()
                 assertEquals("nothing is doubled", 1, model.books.planned.size)
-                assertEquals(-36_000_00L, model.books.balance(model.books.account(laptop.id)!!))
+                assertEquals(-36_000_00L, model.books.balance(model.books.accounts.single { it.type == AccountType.LOAN }))
 
                 onAllNodesWithText(w.boughtIt).onFirst().performScrollTo().performClick()
                 waitForIdle()

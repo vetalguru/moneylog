@@ -133,7 +133,8 @@ private fun WhereFrom(o: Outlook) {
     Card {
         Heading(w.whereFrom)
         val unknown = o.withoutRate.joinToString(", ") { it.sign }
-        val notes = listOfNotNull(w.minusLoans(w.whole(o.loans)).takeIf { o.loans > 0 }, w.withoutRate(unknown).takeIf { unknown.isNotEmpty() })
+        val loans = if (o.loans > 0) w.minusLoans(w.whole(o.loans)) else null
+        val notes = listOfNotNull(loans, if (unknown.isEmpty()) null else w.withoutRate(unknown))
         Line(w.haveNow, w.whole(o.now), below = notes.joinToString(", "))
         if (o.settling != 0L) Line(w.toSettle, (if (o.settling > 0) "+" else "") + w.whole(o.settling))
         Line(w.usualMonthIn, "+" + w.whole(o.income))
