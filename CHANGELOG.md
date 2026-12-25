@@ -6,6 +6,14 @@ All notable changes, newest first. The format follows
 
 ## [Unreleased]
 
+## [0.4.0] - 2026-12-25
+
+On Android this version does not install over an earlier one: until there is a
+permanent key, every build is signed with its own. Pick a folder under
+Settings → Copy in a file and see that a copy is there, remove the old
+version, install this one, and choose "I have a folder with copies" on its
+first screen.
+
 ### Added
 
 - A guide at the first start: what an account is and why, ready accounts of
