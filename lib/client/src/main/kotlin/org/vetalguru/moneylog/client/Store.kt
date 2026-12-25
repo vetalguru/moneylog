@@ -207,7 +207,9 @@ class Store(private val db: Db, private val now: () -> Long = System::currentTim
     // --- A copy in a file ------------------------------------------------
 
     @Synchronized
-    fun backup(): Backup = db.transaction { Backup(exportedAt = now(), books = ownBooks(), records = select("1 = 1 ORDER BY kind, id, book")) }
+    fun backup(): Backup = db.transaction {
+        Backup(exportedAt = now(), books = ownBooks(), records = select("1 = 1 ORDER BY kind, id, book"))
+    }
 
     /**
      * Takes in a copy: into an empty device as it is, otherwise into the
