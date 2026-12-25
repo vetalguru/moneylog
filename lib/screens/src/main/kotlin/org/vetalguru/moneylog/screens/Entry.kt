@@ -1,0 +1,381 @@
+package org.vetalguru.moneylog.screens
+
+import java.math.BigDecimal
+import java.math.RoundingMode
+import org.vetalguru.moneylog.client.Account
+import org.vetalguru.moneylog.client.Books
+import org.vetalguru.moneylog.core.Acc
+import org.vetalguru.moneylog.core.AccountRef
+import org.vetalguru.moneylog.core.Amounts
+import org.vetalguru.moneylog.core.Claim
+import org.vetalguru.moneylog.core.Currency
+import org.vetalguru.moneylog.core.Facts
+import org.vetalguru.moneylog.core.Part
+import org.vetalguru.moneylog.core.Payer
+import org.vetalguru.moneylog.core.Rate
+import org.vetalguru.moneylog.core.Rules
+import org.vetalguru.moneylog.core.Tx
+import org.vetalguru.moneylog.core.TxType
+
+enum class Mode { EXPENSE, INCOME, TRANSFER }
+
+/** Who bears a purchase in the end. */
+enum class Whose { MINE, SHARED, SPLIT }
+
+/** Which number the keypad types into. */
+enum class Field { AMOUNT, OWN, RECEIVED, RATE }
+
+/** Where the money comes from: an account, or a person whose own accounts are not here. */
+sealed interface Source {
+    data class From(val account: String) : Source
+    data class Someone(val person: String) : Source
+}
+
+/** What still keeps an operation from being recorded. */
+enum class Missing {
+    AMOUNT,
+    CATEGORY,
+    SOURCE,
+    TARGET,
+    SAME_ACCOUNT,
+    RATE,
+    RECEIVED,
+
+    /** My part is larger than the whole receipt. */
+    OWN_PART,
+
+    /** Someone else's personal spending is not ours to record. */
+    NOT_YOURS,
+
+    /** Common money goes to a person only against what the family owes them. */
+    NOTHING_OWED,
+
+    /** The two books meet in hryvnias. */
+    HRYVNIAS_ONLY,
+}
+
+/** What the button will do. */
+sealed interface Plan {
+    data class Not(val missing: Missing) : Plan
+
+    /** [operations] are saved together, each with its halves. */
+    data class Ready(val operations: List<List<Tx>>, val effect: Effect = Effect.None) : Plan
+}
+
+/** What recording it changes between me and the family, in kopecks. */
+sealed interface Effect {
+    data object None : Effect
+    data class FamilyOwesMe(val amount: Long) : Effect
+    data class FamilyOwes(val person: String, val amount: Long) : Effect
+    data class IOwe(val amount: Long) : Effect
+    data class Shared(val toFamily: Long, val left: Long) : Effect
+    data class Settles(val claim: Claim, val amount: Long) : Effect
+    data object Gift : Effect
+}
+
+/**
+ * The entry screen: what is typed and chosen so far. Never changes: every
+ * tap makes the next one. [plan] turns it into operations.
+ */
+data class Entry(
+    val date: String,
+    val mode: Mode = Mode.EXPENSE,
+    val amount: String = "",
+    /** My part of a receipt that is split. */
+    val own: String = "",
+    /** What arrives when the two accounts hold different currencies. */
+    val received: String = "",
+    /** Hryvnias for one unit of the source's currency. */
+    val rate: String = "",
+    val field: Field = Field.AMOUNT,
+    val category: String? = null,
+    val whose: Whose = Whose.SHARED,
+    val source: Source? = null,
+    val target: String? = null,
+    val party: String = "",
+    val note: String = "",
+    /** The operation being changed; null for a new one. */
+    val id: String? = null,
+    /** The per cent promised when the income was recorded, if it is being changed. */
+    val sharePercent: Int? = null,
+) {
+    /** A key of the keypad: a digit, `00`, `,`, `+`, `=`, [CLEAR] or [BACK]. */
+    fun press(key: String): Entry = with(field, Keypad.press(value(field), key, currencyDigits(field)))
+
+    fun value(f: Field) = when (f) {
+        Field.AMOUNT -> amount
+        Field.OWN -> own
+        Field.RECEIVED -> received
+        Field.RATE -> rate
+    }
+
+    fun with(f: Field, text: String) = when (f) {
+        Field.AMOUNT -> copy(amount = text)
+        Field.OWN -> copy(own = text)
+        Field.RECEIVED -> copy(received = text)
+        Field.RATE -> copy(rate = text)
+    }
+
+    // Satoshi need eight digits after the comma, a rate four.
+    private fun currencyDigits(f: Field) = if (f == Field.RATE) RATE_DIGITS else MOST_DIGITS
+
+    fun inMode(m: Mode) = if (m == mode) this else copy(mode = m, category = null, field = Field.AMOUNT, own = "", received = "")
+
+    /** Picks who bears it; a split receipt goes on with my part. */
+    fun borneBy(w: Whose) = copy(
+        whose = w,
+        field = if (w ==
+            Whose.SPLIT
+        ) {
+            Field.OWN
+        } else {
+            Field.AMOUNT
+        },
+        own = if (w == Whose.SPLIT) own else "",
+    )
+
+    fun currency(books: Books): Currency = sourceAccount(books)?.currency ?: Currency.BASE
+
+    /** The whole sum in the smallest units, if it is one. */
+    fun total(books: Books): Long? = Amounts.parse(amount, currency(books))
+
+    fun sourceAccount(books: Books): Account? = (source as? Source.From)?.let { books.account(it.account) }
+    fun targetAccount(books: Books): Account? = target?.let(books::account)
+
+    /** Whether the rate has to be known: a foreign currency meets hryvnias. */
+    fun needsRate(books: Books): Boolean {
+        val from = currency(books)
+        if (from == Currency.BASE) return false
+        val to = targetAccount(books)?.currency
+        return mode != Mode.TRANSFER || (to != null && to != Currency.BASE)
+    }
+
+    fun needsReceived(books: Books): Boolean {
+        val to = targetAccount(books) ?: return false
+        return mode == Mode.TRANSFER && to.currency != currency(books)
+    }
+
+    fun plan(books: Books, rules: Rules, newId: () -> String): Plan = try {
+        val ready = Planner(this, books, rules, newId)
+        when (mode) {
+            Mode.EXPENSE -> ready.expense()
+            Mode.INCOME -> ready.income()
+            Mode.TRANSFER -> ready.transfer()
+        }
+    } catch (e: NotYet) {
+        Plan.Not(e.missing)
+    }
+
+    /** The next one after this was recorded: the same place and account, a new sum. */
+    fun next() = Entry(
+        date = date,
+        mode = mode,
+        source = source,
+        target = target,
+        whose = if (whose ==
+            Whose.SPLIT
+        ) {
+            Whose.SHARED
+        } else {
+            whose
+        },
+    )
+
+    companion object {
+        const val CLEAR = "C"
+        const val BACK = "<"
+        private const val RATE_DIGITS = 4
+        private const val MOST_DIGITS = 8
+        private const val PERCENT = 100
+
+        /** Opens a recorded operation for a change. Null when only its deletion makes sense. */
+        fun of(halves: List<Tx>, books: Books): Entry? {
+            val t = halves.firstOrNull() ?: return null
+            val base = Entry(date = t.date, party = t.party, note = t.note, id = t.id)
+            return when (t.type) {
+                TxType.EXPENSE -> base.expense(halves, books)
+                TxType.INCOME -> base.income(halves, books)
+                TxType.TRANSFER -> base.transfer(t, books)
+                else -> null
+            }
+        }
+
+        private fun Entry.expense(halves: List<Tx>, books: Books): Entry? {
+            val lines = halves.flatMap { t -> t.lines.map { t to it } }
+            val parts = lines.filter { it.second.acc.isCategory }
+            val category = parts.map { it.second.acc.id }.distinct().singleOrNull() ?: return null
+            val paid = lines.singleOrNull { it.second.acc.isAccount }?.second
+            val shared = parts.filter { it.first.book == books.family }.sumOf { it.second.value }
+            val mine = parts.filter { it.first.book == books.mine }.sumOf { it.second.value }
+            val currency = paid?.currency ?: Currency.BASE
+            val total = paid?.let { -it.amount } ?: shared
+            val payer = halves.find { it.book == books.family }?.payer.orEmpty()
+            return copy(
+                mode = Mode.EXPENSE,
+                category = category,
+                amount = typed(total, currency),
+                own = if (shared > 0 && mine > 0) typed(part(total, mine, shared + mine), currency) else "",
+                whose = if (shared == 0L) {
+                    Whose.MINE
+                } else if (mine == 0L) {
+                    Whose.SHARED
+                } else {
+                    Whose.SPLIT
+                },
+                source = paid?.let { Source.From(it.acc.id) } ?: Source.Someone(payer),
+                rate = paid?.let { rate(it.amount, it.value, currency) }.orEmpty(),
+            )
+        }
+
+        private fun Entry.income(halves: List<Tx>, books: Books): Entry? {
+            val lines = halves.flatMap { it.lines }
+            val category = lines.singleOrNull { it.acc.isCategory }?.acc?.id ?: return null
+            val got = lines.singleOrNull { it.acc.isAccount } ?: return null
+            val promised = lines.find { it.acc == Acc.claim(Claim.PLEDGE, books.me) }?.value ?: 0
+            return copy(
+                mode = Mode.INCOME,
+                category = category,
+                amount = typed(got.amount, got.currency),
+                source = Source.From(got.acc.id),
+                rate = rate(got.amount, got.value, got.currency),
+                sharePercent = part(PERCENT.toLong(), kotlin.math.abs(promised), got.value).toInt(),
+            )
+        }
+
+        private fun Entry.transfer(t: Tx, books: Books): Entry? {
+            val from = t.lines.singleOrNull { it.amount < 0 } ?: return null
+            val to = t.lines.singleOrNull { it.amount > 0 } ?: return null
+            if (books.account(from.acc.id) == null || books.account(to.acc.id) == null) return null
+            return copy(
+                mode = Mode.TRANSFER,
+                amount = typed(-from.amount, from.currency),
+                received = if (from.currency == to.currency) "" else typed(to.amount, to.currency),
+                source = Source.From(from.acc.id),
+                target = to.acc.id,
+                rate = rate(from.amount, from.value, from.currency),
+            )
+        }
+
+        /** A sum as the keypad would have typed it. */
+        fun typed(minor: Long, currency: Currency): String =
+            BigDecimal(minor).movePointLeft(currency.digits).stripTrailingZeros().toPlainString().replace('.', ',')
+
+        private fun part(whole: Long, some: Long, of: Long): Long =
+            BigDecimal(whole).multiply(BigDecimal(some)).divide(BigDecimal(of), 0, RoundingMode.HALF_UP).toLong()
+
+        private fun rate(amount: Long, value: Long, currency: Currency): String {
+            if (currency == Currency.BASE || amount == 0L) return ""
+            val units = BigDecimal(amount).movePointLeft(currency.digits)
+            return BigDecimal(value).movePointLeft(Currency.BASE.digits).divide(units, RATE_DIGITS, RoundingMode.HALF_UP)
+                .stripTrailingZeros().toPlainString().replace('.', ',')
+        }
+    }
+}
+
+private class NotYet(val missing: Missing) : Exception(missing.name)
+
+private fun not(m: Missing): Nothing = throw NotYet(m)
+
+/** Applies the accounting rules to what was typed. */
+private class Planner(private val e: Entry, private val books: Books, private val rules: Rules, private val newId: () -> String) {
+    private val facts = Facts(e.id ?: newId(), e.date, e.party.trim(), e.note.trim())
+
+    fun expense(): Plan {
+        val total = e.total(books) ?: not(Missing.AMOUNT)
+        val category = e.category ?: not(Missing.CATEGORY)
+        val payer = payer()
+        val own = when (e.whose) {
+            Whose.MINE -> total
+            Whose.SHARED -> 0
+            Whose.SPLIT -> Amounts.parse(e.own, e.currency(books)) ?: not(Missing.OWN_PART)
+        }
+        if (e.whose == Whose.SPLIT && own >= total) not(Missing.OWN_PART)
+        if (payer is Payer.Other && own > 0) not(Missing.NOT_YOURS)
+        val parts = listOf(Part(category, total - own, shared = true), Part(category, own, shared = false)).filter { it.amount > 0 }
+        val rate = rate()
+        val txs = rules.expense(facts, payer, parts, rate)
+        val shared = rate.valueOf(total) - rate.valueOf(own)
+        val effect = when {
+            payer is Payer.Me && shared > 0 -> Effect.FamilyOwesMe(shared)
+            payer is Payer.Other -> Effect.FamilyOwes(payer.person, shared)
+            payer is Payer.Common && own > 0 -> Effect.IOwe(rate.valueOf(own))
+            else -> Effect.None
+        }
+        return Plan.Ready(listOf(txs), effect)
+    }
+
+    private fun payer(): Payer = when (val s = e.source) {
+        null -> not(Missing.SOURCE)
+        is Source.Someone -> Payer.Other(s.person)
+        is Source.From -> account(s.account).let { if (it.book == books.family) Payer.Common(it) else Payer.Me(it) }
+    }
+
+    fun income(): Plan {
+        val amount = e.total(books) ?: not(Missing.AMOUNT)
+        val s = e.source ?: not(Missing.SOURCE)
+        // Someone's share arrives as common money: which account is the target.
+        if (s is Source.Someone) {
+            val to = hryvnias(e.target ?: not(Missing.TARGET))
+            return Plan.Ready(listOf(rules.giftFromOther(facts, s.person, to, amount)), Effect.Gift)
+        }
+        val to = account((s as Source.From).account)
+        val category = e.category ?: not(Missing.CATEGORY)
+        if (to.book == books.family) return Plan.Ready(listOf(rules.commonIncome(facts, to, category, amount, rate())))
+        val percent = e.sharePercent ?: books.sharePercent
+        val txs = rules.income(facts, to, category, amount, percent, rate())
+        val value = rate().valueOf(amount)
+        val promised = txs.flatMap { it.lines }.find { it.acc == Acc.claim(Claim.PLEDGE, books.me) }?.value ?: 0
+        val share = kotlin.math.abs(promised)
+        return Plan.Ready(listOf(txs), if (share == 0L) Effect.None else Effect.Shared(share, value - share))
+    }
+
+    fun transfer(): Plan {
+        val amount = e.total(books) ?: not(Missing.AMOUNT)
+        val from = account((e.source as? Source.From ?: not(Missing.SOURCE)).account)
+        val to = account(e.target ?: not(Missing.TARGET))
+        if (from.id == to.id) not(Missing.SAME_ACCOUNT)
+        if (from.book != to.book) {
+            if (from.currency != Currency.BASE || to.currency != Currency.BASE) not(Missing.HRYVNIAS_ONLY)
+            return if (from.book == books.family) back(from, to, amount) else intoCommon(from, to, amount)
+        }
+        if (from.currency == to.currency) {
+            val value = if (from.currency == Currency.BASE) null else rate().valueOf(amount)
+            return Plan.Ready(listOf(rules.transfer(facts, from, to, amount, amount, value)))
+        }
+        val received = Amounts.parse(e.received, to.currency) ?: not(Missing.RECEIVED)
+        val value = if (from.currency == Currency.BASE || to.currency == Currency.BASE) null else rate().valueOf(amount)
+        return Plan.Ready(listOf(rules.transfer(facts, from, to, amount, received, value)))
+    }
+
+    // The family gives me back what I paid for it.
+    private fun back(from: AccountRef, to: AccountRef, amount: Long): Plan {
+        val owed = books.claim(Claim.BACK, books.me)
+        if (amount > owed) not(Missing.NOTHING_OWED)
+        return Plan.Ready(listOf(rules.compensate(facts, from, to, amount, owed)), Effect.Settles(Claim.BACK, amount))
+    }
+
+    // What I promised goes first, oldest income first; the rest is a gift.
+    // What I took for myself is returned on the family screen: nothing here
+    // decides for the person which of the two debts they mean.
+    private fun intoCommon(from: AccountRef, to: AccountRef, amount: Long): Plan {
+        val (settled, rest) = Settling.passOn(books, rules, facts, from, to, amount, newId)
+        val gift = if (rest ==
+            0L
+        ) {
+            emptyList()
+        } else {
+            listOf(rules.gift(if (settled.isEmpty()) facts else facts.copy(id = newId()), from, to, rest))
+        }
+        val effect = if (settled.isEmpty()) Effect.Gift else Effect.Settles(Claim.PLEDGE, amount - rest)
+        return Plan.Ready(settled + gift, effect)
+    }
+
+    private fun account(id: String): AccountRef = books.account(id)?.ref ?: not(Missing.SOURCE)
+    private fun hryvnias(id: String) = account(id).also { if (it.currency != Currency.BASE) not(Missing.HRYVNIAS_ONLY) }
+
+    private fun rate(): Rate {
+        val c = e.currency(books)
+        if (c == Currency.BASE) return Rate.BASE
+        return Rate(c, Keypad.number(e.rate)?.takeIf { it.signum() > 0 } ?: not(Missing.RATE))
+    }
+}

@@ -14,7 +14,7 @@ import kotlinx.serialization.SerializationException
 data class Backup(
     @EncodeDefault val format: String = FORMAT,
     @EncodeDefault val version: Int = VERSION,
-    @SerialName("made_at") val madeAt: Long,
+    @SerialName("exported_at") val exportedAt: Long,
     val books: List<Book>,
     val records: List<Record>,
 ) {
@@ -35,7 +35,7 @@ data class Backup(
     }
 
     companion object {
-        const val FORMAT = "moneylog"
+        const val FORMAT = "moneylog-backup"
         const val VERSION = 1
 
         /** Null when [text] is not a copy that this version can read. */

@@ -1,0 +1,258 @@
+package org.vetalguru.moneylog.screens
+
+import java.io.IOException
+import java.time.LocalDate
+import java.util.concurrent.Executor
+import org.vetalguru.moneylog.client.ApiClient
+import org.vetalguru.moneylog.client.ApiException
+import org.vetalguru.moneylog.client.Backup
+import org.vetalguru.moneylog.client.Books
+import org.vetalguru.moneylog.client.NotMoneylogException
+import org.vetalguru.moneylog.client.Person
+import org.vetalguru.moneylog.client.ServerUrl
+import org.vetalguru.moneylog.client.Settings
+import org.vetalguru.moneylog.client.Store
+import org.vetalguru.moneylog.client.SyncEngine
+import org.vetalguru.moneylog.core.Currency
+
+/** What this device keeps for itself and never syncs: the server, its key, the language, the theme. */
+interface Prefs {
+    operator fun get(key: String): String?
+
+    /** Null removes it. */
+    operator fun set(key: String, value: String?)
+}
+
+enum class SyncProblem {
+    UNREACHABLE,
+    SIGN_IN_AGAIN,
+    WRONG_PASSWORD,
+    BAD_ADDRESS,
+    HTTPS_ONLY,
+    SERVER,
+
+    /** The records here belong to another user of the same server. */
+    OTHER_ACCOUNT,
+}
+
+data class SyncState(
+    /** The connected server's address, or null. */
+    val server: String? = null,
+    val login: String? = null,
+    val running: Boolean = false,
+    val last: Long? = null,
+    val waiting: Int = 0,
+    val problem: SyncProblem? = null,
+)
+
+/**
+ * The whole app behind the screens. [background] runs what waits for the
+ * network, one thing after another. [changed] is called after anything here
+ * is new, from any thread.
+ */
+class AppModel(
+    val store: Store,
+    private val prefs: Prefs,
+    private val background: Executor,
+    private val today: () -> LocalDate = LocalDate::now,
+    private val deviceName: String = "device",
+    private val api: (String, String?) -> ApiClient = { url, token -> ApiClient(url, token) },
+) {
+    var changed: () -> Unit = {}
+
+    @Volatile
+    var sync = SyncState()
+        private set
+
+    val books: Books get() = store.books
+
+    init {
+        refresh { it }
+        store.onChange {
+            refresh { it }
+            if (sync.server != null) syncNow()
+        }
+    }
+
+    /** Before the first entry the screens ask to start, to load a copy or to connect a server. */
+    val isNew: Boolean get() = store.isEmpty
+
+    // --- The start -------------------------------------------------------
+
+    /** Opens the books with no server and no sign-in. */
+    fun start(w: Words, name: String, sharePercent: Int, someone: String) {
+        store.start(Catalog.starter(w, name.trim(), sharePercent))
+        if (someone.isNotBlank()) addPerson(someone)
+    }
+
+    fun addPerson(name: String) = store.save(Person(store.newOperationId(), name))
+
+    // --- Entry -----------------------------------------------------------
+
+    /** An empty entry with the account of the last one. */
+    fun newEntry(): Entry {
+        val last = prefs[LAST_SOURCE]?.takeIf { id -> Catalog.accounts(books).any { it.id == id } }
+        val source = last ?: Catalog.accounts(books).firstOrNull()?.id
+        return withRate(Entry(date = today().toString(), source = source?.let { Source.From(it) }))
+    }
+
+    /** Picks a category: who bears it follows the last purchase in it. */
+    fun pickCategory(e: Entry, category: String): Entry {
+        val next = e.copy(category = category)
+        if (e.mode != Mode.EXPENSE || e.id != null || e.whose == Whose.SPLIT || e.source is Source.Someone) return next
+        val before = prefs[WHOSE + category]?.let { v -> Whose.entries.find { it.name == v } } ?: return next
+        return next.copy(whose = before)
+    }
+
+    /** Picks an account; its currency brings the last known rate along. */
+    fun pickSource(e: Entry, s: Source): Entry = withRate(e.copy(source = s, rate = ""))
+
+    private fun withRate(e: Entry): Entry {
+        val currency = e.currency(books)
+        return if (currency == Currency.BASE || e.rate.isNotEmpty()) e else e.copy(rate = Accounts.lastRate(books, currency))
+    }
+
+    fun plan(e: Entry): Plan = e.plan(books, store.rules(), store::newOperationId)
+
+    /** Records it and returns the next empty entry, or null when something is missing. */
+    fun record(e: Entry): Entry? {
+        val ready = plan(e) as? Plan.Ready ?: return null
+        store.saveAll(ready.operations)
+        (e.source as? Source.From)?.let { prefs[LAST_SOURCE] = it.account }
+        if (e.mode == Mode.EXPENSE && e.whose != Whose.SPLIT) prefs["$WHOSE${e.category}"] = e.whose.name
+        return withRate(e.next().copy(date = if (e.id == null) e.date else today().toString()))
+    }
+
+    // --- The server ------------------------------------------------------
+
+    /** Signs in and starts to sync. What is here and what is there join; nothing is lost. */
+    fun connect(address: String, login: String, password: String) {
+        val url = when (val r = ServerUrl.parse(address)) {
+            is ServerUrl.Result.Ok -> r.url
+
+            is ServerUrl.Result.Error -> {
+                refresh { it.copy(problem = if (r.reason == "https_only") SyncProblem.HTTPS_ONLY else SyncProblem.BAD_ADDRESS) }
+                return
+            }
+        }
+        refresh { it.copy(running = true, problem = null) }
+        background.execute {
+            val problem = attempt(signingIn = true) {
+                val answer = api(url, null).login(login.trim(), password, deviceName)
+                val (oldUrl, oldLogin) = prefs[ACCOUNT]?.split(' ') ?: listOf(null, null)
+                if (oldUrl == url && oldLogin != answer.user.login) {
+                    api(url, answer.token).logout()
+                    throw OtherAccountException()
+                }
+                // A new server has seen nothing of this.
+                if (oldUrl != null && oldUrl != url) store.forgetServer()
+                prefs[ACCOUNT] = "$url ${answer.user.login}"
+                prefs[TOKEN] = answer.token
+                prefs[LOGIN] = answer.user.login
+                prefs[SERVER] = url
+                SyncEngine(store, api(url, answer.token)).run()
+            }
+            refresh { it.copy(running = false, problem = problem) }
+        }
+    }
+
+    /** Ends this device's key. All records stay here and there. */
+    fun disconnect() {
+        val url = prefs[SERVER]
+        val token = prefs[TOKEN]
+        listOf(SERVER, TOKEN, LOGIN).forEach { prefs[it] = null }
+        refresh { it.copy(problem = null) }
+        if (url != null && token != null) background.execute { attempt { api(url, token).logout() } }
+    }
+
+    /** One sync now, if a server is connected and none is running. */
+    fun syncNow() {
+        val url = prefs[SERVER] ?: return
+        val token = prefs[TOKEN] ?: return
+        synchronized(this) {
+            if (sync.running) return
+            sync = sync.copy(running = true)
+        }
+        changed()
+        background.execute {
+            val problem = attempt { SyncEngine(store, api(url, token)).run() }
+            refresh { it.copy(running = false, problem = problem) }
+            // Recorded while this one was finishing.
+            if (problem == null && sync.waiting > 0) syncNow()
+        }
+    }
+
+    private fun attempt(signingIn: Boolean = false, block: () -> Unit): SyncProblem? = try {
+        block()
+        null
+    } catch (e: ApiException) {
+        when {
+            e.status != UNAUTHORIZED -> SyncProblem.SERVER
+            signingIn -> SyncProblem.WRONG_PASSWORD
+            else -> SyncProblem.SIGN_IN_AGAIN
+        }
+    } catch (_: OtherAccountException) {
+        SyncProblem.OTHER_ACCOUNT
+    } catch (_: NotMoneylogException) {
+        SyncProblem.SERVER
+    } catch (_: IOException) {
+        SyncProblem.UNREACHABLE
+    }
+
+    private fun refresh(f: (SyncState) -> SyncState) {
+        synchronized(this) {
+            sync = f(sync).copy(
+                server = prefs[SERVER],
+                login = prefs[LOGIN],
+                last = store.lastSync,
+                waiting = if (prefs[SERVER] == null) 0 else store.pendingCount,
+            )
+        }
+        changed()
+    }
+
+    // --- A copy in a file ------------------------------------------------
+
+    fun copy(): String = store.backup().toJson()
+
+    /** How many records came in, or null when [text] is not a copy. */
+    fun loadCopy(text: String): Int? = Backup.parse(text)?.let(store::load)
+
+    fun table(w: Words): String = Csv.of(books, w)
+
+    // --- Settings --------------------------------------------------------
+
+    var sharePercent: Int
+        get() = books.sharePercent
+        set(v) = store.setSetting(books.family!!, Settings.SHARE, v.coerceIn(0, Settings.MAX_SHARE).toString())
+
+    /** `ru`, `uk`, or null for the system's. */
+    var language: String?
+        get() = prefs[LANGUAGE]
+        set(v) {
+            prefs[LANGUAGE] = v
+            changed()
+        }
+
+    /** `light`, `dark`, or null for the system's. */
+    var theme: String?
+        get() = prefs[THEME]
+        set(v) {
+            prefs[THEME] = v
+            changed()
+        }
+
+    private companion object {
+        const val SERVER = "server"
+        const val TOKEN = "token"
+        const val LOGIN = "login"
+        const val ACCOUNT = "account"
+        const val LANGUAGE = "language"
+        const val THEME = "theme"
+        const val LAST_SOURCE = "last_source"
+        const val WHOSE = "whose_"
+        const val UNAUTHORIZED = 401
+    }
+}
+
+private class OtherAccountException : IOException("the records here belong to another user")
