@@ -1,7 +1,8 @@
 name: Release
 
 # A tag vX.Y.Z makes a GitHub release. Run by hand (Actions -> Release ->
-# Run workflow) to make or redo the release of a tag that already exists.
+# Run workflow) to make or redo the release of a tag that already exists;
+# with no tag it is a rehearsal: everything is built and nothing published.
 #
 # Assets:
 #   moneylog-X.Y.Z-android*.apk                 the phone app
@@ -16,8 +17,8 @@ on:
   workflow_dispatch:
     inputs:
       tag:
-        description: "Tag to release, for example v0.1.0"
-        required: true
+        description: "Tag to release, for example v0.1.0; empty for a rehearsal"
+        required: false
 
 concurrency:
   group: release-${{ github.event.inputs.tag || github.ref }}
@@ -28,6 +29,7 @@ permissions:
 
 env:
   TAG: ${{ github.event.inputs.tag || github.ref_name }}
+  PUBLISH: ${{ github.event.inputs.tag != '' || github.ref_type == 'tag' }}
 
 jobs:
   check:
@@ -42,7 +44,7 @@ jobs:
       - id: v
         run: |
           v=$(cat VERSION)
-          [ "$TAG" = "v$v" ] || { echo "::error::tag $TAG, VERSION $v"; exit 1; }
+          [ "$PUBLISH" = false ] || [ "$TAG" = "v$v" ] || { echo "::error::tag $TAG, VERSION $v"; exit 1; }
           .github/scripts/release-notes.sh "$v" > /dev/null
           echo "version=$v" >> "$GITHUB_OUTPUT"
 
@@ -186,6 +188,7 @@ jobs:
           fi
           cd dist && sha256sum moneylog-* > SHA256SUMS && cat SHA256SUMS
       - name: Release
+        if: env.PUBLISH == 'true'
         run: |
           # Published by hand on github.com, the release is there already.
           if gh release view "$TAG" > /dev/null 2>&1; then
