@@ -9,7 +9,9 @@ import org.vetalguru.moneylog.client.ApiException
 import org.vetalguru.moneylog.client.AutoBackup
 import org.vetalguru.moneylog.client.Backup
 import org.vetalguru.moneylog.client.BackupFolder
+import org.vetalguru.moneylog.client.BankLine
 import org.vetalguru.moneylog.client.Books
+import org.vetalguru.moneylog.client.Mono
 import org.vetalguru.moneylog.client.NotMoneylogException
 import org.vetalguru.moneylog.client.Person
 import org.vetalguru.moneylog.client.ServerUrl
@@ -17,6 +19,7 @@ import org.vetalguru.moneylog.client.Settings
 import org.vetalguru.moneylog.client.Store
 import org.vetalguru.moneylog.client.SyncEngine
 import org.vetalguru.moneylog.core.Currency
+import org.vetalguru.moneylog.core.Tx
 
 /** What this device keeps for itself and never syncs: the server, its key, the language, the theme. */
 interface Prefs {
@@ -82,8 +85,12 @@ class AppModel(
     private val folders: Folders? = null,
     /** Runs something in the background after so many milliseconds. */
     private val later: (Long, () -> Unit) -> Unit = { _, _ -> },
+    mono: (String) -> Mono = { Mono(it) },
+    seconds: () -> Long = { System.currentTimeMillis() / 1000 },
 ) {
     var changed: () -> Unit = {}
+
+    val bank = BankModel(store, prefs, background, { changed() }, mono, seconds)
 
     @Volatile
     var sync = SyncState()
@@ -151,9 +158,51 @@ class AppModel(
     fun record(e: Entry): Entry? {
         val ready = plan(e) as? Plan.Ready ?: return null
         store.saveAll(ready.operations)
+        if (e.lines.isNotEmpty()) {
+            val id = ready.operations.first().first().id
+            store.saveBank(books.bank.filter { it.id in e.lines }.map { it.copy(tx = id, skip = false) })
+            return newEntry()
+        }
         (e.source as? Source.From)?.let { prefs[LAST_SOURCE] = it.account }
         if (e.mode == Mode.EXPENSE && e.whose != Whose.SPLIT) prefs["$WHOSE${e.category}"] = e.whose.name
         return withRate(e.next().copy(date = if (e.id == null) e.date else today().toString()))
+    }
+
+    // --- What the bank knows ---------------------------------------------
+
+    /**
+     * The line is [operation], recorded by hand before. The bank knows the
+     * exact sum and the place, so they fill in what was rounded or left
+     * out. Returns how to take it back.
+     */
+    fun join(line: BankLine, operation: String): () -> Unit {
+        val before = books.operation(operation)
+        val after = exact(line, before).map { if (it.party.isEmpty()) it.copy(party = line.description) else it }
+        if (after != before) store.save(after)
+        store.saveBank(listOf(line.copy(tx = operation, skip = false)))
+        return {
+            store.saveBank(listOf(line))
+            if (after != before) store.save(before)
+        }
+    }
+
+    private fun exact(line: BankLine, halves: List<Tx>): List<Tx> {
+        val e = Entry.of(halves, books)?.takeIf { it.mode == Mode.EXPENSE && it.whose != Whose.SPLIT } ?: return halves
+        val sum = Entry.typed(kotlin.math.abs(line.amount), e.currency(books))
+        if (sum == e.amount) return halves
+        return (plan(e.copy(amount = sum)) as? Plan.Ready)?.operations?.singleOrNull() ?: return halves
+    }
+
+    /** Nothing to record: another bank's fee that came back, a card check. Returns how to take it back. */
+    fun skip(line: BankLine): () -> Unit {
+        store.saveBank(listOf(line.copy(tx = null, skip = true)))
+        return { store.saveBank(listOf(line)) }
+    }
+
+    /** Call it every minute while the app is on the screen. */
+    fun everyMinute() {
+        syncNow()
+        bank.tick()
     }
 
     // --- The server ------------------------------------------------------

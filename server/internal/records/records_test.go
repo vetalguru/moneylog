@@ -36,6 +36,8 @@ func TestValidRecords(t *testing.T) {
 		rec(KindCategory, `{"name":"Продукты","side":"expense","parent":"c0","icon":"cart","order":0,"hidden":false}`),
 		rec(KindPerson, `{"name":"Партнёр"}`),
 		rec(KindSetting, `{"value":"40"}`),
+		rec(KindBank, `{"account":"my-card","at":1798000000000,"amount":-45000,"description":"Shop"}`),
+		rec(KindBank, `{"account":"my-card","at":1798000000000,"amount":-45000,"description":"","mcc":5411,"hold":true,"tx":"t1"}`),
 	} {
 		if err := Validate(r, now); err != nil {
 			t.Errorf("%s %s: %v", r.Kind, r.Body, err)
@@ -91,6 +93,13 @@ func TestInvalidRecords(t *testing.T) {
 		{"own parent", rec(KindCategory, `{"name":"A","side":"expense","parent":"r1"}`), "body.parent: is not another category"},
 		{"icon", rec(KindCategory, `{"name":"A","side":"expense","icon":"<svg>"}`), "body.icon: is not an icon name"},
 		{"person", rec(KindPerson, `{"name":"`+strings.Repeat("я", 65)+`"}`), "body.name: must be 1 to 64 characters, without spaces at the ends"},
+		{"bank account", rec(KindBank, `{"account":"","at":1798000000000,"amount":-1}`), "body.account: is not an id"},
+		{"bank time", rec(KindBank, `{"account":"a","at":1798000000,"amount":-1}`), "body.at: is before 2000-01-01"},
+		{"bank amount", rec(KindBank, `{"account":"a","at":1798000000000,"amount":0}`), "body.amount: is out of range"},
+		{"bank words", rec(KindBank, `{"account":"a","at":1798000000000,"amount":1,"description":"`+strings.Repeat("я", 2001)+`"}`), "body.description: is too long"},
+		{"bank mcc", rec(KindBank, `{"account":"a","at":1798000000000,"amount":1,"mcc":10000}`), "body.mcc: is not a merchant category code"},
+		{"bank tx", rec(KindBank, `{"account":"a","at":1798000000000,"amount":1,"tx":"?"}`), "body.tx: is not an id"},
+		{"bank skip", rec(KindBank, `{"account":"a","at":1798000000000,"amount":1,"tx":"t","skip":true}`), "body.skip: it is recorded already"},
 		{"setting", rec(KindSetting, `{"value":"`+strings.Repeat("я", 2001)+`"}`), "body.value: is too long"},
 	}
 	for _, c := range cases {

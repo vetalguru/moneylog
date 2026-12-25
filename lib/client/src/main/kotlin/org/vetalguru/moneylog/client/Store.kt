@@ -113,6 +113,35 @@ class Store(private val db: Db, private val now: () -> Long = System::currentTim
 
     fun setSetting(book: String, name: String, value: String) = put(book, Kinds.SETTING, name, SettingBody.serializer(), SettingBody(value))
 
+    /**
+     * Takes in lines of a bank's statement and returns how many are new.
+     * What the person said about a line stays; what the bank says of it may
+     * change while the money is only held.
+     */
+    fun addBank(lines: List<BankLine>): Int = change {
+        val before = lines.associate { it.id to one(Key(it.book, Kinds.BANK, it.id)) }
+        val fresh = lines.distinctBy { it.id }.mapNotNull { l ->
+            val old = before[l.id] ?: return@mapNotNull record(l)
+            val known = Item.of(old)?.value as? BankLine ?: return@mapNotNull null
+            val now = record(l.copy(tx = known.tx, skip = known.skip))
+            now.takeIf { it.body != old.body }
+        }
+        // Each on its own: they are not halves of anything.
+        fresh.forEach { stamp(listOf(it)) }
+        fresh.count { before[it.id] == null }
+    }
+
+    /** What the person said about lines of a statement. */
+    fun saveBank(lines: List<BankLine>) = change { stamp(lines.map(::record)) }
+
+    private fun record(l: BankLine) = record(
+        l.book,
+        Kinds.BANK,
+        l.id,
+        BankBody.serializer(),
+        BankBody(l.account, l.at, l.amount, l.description.fit(MAX_NOTE), l.mcc, l.hold, l.tx, l.skip),
+    )
+
     // The server refuses anything longer, and one refused record would stop the sync.
     private fun String.fit(max: Int) = trim().take(max).trim()
     private fun name(s: String) = s.fit(MAX_NAME)

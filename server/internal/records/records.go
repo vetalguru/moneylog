@@ -82,6 +82,21 @@ type Setting struct {
 	Value string `json:"value"`
 }
 
+// Bank is the body of a line of a bank's statement, in the book of the
+// account it belongs to. Its id is made of the bank's own id of the line,
+// so the same statement fetched on two devices gives the same records.
+// Tx is the operation it was recorded as; Skip says that it needs none.
+type Bank struct {
+	Account     string `json:"account"`
+	At          int64  `json:"at"`
+	Amount      int64  `json:"amount"`
+	Description string `json:"description"`
+	MCC         int    `json:"mcc,omitempty"`
+	Hold        bool   `json:"hold,omitempty"`
+	Tx          string `json:"tx,omitempty"`
+	Skip        bool   `json:"skip,omitempty"`
+}
+
 // Kinds of records.
 const (
 	KindTx       = "tx"
@@ -89,6 +104,7 @@ const (
 	KindCategory = "category"
 	KindPerson   = "person"
 	KindSetting  = "setting"
+	KindBank     = "bank"
 )
 
 // Kinds of books.
@@ -123,6 +139,7 @@ const (
 	maxName    = 64
 	maxSetting = 2000
 	maxOrder   = 1_000_000
+	maxMCC     = 9999
 	base       = "UAH"
 )
 
@@ -173,6 +190,8 @@ func Validate(r Record, now time.Time) *FieldError {
 		err = check(r.Body, func(p Person) *FieldError { return checkName(p.Name) })
 	case KindSetting:
 		err = check(r.Body, checkSetting)
+	case KindBank:
+		err = check(r.Body, checkBank)
 	default:
 		return fail("kind", "is not known to this server: it may need an upgrade")
 	}
@@ -320,6 +339,26 @@ func checkCategory(id string, c Category) *FieldError {
 func checkSetting(s Setting) *FieldError {
 	if utf8.RuneCountInString(s.Value) > maxSetting {
 		return fail("value", "is too long")
+	}
+	return nil
+}
+
+func checkBank(b Bank) *FieldError {
+	switch {
+	case !idRe.MatchString(b.Account):
+		return fail("account", "is not an id")
+	case b.At < minTime:
+		return fail("at", "is before 2000-01-01")
+	case b.Amount == 0 || !bounded(b.Amount):
+		return fail("amount", "is out of range")
+	case utf8.RuneCountInString(b.Description) > maxNote:
+		return fail("description", "is too long")
+	case b.MCC < 0 || b.MCC > maxMCC:
+		return fail("mcc", "is not a merchant category code")
+	case b.Tx != "" && !idRe.MatchString(b.Tx):
+		return fail("tx", "is not an id")
+	case b.Tx != "" && b.Skip:
+		return fail("skip", "it is recorded already")
 	}
 	return nil
 }
