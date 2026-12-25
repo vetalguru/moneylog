@@ -1,0 +1,191 @@
+name: Release
+
+# A tag vX.Y.Z makes a GitHub release. Run by hand (Actions -> Release ->
+# Run workflow) to make or redo the release of a tag that already exists.
+#
+# Assets:
+#   moneylog-X.Y.Z-android*.apk                 the phone app
+#   moneylog-X.Y.Z-windows-x64.msi, *-linux-amd64.deb  the computer app
+#   moneylog-server-X.Y.Z-linux-*.tar.gz        the static server
+#   moneylog-server-X.Y.Z-image-linux-arm-v7.tar  the NAS image: docker load -i
+#   SHA256SUMS
+
+on:
+  push:
+    tags: ["v*"]
+  workflow_dispatch:
+    inputs:
+      tag:
+        description: "Tag to release, for example v0.1.0"
+        required: true
+
+concurrency:
+  group: release-${{ github.event.inputs.tag || github.ref }}
+  cancel-in-progress: false
+
+permissions:
+  contents: read
+
+env:
+  TAG: ${{ github.event.inputs.tag || github.ref_name }}
+
+jobs:
+  check:
+    name: "The tag fits VERSION and has notes"
+    runs-on: ubuntu-24.04
+    outputs:
+      version: ${{ steps.v.outputs.version }}
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          ref: ${{ env.TAG }}
+      - id: v
+        run: |
+          v=$(cat VERSION)
+          [ "$TAG" = "v$v" ] || { echo "::error::tag $TAG, VERSION $v"; exit 1; }
+          .github/scripts/release-notes.sh "$v" > /dev/null
+          echo "version=$v" >> "$GITHUB_OUTPUT"
+
+  server:
+    name: "Server: binaries and the NAS image"
+    needs: check
+    runs-on: ubuntu-24.04
+    env:
+      V: ${{ needs.check.outputs.version }}
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          ref: ${{ env.TAG }}
+      - uses: actions/setup-go@v5
+        with:
+          go-version-file: server/go.mod
+          cache-dependency-path: server/go.sum
+      - name: Binaries
+        working-directory: server
+        run: |
+          C=$(git rev-parse --short HEAD)
+          pkg=$(go list -m)/internal/buildinfo
+          mkdir -p ../dist
+          for t in arm-v7 amd64; do
+            d="$RUNNER_TEMP/moneylog-server-$V-linux-$t"
+            mkdir -p "$d"
+            if [ "$t" = arm-v7 ]; then arch=arm; arm=7; else arch=amd64; arm=; fi
+            CGO_ENABLED=0 GOOS=linux GOARCH=$arch GOARM=$arm go build -trimpath \
+              -ldflags "-s -w -X $pkg.Version=$V -X $pkg.Commit=$C" -o "$d/moneylog" ./cmd/moneylog
+            cp ../LICENSE ../README.md "$d/"
+            tar -C "$RUNNER_TEMP" -czf "../dist/moneylog-server-$V-linux-$t.tar.gz" "$(basename "$d")"
+          done
+          "$RUNNER_TEMP/moneylog-server-$V-linux-amd64/moneylog" version | grep -F "$V"
+      - uses: docker/setup-buildx-action@v3
+      - name: Image for the NAS
+        run: |
+          docker buildx build server --platform linux/arm/v7 \
+            --build-arg VERSION="$V" --build-arg COMMIT="$(git rev-parse --short HEAD)" \
+            -t "moneylog-server:$V" --output "type=docker,dest=dist/moneylog-server-$V-image-linux-arm-v7.tar"
+      - uses: actions/upload-artifact@v4
+        with:
+          name: dist-server
+          path: dist/*
+
+  android:
+    name: "The phone app"
+    needs: check
+    runs-on: ubuntu-24.04
+    env:
+      V: ${{ needs.check.outputs.version }}
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          ref: ${{ env.TAG }}
+      - uses: ./.github/actions/setup-app
+        with:
+          android: "true"
+      # With the permanent key in the repository's secrets the release build
+      # is signed with it, and every later version installs over it. Without
+      # it there is only a debug build.
+      - name: Build
+        env:
+          KEYSTORE_BASE64: ${{ secrets.MONEYLOG_KEYSTORE_BASE64 }}
+          MONEYLOG_KEYSTORE_PASSWORD: ${{ secrets.MONEYLOG_KEYSTORE_PASSWORD }}
+          MONEYLOG_KEY_ALIAS: ${{ secrets.MONEYLOG_KEY_ALIAS }}
+        run: |
+          mkdir dist
+          if [ -n "$KEYSTORE_BASE64" ]; then
+            export MONEYLOG_KEYSTORE_PATH="$RUNNER_TEMP/release.keystore"
+            printf '%s' "$KEYSTORE_BASE64" | base64 -d > "$MONEYLOG_KEYSTORE_PATH"
+            ./gradlew -p app :android:assembleRelease --no-configuration-cache
+            cp app/android/build/outputs/apk/release/*-release.apk "dist/moneylog-$V-android.apk"
+            rm "$MONEYLOG_KEYSTORE_PATH"
+          else
+            ./gradlew -p app :android:assembleDebug
+            cp app/android/build/outputs/apk/debug/*-debug.apk "dist/moneylog-$V-android-debug.apk"
+          fi
+      - uses: actions/upload-artifact@v4
+        with:
+          name: dist-android
+          path: dist/*
+
+  desktop:
+    name: "The computer app: ${{ matrix.package }}"
+    needs: check
+    strategy:
+      matrix:
+        include:
+          - { os: ubuntu-24.04, task: packageDeb, package: deb, name: linux-amd64 }
+          - { os: windows-2022, task: packageMsi, package: msi, name: windows-x64 }
+    runs-on: ${{ matrix.os }}
+    defaults:
+      run:
+        shell: bash
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          ref: ${{ env.TAG }}
+      - uses: ./.github/actions/setup-app
+      - if: runner.os == 'Linux'
+        run: sudo apt-get update && sudo apt-get install -y --no-install-recommends fakeroot
+      - run: |
+          ./gradlew -p app ":desktop:${{ matrix.task }}"
+          mkdir dist
+          cp app/desktop/build/compose/binaries/main/${{ matrix.package }}/*.${{ matrix.package }} \
+            "dist/moneylog-${{ needs.check.outputs.version }}-${{ matrix.name }}.${{ matrix.package }}"
+      - uses: actions/upload-artifact@v4
+        with:
+          name: dist-${{ matrix.package }}
+          path: dist/*
+
+  publish:
+    name: "Publish"
+    needs: [check, server, android, desktop]
+    runs-on: ubuntu-24.04
+    permissions:
+      contents: write
+    env:
+      V: ${{ needs.check.outputs.version }}
+      GH_TOKEN: ${{ github.token }}
+      GH_REPO: ${{ github.repository }}
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          ref: ${{ env.TAG }}
+      - uses: actions/download-artifact@v4
+        with:
+          pattern: dist-*
+          path: dist
+          merge-multiple: true
+      - name: Notes and checksums
+        run: |
+          .github/scripts/release-notes.sh "$V" > /tmp/notes.md
+          if ls dist/*-debug.apk 2>/dev/null; then
+            cat >> /tmp/notes.md <<'NOTE'
+
+          ### The phone app of this release
+
+          It is signed with a key that this build made for itself, so a later version does not install over it. Before updating: Settings → Copy in a file → Save, remove the app, install the new one, load the copy.
+          NOTE
+          fi
+          cd dist && sha256sum moneylog-* > SHA256SUMS && cat SHA256SUMS
+      - name: Release
+        run: |
+          gh release view "$TAG" > /dev/null 2>&1 || gh release create "$TAG" --title "moneylog $V" --notes-file /tmp/notes.md --verify-tag
+          gh release upload "$TAG" dist/* --clobber

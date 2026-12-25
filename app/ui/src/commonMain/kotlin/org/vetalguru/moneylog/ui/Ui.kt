@@ -1,0 +1,108 @@
+package org.vetalguru.moneylog.ui
+
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.setValue
+import androidx.compose.runtime.snapshots.Snapshot
+import androidx.compose.runtime.staticCompositionLocalOf
+import org.vetalguru.moneylog.client.Books
+import org.vetalguru.moneylog.screens.AppModel
+import org.vetalguru.moneylog.screens.Entry
+import org.vetalguru.moneylog.screens.OperationRow
+import org.vetalguru.moneylog.screens.Scope
+import org.vetalguru.moneylog.screens.Words
+
+/** What the phone and the computer do in their own ways. */
+interface Host {
+    val version: String
+
+    /** The system's language code, such as `uk`. */
+    val language: String
+
+    /** Asks where to put [text] and puts it there. [done] tells whether it did. */
+    fun saveFile(name: String, text: String, done: (Boolean) -> Unit)
+
+    /** Asks for a file. [done] gets its text; nothing happens when none is chosen. */
+    fun openFile(done: (String) -> Unit)
+}
+
+enum class Tab(val icon: String) {
+    ENTRY("entry"),
+    OPERATIONS("operations"),
+    FAMILY("family"),
+    ACCOUNTS("accounts"),
+    SETTINGS("settings"),
+    ;
+
+    fun name(w: Words) = when (this) {
+        ENTRY -> w.entry
+        OPERATIONS -> w.operations
+        FAMILY -> w.family
+        ACCOUNTS -> w.accounts
+        SETTINGS -> w.settings
+    }
+}
+
+/** What the screens watch. Lives as long as the app, across a turn of the phone. */
+class Ui(val model: AppModel, val host: Host) {
+    var books: Books by mutableStateOf(model.books)
+        private set
+    var sync by mutableStateOf(model.sync)
+        private set
+    var isNew by mutableStateOf(model.isNew)
+        private set
+    var words by mutableStateOf(words())
+        private set
+    var theme by mutableStateOf(model.theme)
+        private set
+
+    var tab by mutableStateOf(Tab.ENTRY)
+    var scope by mutableStateOf(Scope.ALL)
+    var entry by mutableStateOf(if (model.isNew) Entry("2000-01-01") else model.newEntry())
+
+    /** A recorded operation that is open over the list. */
+    var open: OperationRow? by mutableStateOf(null)
+
+    /** Said once at the bottom, with something to take back. */
+    var notice: Notice? by mutableStateOf(null)
+
+    init {
+        model.changed = ::refresh
+    }
+
+    // From any thread: the screens see all of it at once.
+    private fun refresh() = Snapshot.withMutableSnapshot {
+        val started = isNew && !model.isNew
+        books = model.books
+        sync = model.sync
+        isNew = model.isNew
+        words = words()
+        theme = model.theme
+        if (started) entry = model.newEntry()
+    }
+
+    private fun words() = Words.of(model.language ?: host.language)
+
+    /** Records what is typed. Says nothing when something is missing: the button does. */
+    fun record(e: Entry): Boolean {
+        val next = model.record(e) ?: return false
+        if (e.id == null) entry = next
+        return true
+    }
+
+    fun delete(id: String) {
+        model.store.delete(id)
+        notice = Notice(words.deleted, words.undo) { model.store.restore(id) }
+    }
+
+    /** One step back inside the app. False when there is nowhere to go. */
+    fun back(): Boolean = when {
+        open != null -> true.also { open = null }
+        tab != Tab.ENTRY -> true.also { tab = Tab.ENTRY }
+        else -> false
+    }
+}
+
+class Notice(val text: String, val action: String? = null, val act: () -> Unit = {})
+
+val LocalUi = staticCompositionLocalOf<Ui> { error("no Ui") }

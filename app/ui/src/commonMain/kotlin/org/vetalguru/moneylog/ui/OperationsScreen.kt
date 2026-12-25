@@ -1,0 +1,158 @@
+package org.vetalguru.moneylog.ui
+
+import androidx.compose.foundation.background
+import androidx.compose.foundation.clickable
+import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.PaddingValues
+import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.heightIn
+import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.layout.widthIn
+import androidx.compose.foundation.lazy.LazyColumn
+import androidx.compose.foundation.lazy.items
+import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.material3.Text
+import androidx.compose.runtime.Composable
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.remember
+import androidx.compose.runtime.setValue
+import androidx.compose.ui.Alignment
+import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.clip
+import androidx.compose.ui.semantics.Role
+import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.text.style.TextOverflow
+import androidx.compose.ui.unit.dp
+import androidx.compose.ui.window.Dialog
+import androidx.compose.ui.window.DialogProperties
+import java.time.LocalDate
+import org.vetalguru.moneylog.core.TxType
+import org.vetalguru.moneylog.screens.Entry
+import org.vetalguru.moneylog.screens.OperationRow
+import org.vetalguru.moneylog.screens.Operations
+import org.vetalguru.moneylog.screens.Scope
+import org.vetalguru.moneylog.screens.Whose
+import org.vetalguru.moneylog.screens.Words
+
+@Composable
+fun OperationsScreen(modifier: Modifier = Modifier) {
+    val ui = LocalUi.current
+    val w = ui.words
+    val p = LocalPalette.current
+    var query by remember { mutableStateOf("") }
+    val rows = remember(ui.books, ui.scope, query) { Operations.rows(ui.books, ui.scope, query = query) }
+    val month = LocalDate.now().toString().take(7)
+    LazyColumn(modifier, contentPadding = PaddingValues(16.dp), verticalArrangement = Arrangement.spacedBy(2.dp)) {
+        item {
+            Column(Modifier.padding(bottom = 8.dp), verticalArrangement = Arrangement.spacedBy(12.dp)) {
+                Title(w.spentIn(w.month(month), money(Operations.spent(ui.books, ui.scope, month))))
+                Segments(listOf(Scope.ALL to w.all, Scope.MINE to w.mine, Scope.SHARED to w.shared), ui.scope, { ui.scope = it }, color = {
+                    when (it) {
+                        Scope.ALL -> null
+                        Scope.MINE -> p.mine
+                        Scope.SHARED -> p.shared
+                    }
+                })
+                Input(query, { query = it }, "", placeholder = w.search, background = p.card, onDone = {})
+            }
+        }
+        if (rows.isEmpty()) item { Quiet(if (query.isEmpty()) w.nothingYet else w.nothingFound, Modifier.padding(8.dp)) }
+        for ((day, list) in rows.groupBy { it.date }) {
+            item(key = day) { Quiet(w.nearDay(day), Modifier.padding(top = 12.dp, start = 2.dp)) }
+            items(list, key = { it.id }) { r -> OperationLine(r) { ui.open = r } }
+        }
+    }
+}
+
+@Composable
+private fun OperationLine(r: OperationRow, onClick: () -> Unit) {
+    val ui = LocalUi.current
+    val p = LocalPalette.current
+    val shared = r.whose != Whose.MINE && r.whose != null
+    val (tone, soft) = when {
+        r.whose == null -> p.ink to p.line
+        shared -> p.sharedText to p.sharedSoft
+        else -> p.mineText to p.mineSoft
+    }
+    Row(
+        Modifier.fillMaxWidth().clip(
+            RoundedCornerShape(14.dp),
+        ).clickable(role = Role.Button, onClick = onClick).padding(horizontal = 2.dp, vertical = 7.dp),
+        horizontalArrangement = Arrangement.spacedBy(12.dp),
+        verticalAlignment = Alignment.CenterVertically,
+    ) {
+        Box(Modifier.size(42.dp).clip(RoundedCornerShape(14.dp)).background(soft), contentAlignment = Alignment.Center) {
+            LineIcon(r.icon ?: if (r.whose == null) "transfer" else "other", tone, size = 22.dp)
+        }
+        Column(Modifier.weight(1f)) {
+            Text(name(r, ui.words), fontWeight = FontWeight.SemiBold, maxLines = 1, overflow = TextOverflow.Ellipsis)
+            Quiet(details(r, ui.words))
+        }
+        Text(sum(r), fontWeight = FontWeight.SemiBold, maxLines = 1)
+    }
+}
+
+internal fun sum(r: OperationRow) = (if (r.income) "+" else "") + money(r.amount, r.currency)
+internal fun name(r: OperationRow, w: Words) = r.title.ifEmpty { w.type(r.type) }
+internal fun whose(r: OperationRow, w: Words) = when (r.whose) {
+    Whose.MINE -> w.mine
+    Whose.SHARED -> w.shared
+    Whose.SPLIT -> w.both
+    null -> ""
+}
+
+internal fun payer(r: OperationRow) = listOf(r.someone, if (r.target.isEmpty()) r.account else "${r.account} → ${r.target}").filter {
+    it.isNotEmpty()
+}.joinToString(", ")
+
+private fun details(r: OperationRow, w: Words) = listOf(
+    if (r.type == TxType.EXPENSE || r.title.isEmpty()) "" else w.type(r.type),
+    r.category.takeIf { it != r.title }.orEmpty(),
+    whose(r, w),
+    payer(r),
+    r.note,
+).filter { it.isNotEmpty() }.joinToString(", ")
+
+/** An operation over the list: change it, or delete it. */
+@Composable
+fun OperationSheet(r: OperationRow) {
+    val ui = LocalUi.current
+    val w = ui.words
+    val p = LocalPalette.current
+    val close = { ui.open = null }
+    val halves = remember(r.id) { ui.books.operation(r.id) }
+    var entry by remember(r.id) { mutableStateOf(Entry.of(halves, ui.books)) }
+    val e = entry
+    if (e == null) {
+        Sheet(close, name(r, w)) {
+            Line(sum(r), w.nearDay(r.date), below = details(r, w))
+            DeleteAndClose(r, close)
+        }
+        return
+    }
+    Dialog(onDismissRequest = close, properties = DialogProperties(usePlatformDefaultWidth = false)) {
+        Column(
+            Modifier.widthIn(max = 460.dp).heightIn(max = 900.dp).padding(8.dp).clip(RoundedCornerShape(24.dp)).background(p.background),
+        ) {
+            EntryScreen(e, { entry = it }, Modifier.weight(1f, fill = false)) { if (ui.record(e)) close() }
+            Column(Modifier.padding(start = 16.dp, end = 16.dp, bottom = 12.dp)) { DeleteAndClose(r, close) }
+        }
+    }
+}
+
+@Composable
+private fun DeleteAndClose(r: OperationRow, close: () -> Unit) {
+    val ui = LocalUi.current
+    Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+        SmallButton(ui.words.delete, {
+            ui.delete(r.id)
+            close()
+        }, Modifier.weight(1f), textColor = LocalPalette.current.bad)
+        SmallButton(ui.words.close, close, Modifier.weight(1f))
+    }
+}

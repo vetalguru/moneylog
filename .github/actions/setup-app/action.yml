@@ -1,0 +1,22 @@
+name: Set up the app's build
+description: Java 17 and Gradle; the Android SDK platform when `android` is true.
+
+inputs:
+  android:
+    description: Install the Android SDK platform of compileSdk.
+    default: "false"
+
+runs:
+  using: composite
+  steps:
+    - uses: actions/setup-java@v4
+      with:
+        distribution: temurin
+        java-version: 17
+    - name: Install the SDK platform
+      if: inputs.android == 'true'
+      shell: bash
+      run: |
+        (yes || true) | "$ANDROID_SDK_ROOT/cmdline-tools/latest/bin/sdkmanager" --licenses > /dev/null
+        "$ANDROID_SDK_ROOT/cmdline-tools/latest/bin/sdkmanager" "platforms;android-37.0"
+    - uses: gradle/actions/setup-gradle@v4

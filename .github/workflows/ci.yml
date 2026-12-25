@@ -305,4 +305,152 @@ jobs:
       # Rules: detekt.yml on top of detekt's defaults.
       - name: detekt
         if: always()
-        run: java -jar /tmp/detekt.jar --input lib --build-upon-default-config --config detekt.yml
+        run: java -jar /tmp/detekt.jar --input lib,app --build-upon-default-config --config detekt.yml
+
+  # --- The app (Compose) -----------------------------------------------------
+
+  app-screens:
+    name: "App: screens (desktop UI tests, Linux)"
+    runs-on: ubuntu-24.04
+    permissions:
+      # Only to put the pictures on their own branch.
+      contents: write
+    steps:
+      - uses: actions/checkout@v4
+      - uses: ./.github/actions/setup-app
+      - name: Compile and test
+        run: ./gradlew -p app :ui:desktopTest :desktop:test
+      # Every screen as a picture: phone and computer, light and dark.
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: screenshots
+          path: app/ui/build/screenshots/*.png
+          if-no-files-found: ignore
+          retention-days: 7
+      # From main they are the README's, from anywhere else for a review.
+      - name: Put the pictures on a branch
+        if: always() && github.event_name == 'push'
+        env:
+          TOKEN: ${{ github.token }}
+        run: .github/scripts/publish-pictures.sh app/ui/build/screenshots screenshots
+      - uses: actions/upload-artifact@v4
+        if: failure()
+        with:
+          name: app-test-reports
+          path: app/*/build/reports/tests
+          retention-days: 3
+
+  app-android-tests:
+    name: "App: store on Android's SQLite (Robolectric), Android lint"
+    runs-on: ubuntu-24.04
+    steps:
+      - uses: actions/checkout@v4
+      - uses: ./.github/actions/setup-app
+        with:
+          android: "true"
+      # Robolectric fetches Android's jars past Gradle's cache.
+      - uses: actions/cache@v4
+        with:
+          path: ~/.m2/repository/org/robolectric
+          key: robolectric-${{ hashFiles('gradle/libs.versions.toml') }}
+      - run: ./gradlew -p app :android:testDebugUnitTest
+      - run: ./gradlew -p app :android:lintDebug
+
+  app-apk:
+    name: "Artifact: Android APK"
+    runs-on: ubuntu-24.04
+    steps:
+      - uses: actions/checkout@v4
+      - uses: ./.github/actions/setup-app
+        with:
+          android: "true"
+      - run: ./gradlew -p app :android:assembleDebug
+      - uses: actions/upload-artifact@v4
+        with:
+          name: android-apk-debug
+          path: app/android/build/outputs/apk/debug/*.apk
+          retention-days: 7
+
+  app-linux:
+    name: "Artifact: Linux package, started from it"
+    runs-on: ubuntu-24.04
+    steps:
+      - uses: actions/checkout@v4
+      - uses: ./.github/actions/setup-app
+      - run: sudo apt-get update && sudo apt-get install -y --no-install-recommends fakeroot xvfb xauth
+      - run: ./gradlew -p app :desktop:packageDeb
+      - name: Unpack it, start it, look for its database
+        run: app/desktop/check-deb.sh app/desktop/build/compose/binaries/main/deb/*.deb
+      - uses: actions/upload-artifact@v4
+        with:
+          name: linux-deb
+          path: app/desktop/build/compose/binaries/main/deb/*.deb
+          retention-days: 7
+
+  app-windows:
+    name: "Artifact: Windows installer, tests on Windows"
+    runs-on: windows-2022
+    steps:
+      - uses: actions/checkout@v4
+      - uses: ./.github/actions/setup-app
+      - run: ./gradlew.bat -p app :desktop:test :desktop:packageMsi
+      - uses: actions/upload-artifact@v4
+        with:
+          name: windows-msi
+          path: app/desktop/build/compose/binaries/main/msi/*.msi
+          retention-days: 7
+
+  e2e-phone:
+    name: "E2E: the app on Android ${{ matrix.api }}, offline, with the server and a computer"
+    runs-on: ubuntu-24.04
+    timeout-minutes: 45
+    permissions:
+      contents: write
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - api: 28  # the oldest it supports
+            target: default
+          - api: 35
+            target: google_apis
+    steps:
+      - uses: actions/checkout@v4
+      - name: Enable KVM for the emulator
+        run: |
+          echo 'KERNEL=="kvm", GROUP="kvm", MODE="0666", OPTIONS+="static_node=kvm"' \
+            | sudo tee /etc/udev/rules.d/99-kvm4all.rules
+          sudo udevadm control --reload-rules
+          sudo udevadm trigger --name-match=kvm
+      - name: Start the server container
+        run: |
+          docker build server -t moneylog-server:e2e --build-arg VERSION="$(cat VERSION)" --build-arg COMMIT="${GITHUB_SHA::7}"
+          docker run -d --name server -p 8090:8080 moneylog-server:e2e
+          for i in $(seq 1 20); do curl -fsS localhost:8090/healthz && break; sleep 1; done
+          printf 'ci-password-1\n' | docker exec -i server /moneylog adduser alex
+      - uses: ./.github/actions/setup-app
+        with:
+          android: "true"
+      - name: Build the app first (outside the emulator's time)
+        run: |
+          ./gradlew -p app :android:assembleDebug
+          ./gradlew -p lib :screens:testClasses
+      - name: A person with a phone
+        uses: reactivecircus/android-emulator-runner@v2
+        with:
+          api-level: ${{ matrix.api }}
+          target: ${{ matrix.target }}
+          arch: x86_64
+          profile: pixel_6
+          emulator-options: -no-window -no-audio -no-boot-anim -no-snapshot -gpu swiftshader_indirect
+          disable-animations: true
+          script: python3 .github/scripts/e2e-phone.py "$(ls app/android/build/outputs/apk/debug/*.apk)" /tmp/phone
+      - name: Put the pictures on a branch
+        if: always() && github.event_name == 'push'
+        env:
+          TOKEN: ${{ github.token }}
+        run: .github/scripts/publish-pictures.sh /tmp/phone screenshots-android-${{ matrix.api }}
+      - name: Server log
+        if: always()
+        run: docker logs server || true

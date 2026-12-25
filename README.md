@@ -14,8 +14,31 @@ kept on a phone and a computer and synced through a small server at home.
 - **Books**: double entry inside, plain spending and income on the screen.
   How the two books work together: [`docs/accounting.md`](docs/accounting.md).
 
-Status: the foundation. Not usable yet. What changed:
-[`CHANGELOG.md`](CHANGELOG.md).
+| Purchase | Split receipt | Family |
+|---|---|---|
+| ![Purchase](https://raw.githubusercontent.com/vetalguru/moneylog/screenshots/phone-entry.png) | ![Split receipt](https://raw.githubusercontent.com/vetalguru/moneylog/screenshots/phone-split.png) | ![Family](https://raw.githubusercontent.com/vetalguru/moneylog/screenshots/phone-family.png) |
+
+![On a computer](https://raw.githubusercontent.com/vetalguru/moneylog/screenshots/desktop-operations.png)
+
+The people and sums in the pictures are made up; CI draws them from the
+tests on every change of `main`.
+
+Status: 0.1, the first version to use every day. Budgets, plans, charts and
+bank imports come next. What changed: [`CHANGELOG.md`](CHANGELOG.md).
+
+## Install
+
+From [Releases](https://github.com/vetalguru/moneylog/releases):
+
+- **Android 9 or newer**: open the `.apk` on the phone and allow the browser
+  to install it.
+- **Windows**: the `.msi`; no administrator rights needed.
+- **Linux**: `sudo apt install ./moneylog-*-linux-amd64.deb`.
+
+The first start asks for a name and nothing else. Settings → Copy in a file
+saves everything to one file and loads it on another device. To see the same
+records on a phone and a computer, run the server (below) and connect both
+in Settings.
 
 ## Layout
 
@@ -23,7 +46,10 @@ Status: the foundation. Not usable yet. What changed:
 |---|---|
 | `lib/core/` | the accounting rules, plain Kotlin with no dependencies |
 | `lib/client/` | the store on a device, sync, a copy in a file |
+| `lib/screens/` | what the screens hold and do, in Russian and Ukrainian |
 | `lib/jdbc/` | SQLite on a computer for `lib/client` |
+| `app/ui/` | the screens, Compose Multiplatform |
+| `app/android/`, `app/desktop/` | the phone app; the Linux and Windows app |
 | `server/` | the sync server: Go, SQLite |
 | `api/` | `openapi.yaml`, the contract between the app and the server |
 | `deploy/` | `compose.yaml` for running the server on a NAS |
@@ -38,6 +64,14 @@ The Kotlin part, with JDK 17 or newer:
 # also with the real server between the devices:
 (cd server && go build -o /tmp/moneylog-server ./cmd/moneylog)
 MONEYLOG_SERVER_BIN=/tmp/moneylog-server ./gradlew -p lib test
+```
+
+The app, with JDK 17 and, for Android, the Android SDK:
+
+```bash
+./gradlew -p app :desktop:run
+./gradlew -p app :android:assembleDebug
+./gradlew -p app :ui:desktopTest        # draws app/ui/build/screenshots
 ```
 
 The server, with Go 1.26 or newer:

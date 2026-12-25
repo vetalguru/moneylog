@@ -1,0 +1,204 @@
+package org.vetalguru.moneylog.ui
+
+import androidx.compose.ui.graphics.toAwtImage
+import androidx.compose.ui.test.ComposeUiTest
+import androidx.compose.ui.test.ExperimentalTestApi
+import androidx.compose.ui.test.assertIsDisplayed
+import androidx.compose.ui.test.captureToImage
+import androidx.compose.ui.test.hasContentDescription
+import androidx.compose.ui.test.hasSetTextAction
+import androidx.compose.ui.test.isRoot
+import androidx.compose.ui.test.onAllNodesWithText
+import androidx.compose.ui.test.onFirst
+import androidx.compose.ui.test.onLast
+import androidx.compose.ui.test.onNodeWithText
+import androidx.compose.ui.test.performClick
+import androidx.compose.ui.test.performScrollTo
+import androidx.compose.ui.test.performTextInput
+import androidx.compose.ui.test.runDesktopComposeUiTest
+import java.io.File
+import java.time.LocalDate
+import javax.imageio.ImageIO
+import org.junit.Assert.assertEquals
+import org.junit.Assert.assertFalse
+import org.junit.Test
+import org.vetalguru.moneylog.client.Store
+import org.vetalguru.moneylog.core.Claim
+import org.vetalguru.moneylog.jdbc.JdbcDb
+import org.vetalguru.moneylog.screens.AppModel
+import org.vetalguru.moneylog.screens.Entry
+import org.vetalguru.moneylog.screens.Mode
+import org.vetalguru.moneylog.screens.Prefs
+import org.vetalguru.moneylog.screens.Russian
+import org.vetalguru.moneylog.screens.Source
+import org.vetalguru.moneylog.screens.Whose
+
+/** The screens as a person sees them, with made-up people and sums. */
+@OptIn(ExperimentalTestApi::class)
+class ScreensTest {
+    private val prefs = object : Prefs {
+        val map = HashMap<String, String?>()
+        override fun get(key: String) = map[key]
+        override fun set(key: String, value: String?) {
+            map[key] = value
+        }
+    }
+    private var saved: Pair<String, String>? = null
+    private val host = object : Host {
+        override val version = "0.0.0"
+        override val language = "ru"
+        override fun saveFile(name: String, text: String, done: (Boolean) -> Unit) {
+            saved = name to text
+            done(true)
+        }
+        override fun openFile(done: (String) -> Unit) = done("not a copy")
+    }
+    private val model = AppModel(Store(JdbcDb.inMemory()), prefs, background = { it.run() })
+
+    private fun started(): Ui {
+        model.start(Russian, "Alex", 40, "Maria")
+        fun put(
+            sum: String,
+            category: String,
+            whose: Whose,
+            from: Source,
+            party: String = "",
+            own: String = "",
+            mode: Mode = Mode.EXPENSE,
+            days: Long = 0,
+        ) {
+            val e =
+                Entry(
+                    LocalDate.now().minusDays(days).toString(),
+                    mode,
+                    sum,
+                    own,
+                    category = category,
+                    whose = whose,
+                    source = from,
+                    party = party,
+                )
+            checkNotNull(model.record(e))
+        }
+        val card = Source.From("my-card")
+        val maria = Source.Someone(model.books.people.single { it.name == "Maria" }.id)
+        put("32000", "salary", Whose.MINE, card, mode = Mode.INCOME, days = 9)
+        put("1450", "car", Whose.MINE, card, "Заправка", days = 2)
+        put("630", "health", Whose.SHARED, maria, "Аптека", days = 1)
+        put("742", "groceries", Whose.SHARED, Source.From("common-card"), "Рынок", days = 1)
+        put("95", "cafe", Whose.MINE, Source.From("my-cash"), "Кофе")
+        put("1240", "groceries", Whose.SPLIT, card, "Супермаркет", own = "380")
+        return Ui(model, host)
+    }
+
+    private fun ComposeUiTest.shot(name: String) {
+        waitForIdle()
+        val dir = File(System.getProperty("moneylog.screenshots") ?: return).apply { mkdirs() }
+        ImageIO.write(onAllNodes(isRoot()).onLast().captureToImage().toAwtImage(), "png", File(dir, "$name.png"))
+    }
+
+    private fun phone(test: ComposeUiTest.(Ui) -> Unit) = runDesktopComposeUiTest(width = 390, height = 844) {
+        val ui = started()
+        setContent { MoneylogApp(ui) }
+        test(ui)
+    }
+
+    @Test
+    fun `the first start asks for a name and nothing more`() = runDesktopComposeUiTest(width = 390, height = 844) {
+        val ui = Ui(model, host)
+        setContent { MoneylogApp(ui) }
+        onNodeWithText("Начнём").assertIsDisplayed()
+        shot("phone-welcome")
+        onAllNodes(hasSetTextAction()).onFirst().performTextInput("Alex")
+        onNodeWithText("Начать").performScrollTo().performClick()
+        onNodeWithText("Введи сумму").assertIsDisplayed()
+        assertFalse(ui.isNew)
+    }
+
+    @Test
+    fun `a purchase takes a sum, a category and one more tap`() = phone { ui ->
+        shot("phone-entry-empty")
+        for (k in listOf("4", "5", "0")) onNodeWithText(k).performClick()
+        onNodeWithText("Продукты").performClick()
+        onNodeWithText("Семейное").performClick()
+        onNodeWithText("Моя карта").performClick()
+        shot("phone-entry")
+        val before = ui.books.claim(Claim.BACK, ui.books.me)
+        onNodeWithText("Записать, семья вернёт 450\u00A0₴").performClick()
+        waitForIdle()
+        assertEquals(before + 450_00, ui.books.claim(Claim.BACK, ui.books.me))
+        onNodeWithText("Введи сумму").assertIsDisplayed()
+    }
+
+    @Test
+    fun `a receipt is split and an income shared`() = phone { ui ->
+        for (k in listOf("1", "5", "00")) onNodeWithText(k).performClick()
+        onNodeWithText("Продукты").performClick()
+        onNodeWithText("Разделить").performClick()
+        for (k in listOf("4", "00")) onNodeWithText(k).performClick()
+        shot("phone-split")
+        onNodeWithText("Записать, семья вернёт 1\u00A0100\u00A0₴").assertIsDisplayed()
+        onNodeWithText("Доход").performClick()
+        onNodeWithText("Зарплата").performClick()
+        shot("phone-income")
+        onNodeWithText("В семью 40%: 600\u00A0₴, тебе 900\u00A0₴").assertIsDisplayed()
+        onNodeWithText("Перевод").performClick()
+        shot("phone-transfer")
+        assertEquals(Mode.TRANSFER, ui.entry.mode)
+    }
+
+    @Test
+    fun `the other tabs`() = phone { ui ->
+        onNodeWithText("Операции").performClick()
+        onNodeWithText("Супермаркет").assertIsDisplayed()
+        shot("phone-operations")
+        onNodeWithText("Супермаркет").performClick()
+        shot("phone-change")
+        onNodeWithText("Удалить").performClick()
+        waitForIdle()
+        assertEquals(0, ui.books.operations.count { it.party == "Супермаркет" })
+        onNodeWithText("Вернуть").performClick()
+        waitForIdle()
+        assertEquals(2, ui.books.operations.count { it.party == "Супермаркет" })
+        onNodeWithText("Семья").performClick()
+        shot("phone-family")
+        onNodeWithText("Семья должна: Maria").assertIsDisplayed()
+        onAllNodesWithText("Компенсировать").onFirst().performClick()
+        shot("phone-settle")
+        onAllNodesWithText("Компенсировать").onLast().performClick()
+        waitForIdle()
+        assertEquals(0L, ui.books.claim(Claim.BACK, ui.books.me))
+        assertEquals(630_00L, ui.books.claim(Claim.BACK, ui.books.people.single { it.name == "Maria" }.id))
+        onAllNodesWithText("Счета").onLast().performClick()
+        shot("phone-accounts")
+        onNodeWithText("Настройки").performClick()
+        shot("phone-settings")
+        onNodeWithText("Сохранить копию").performScrollTo().performClick()
+        assertEquals(ui.model.copy().length, saved!!.second.length)
+        onNodeWithText("Загрузить копию").performClick()
+        onNodeWithText("Это не копия moneylog").assertIsDisplayed()
+    }
+
+    @Test
+    fun `a computer shows the table and records from one line`() = runDesktopComposeUiTest(width = 1280, height = 820) {
+        val ui = started()
+        setContent { MoneylogApp(ui) }
+        onNodeWithText("Супермаркет").assertIsDisplayed()
+        shot("desktop-operations")
+        onAllNodes(hasSetTextAction()).fetchSemanticsNodes().let { assertEquals(3, it.size) }
+        ui.entry = ui.entry.copy(amount = "95", category = "cafe", whose = Whose.MINE)
+        onNodeWithText("Записать").performClick()
+        waitForIdle()
+        assertEquals(2, ui.books.operations.count { t -> t.lines.any { it.amount == 95_00L } })
+        onAllNodes(hasContentDescription("Доход, Перевод")).onFirst().performClick()
+        shot("desktop-full-entry")
+    }
+
+    @Test
+    fun `dark and Ukrainian`() = phone { ui ->
+        ui.model.theme = "dark"
+        ui.model.language = "uk"
+        onNodeWithText("Введи суму").assertIsDisplayed()
+        shot("phone-dark-uk")
+    }
+}
