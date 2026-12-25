@@ -37,6 +37,7 @@ import java.time.Instant
 import java.time.ZoneId
 import java.time.format.DateTimeFormatter
 import kotlinx.coroutines.delay
+import org.vetalguru.moneylog.screens.FolderState
 import org.vetalguru.moneylog.screens.Scope
 import org.vetalguru.moneylog.screens.SyncState
 import org.vetalguru.moneylog.screens.Words
@@ -168,7 +169,7 @@ private fun SideBar(modifier: Modifier) {
             }
         }
         Spacer(Modifier.weight(1f))
-        Quiet(syncLine(ui.sync, w), Modifier.padding(12.dp))
+        Quiet(if (ui.folder.address != null) folderLine(ui.folder, w) else syncLine(ui.sync, w), Modifier.padding(12.dp))
     }
 }
 
@@ -186,6 +187,14 @@ fun syncLine(s: SyncState, w: Words): String = when {
     s.running -> w.syncing
     s.problem != null -> w.problem(s.problem!!)
     s.server == null -> w.notConnected
+    s.waiting > 0 -> w.waiting(s.waiting)
+    else -> s.last?.let { w.lastSync(clock(it, w)) }.orEmpty()
+}
+
+/** How the folder on a NAS is doing, in one line. */
+fun folderLine(s: FolderState, w: Words): String = when {
+    s.running -> w.syncing
+    s.problem != null -> w.problem(s.problem!!)
     s.waiting > 0 -> w.waiting(s.waiting)
     else -> s.last?.let { w.lastSync(clock(it, w)) }.orEmpty()
 }

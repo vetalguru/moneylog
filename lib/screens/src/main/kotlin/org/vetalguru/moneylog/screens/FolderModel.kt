@@ -39,6 +39,8 @@ data class FolderState(
     val user: String = "",
     /** Opens the records in the folder on another device. */
     val code: String = "",
+    /** The code was made just now: time to put it away. */
+    val fresh: Boolean = false,
     val running: Boolean = false,
     val last: Long? = null,
     val waiting: Int = 0,
@@ -87,6 +89,7 @@ class FolderModel(
                 prefs[PASSWORD] = password
                 prefs[ADDRESS] = folder.text
                 books = made
+                state = state.copy(fresh = code.isBlank())
                 exchange(made)
             }
         }
@@ -98,9 +101,12 @@ class FolderModel(
             current()?.forget()
             books = null
             listOf(ADDRESS, USER, PASSWORD, CODE).forEach { prefs[it] = null }
-            refresh { it.copy(problem = null) }
+            refresh { it.copy(problem = null, fresh = false) }
         }
     }
+
+    /** The person has seen the new code. */
+    fun codeSeen() = refresh { it.copy(fresh = false) }
 
     /** One exchange now, if a folder is connected and none is running. */
     fun syncNow() {

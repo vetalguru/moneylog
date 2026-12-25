@@ -1,8 +1,11 @@
 package org.vetalguru.moneylog
 
+import android.content.ClipData
+import android.content.ClipboardManager
 import android.content.Context
 import android.content.Intent
 import android.net.Uri
+import android.os.PersistableBundle
 import androidx.activity.ComponentActivity
 import androidx.activity.result.ActivityResultLauncher
 import androidx.activity.result.contract.ActivityResultContracts
@@ -56,6 +59,12 @@ class AndroidHost(private val context: Context) : Host {
     override fun openFile(done: (String) -> Unit) {
         onOpened = done
         open?.launch(arrayOf("*/*"))
+    }
+
+    override fun copySecret(text: String) {
+        val clip = ClipData.newPlainText("moneylog", text)
+        clip.description.extras = PersistableBundle().apply { putBoolean("android.content.extra.IS_SENSITIVE", true) }
+        context.getSystemService(ClipboardManager::class.java).setPrimaryClip(clip)
     }
 
     override fun pickFolder(done: (String) -> Unit) {

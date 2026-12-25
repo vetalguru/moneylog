@@ -83,7 +83,7 @@ object Ukrainian : Words {
     override val someoneHint = "Необовʼязково"
     override val start = "Почати"
     override val haveCopy = "У мене є копія у файлі"
-    override val haveServer = "Записи вже є на моєму сервері"
+    override val haveServer = "Записи вже є на NAS"
 
     override val opening = "Початковий залишок"
     override val name = "Назва"

@@ -19,4 +19,17 @@ class ComputerSideTest {
         computer.buy("120", party = "Computer")
         assertEquals(0, computer.app.sync.waiting)
     }
+
+    @Test
+    fun `the same through a folder, with no server`() {
+        val address = System.getenv("MONEYLOG_E2E_FOLDER").orEmpty()
+        assumeTrue("only with a phone", address.isNotEmpty())
+        val laptop = Desk("laptop-${System.nanoTime()}", start = false, storage = Outside().storage)
+        laptop.clock = System.currentTimeMillis()
+        laptop.app.folder.connect(address, "sync", "sync-password", System.getenv("MONEYLOG_E2E_CODE"))
+        assertNull(laptop.app.folder.state.problem)
+        assertEquals(setOf(450_00L, 95_00L, 120_00L), Operations.rows(laptop.books).map { it.amount }.toSet())
+        laptop.buy("130", party = "Laptop")
+        assertEquals(0, laptop.app.folder.state.waiting)
+    }
 }

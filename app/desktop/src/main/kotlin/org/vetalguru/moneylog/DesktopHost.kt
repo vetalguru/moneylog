@@ -2,6 +2,8 @@ package org.vetalguru.moneylog
 
 import java.awt.FileDialog
 import java.awt.Frame
+import java.awt.Toolkit
+import java.awt.datatransfer.StringSelection
 import java.io.File
 import java.io.IOException
 import java.nio.file.Files
@@ -42,6 +44,8 @@ class DesktopHost : Host {
             },
         )
     }
+
+    override fun copySecret(text: String) = Toolkit.getDefaultToolkit().systemClipboard.setContents(StringSelection(text), null)
 
     override fun pickFolder(done: (String) -> Unit) {
         val chooser = JFileChooser().apply { fileSelectionMode = JFileChooser.DIRECTORIES_ONLY }

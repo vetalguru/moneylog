@@ -84,7 +84,7 @@ object English : Words {
     override val someoneHint = "Optional"
     override val start = "Start"
     override val haveCopy = "I have a copy in a file"
-    override val haveServer = "My records are on my server"
+    override val haveServer = "My records are on a NAS"
 
     override val opening = "Opening balance"
     override val name = "Name"

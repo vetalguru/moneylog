@@ -43,6 +43,8 @@ android {
     }
 
     buildFeatures { compose = true }
+    // Bouncy Castle, which SMB needs, has it twice.
+    packaging.resources.excludes += "META-INF/versions/9/OSGI-INF/MANIFEST.MF"
     testOptions { unitTests.isIncludeAndroidResources = true }
 
     compileOptions {

@@ -83,7 +83,7 @@ object Russian : Words {
     override val someoneHint = "Необязательно"
     override val start = "Начать"
     override val haveCopy = "У меня есть копия в файле"
-    override val haveServer = "Записи уже есть на моём сервере"
+    override val haveServer = "Записи уже есть на NAS"
 
     override val opening = "Начальный остаток"
     override val name = "Название"

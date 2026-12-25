@@ -443,6 +443,8 @@ jobs:
           docker run -d --name server -p 8090:8080 moneylog-server:e2e
           for i in $(seq 1 20); do curl -fsS localhost:8090/healthz && break; sleep 1; done
           printf 'ci-password-1\n' | docker exec -i server /moneylog adduser alex
+      - name: Start a WebDAV folder, as on a NAS
+        run: offline-sync/.github/scripts/webdav.sh apache
       - uses: ./.github/actions/setup-app
         with:
           android: "true"

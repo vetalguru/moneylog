@@ -22,6 +22,7 @@ import androidx.compose.ui.test.performTextReplacement
 import androidx.compose.ui.test.runDesktopComposeUiTest
 import androidx.compose.ui.text.TextLayoutResult
 import java.io.File
+import java.nio.file.Files
 import java.time.LocalDate
 import java.time.YearMonth
 import javax.imageio.ImageIO
@@ -54,6 +55,7 @@ class ScreensTest {
     }
     private val copies = HashMap<String, ByteArray>()
     private var saved: Pair<String, String>? = null
+    private var copied: String? = null
     private val host = object : Host {
         override val version = "0.0.0"
         override val language = "ru"
@@ -62,6 +64,9 @@ class ScreensTest {
             done(true)
         }
         override fun openFile(done: (String) -> Unit) = done("not a copy")
+        override fun copySecret(text: String) {
+            copied = text
+        }
         override fun pickFolder(done: (String) -> Unit) = done("copies")
         override fun label(id: String) = "Документы/$id"
         override fun open(id: String) = object : BackupFolder {
@@ -444,5 +449,31 @@ class ScreensTest {
             assertEquals(1_240_50L, ui.books.balance(ui.books.account("my-card")!!))
             onNodeWithText("₴1,240.50").assertIsDisplayed()
         }
+    }
+
+    @Test
+    fun `a folder on a NAS is connected and its code put away`() {
+        val dir = Files.createTempDirectory("nas").toFile()
+        phone { ui ->
+            ui.go(Tab.SETTINGS)
+            shot("phone-folder-form")
+            val fields = onAllNodes(hasSetTextAction())
+            fields[0].performTextInput("nas")
+            onNodeWithText("Подключить").performScrollTo().performClick()
+            onNodeWithText("Это не похоже на адрес папки в домашней сети или https").assertIsDisplayed()
+            fields[0].performTextReplacement(dir.path)
+            onNodeWithText("Подключить").performScrollTo().performClick()
+            waitForIdle()
+            val code = ui.folder.code
+            assertEquals(null, ui.folder.problem)
+            onNodeWithText("Код для других устройств").performScrollTo().assertIsDisplayed()
+            shot("phone-folder")
+            onNodeWithText("Скопировать").performScrollTo().performClick()
+            assertEquals(code, copied)
+            onNodeWithText("Готово").performScrollTo().performClick()
+            onNodeWithText("Показать код").assertIsDisplayed()
+            assertEquals(2, dir.list()!!.size)
+        }
+        dir.deleteRecursively()
     }
 }
