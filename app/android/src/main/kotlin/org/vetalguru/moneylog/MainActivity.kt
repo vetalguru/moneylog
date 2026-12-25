@@ -7,12 +7,19 @@ import androidx.activity.ComponentActivity
 import androidx.activity.OnBackPressedCallback
 import androidx.activity.compose.setContent
 import androidx.activity.enableEdgeToEdge
+import androidx.compose.foundation.focusable
+import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.ExperimentalLayoutApi
 import androidx.compose.foundation.layout.WindowInsets
 import androidx.compose.foundation.layout.isImeVisible
+import androidx.compose.foundation.layout.size
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
-import androidx.compose.ui.platform.LocalFocusManager
+import androidx.compose.runtime.remember
+import androidx.compose.ui.Modifier
+import androidx.compose.ui.focus.FocusRequester
+import androidx.compose.ui.focus.focusRequester
+import androidx.compose.ui.unit.dp
 import org.vetalguru.moneylog.ui.MoneylogApp
 
 class MainActivity : ComponentActivity() {
@@ -62,11 +69,16 @@ class MainActivity : ComponentActivity() {
     }
 }
 
-/** A field whose keyboard was closed is left: no cursor blinks in it. */
+/**
+ * A field whose keyboard was closed is left: no cursor blinks in it. The
+ * focus goes to an empty spot, because Android 9 gives a cleared one back
+ * to the first field, and the keyboard with it.
+ */
 @OptIn(ExperimentalLayoutApi::class)
 @Composable
 private fun LeaveFieldWithKeyboard() {
-    val focus = LocalFocusManager.current
+    val nowhere = remember { FocusRequester() }
     val shown = WindowInsets.isImeVisible
-    LaunchedEffect(shown) { if (!shown) focus.clearFocus() }
+    Box(Modifier.size(1.dp).focusRequester(nowhere).focusable())
+    LaunchedEffect(shown) { if (!shown) nowhere.requestFocus() }
 }
