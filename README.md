@@ -14,17 +14,17 @@ kept on a phone and a computer and synced through a small server at home.
 - **Books**: double entry inside, plain spending and income on the screen.
   How the two books work together: [`docs/accounting.md`](docs/accounting.md).
 
-| Purchase | Split receipt | Family |
-|---|---|---|
-| ![Purchase](https://raw.githubusercontent.com/vetalguru/moneylog/screenshots/phone-entry.png) | ![Split receipt](https://raw.githubusercontent.com/vetalguru/moneylog/screenshots/phone-split.png) | ![Family](https://raw.githubusercontent.com/vetalguru/moneylog/screenshots/phone-family.png) |
+| Purchase | Split receipt | Family | From the bank |
+|---|---|---|---|
+| ![Purchase](https://raw.githubusercontent.com/vetalguru/moneylog/screenshots/phone-entry.png) | ![Split receipt](https://raw.githubusercontent.com/vetalguru/moneylog/screenshots/phone-split.png) | ![Family](https://raw.githubusercontent.com/vetalguru/moneylog/screenshots/phone-family.png) | ![From the bank](https://raw.githubusercontent.com/vetalguru/moneylog/screenshots/phone-inbox.png) |
 
 ![On a computer](https://raw.githubusercontent.com/vetalguru/moneylog/screenshots/desktop-operations.png)
 
 The people and sums in the pictures are made up; CI draws them from the
 tests on every change of `main`.
 
-Status: 0.1, the first version to use every day. Budgets, plans, charts and
-bank imports come next. What changed: [`CHANGELOG.md`](CHANGELOG.md).
+Status: 0.2, the first published version; purchases from monobank come by
+themselves. Budgets, plans, charts, files from other banks come next. What changed: [`CHANGELOG.md`](CHANGELOG.md).
 
 ## Install
 
@@ -41,6 +41,15 @@ there and the copies make themselves after every change; the app installed
 anew takes the newest one from it. To see the same
 records on a phone and a computer, run the server (below) and connect both
 in Settings.
+
+### Purchases from monobank
+
+Settings → monobank: get a personal token on
+[api.monobank.ua](https://api.monobank.ua/), paste it and pick which account
+here each bank account is. The token can read statements and nothing else;
+it stays on the device. The bank answers once a minute and gives a month at a
+time, so three months take a few minutes with the app open. New purchases
+wait under Operations → Sort; nothing is recorded without a tap.
 
 ## Layout
 

@@ -6,6 +6,22 @@ All notable changes, newest first. The format follows
 
 ## [Unreleased]
 
+## [0.2.0] - 2026-12-25
+
+The first published version: 0.1.0 below is part of it.
+
+### Added
+
+- Purchases from monobank with a personal token that only reads statements.
+  The token stays on the device: not on the server, not in copies.
+- "Sort": what the bank knows and the books do not. A purchase typed by hand
+  before is found and joined, with the exact sum and the place from the bank;
+  a known shop, a cash machine and money to oneself take one tap; the rest
+  asks what it was. Nothing is recorded without a tap, every tap can be
+  taken back.
+- The server keeps lines of bank statements, so that a line sorted on the
+  phone is sorted on the computer too.
+
 ## [0.1.0] - 2026-12-25
 
 The first version to use every day.
