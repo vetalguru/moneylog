@@ -351,6 +351,7 @@ object Russian : Words {
         AccountType.BOND -> "Облигации"
         AccountType.CRYPTO -> "Крипта"
         AccountType.OTHER -> "Другое"
+        AccountType.LOAN -> "Кредит"
     }
 
     override fun missing(m: Missing) = when (m) {
@@ -365,6 +366,8 @@ object Russian : Words {
         Missing.NOT_YOURS -> "Чужие личные траты здесь не ведутся"
         Missing.NOTHING_OWED -> "Семья должна тебе меньше"
         Missing.HRYVNIAS_ONLY -> "Между своим и общим только гривны"
+        Missing.LOAN_CURRENCY -> "Кредит платится в своей валюте"
+        Missing.OTHER_LOAN -> "Твой кредит платится с твоего счёта"
     }
 
     override fun problem(p: FolderProblem) = when (p) {
@@ -412,6 +415,7 @@ object Russian : Words {
         AccountType.BOND -> "Облигации, например ОВГЗ. Купоны и погашение можно запланировать."
         AccountType.CRYPTO -> "Сколько монет у тебя есть. Это только учёт: ни ключей, ни сделок."
         AccountType.OTHER -> "Всё остальное: брокер, электронный кошелёк, залог."
+        AccountType.LOAN -> "Сколько осталось отдать: банку, магазину в рассрочку. Программа посчитает, когда погасишь."
     }
 
     override fun every(e: Every) = when (e) {

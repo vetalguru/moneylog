@@ -66,6 +66,10 @@ object Kinds {
     const val SETTING = "setting"
     const val BANK = "bank"
     const val PLANNED = "planned"
+    const val GOAL = "goal"
+    const val SAVING = "saving"
+    const val LOAN = "loan"
+    const val PICTURE = "picture"
 }
 
 @Serializable
@@ -87,6 +91,10 @@ enum class AccountType {
 
     @SerialName("other")
     OTHER,
+
+    /** A debt to a bank or a shop: what is left of it stands below zero. */
+    @SerialName("loan")
+    LOAN,
 }
 
 data class Account(
@@ -186,6 +194,63 @@ data class PlannedBody(
 )
 
 data class Planned(val id: String, val body: PlannedBody)
+
+/** A purchase to save for. */
+@Serializable
+data class GoalBody(
+    val name: String,
+    /** In the smallest units of [currency]. */
+    val price: Long,
+    @kotlinx.serialization.EncodeDefault val currency: Currency = Currency.BASE,
+    /** The day it is wanted by. */
+    val by: String? = null,
+    /** What is meant to be put aside each month. */
+    val monthly: Long? = null,
+    /** The smaller, the more it matters. */
+    val order: Int = 0,
+    val link: String = "",
+    /** The operation it was bought with; its savings are free again. */
+    val bought: String? = null,
+)
+
+data class Goal(val id: String, val book: String, val body: GoalBody)
+
+/**
+ * Money put aside for a goal, or taken back when below zero. It moves
+ * nothing: a mark on the money that lies on the accounts. Each is a record
+ * of its own, so two devices with no network do not undo one another.
+ */
+@Serializable
+data class SavingBody(val goal: String, val date: String, val amount: Long)
+
+data class Saving(val id: String, val book: String, val body: SavingBody)
+
+/** How the debt on an account of kind [AccountType.LOAN] is paid back; its id is the account's. */
+@Serializable
+data class LoanBody(
+    /** Per cent a year, as it is typed: `12.5`. */
+    val percent: String,
+    /** `annuity` or `equal_parts`. */
+    val kind: String,
+    /** The day of the next payment when this was written; the others follow by months. */
+    val next: String,
+    /** The last payment's month is counted from [next]. Or [payment] is given. */
+    val months: Int? = null,
+    val payment: Long? = null,
+    /** What was owed at first, to show how much is behind. */
+    val total: Long? = null,
+)
+
+data class LoanPlan(val account: String, val body: LoanBody)
+
+/** A small picture of a goal or a loan; its id is theirs. */
+@Serializable
+data class PictureBody(
+    /** A JPEG with nothing but the picture in it, in Base64. */
+    val jpeg: String,
+)
+
+data class Picture(val of: String, val body: PictureBody)
 
 @Serializable
 internal data class AccountBody(

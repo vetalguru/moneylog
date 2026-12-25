@@ -352,6 +352,7 @@ object English : Words {
         AccountType.BOND -> "Bonds"
         AccountType.CRYPTO -> "Crypto"
         AccountType.OTHER -> "Other"
+        AccountType.LOAN -> "Loan"
     }
 
     override fun missing(m: Missing) = when (m) {
@@ -366,6 +367,8 @@ object English : Words {
         Missing.NOT_YOURS -> "Other people's own expenses are not kept here"
         Missing.NOTHING_OWED -> "The family owes you less"
         Missing.HRYVNIAS_ONLY -> "Between yours and the family's, hryvnias only"
+        Missing.LOAN_CURRENCY -> "A loan is paid in its own currency"
+        Missing.OTHER_LOAN -> "Your own loan is paid from your account"
     }
 
     override fun problem(p: FolderProblem) = when (p) {
@@ -415,6 +418,7 @@ object English : Words {
         AccountType.BOND -> "Bonds, such as government ones. You can plan the coupons and the repayment."
         AccountType.CRYPTO -> "How many coins you have. Only a record: no keys and no trades."
         AccountType.OTHER -> "Anything else: a broker, an online wallet, a security deposit."
+        AccountType.LOAN -> "What is left to pay back to a bank or a shop. The app works out when you will be done."
     }
 
     override fun every(e: Every) = when (e) {
