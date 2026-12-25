@@ -196,7 +196,9 @@ fun Choice(
     }
 }
 
-/** Two or three things of which one holds. */
+private const val SEGMENTS_LARGE = 3
+
+/** A few things of which one holds. */
 @Composable
 fun <T> Segments(
     items: List<Pair<T, String>>,
@@ -227,7 +229,8 @@ fun <T> Segments(
                 } else {
                     p.onInk
                 }
-                Fitted(name, text, 16.sp, FontWeight.SemiBold, Modifier.padding(horizontal = 4.dp))
+                // Four words fit in smaller letters, all of one size.
+                Fitted(name, text, if (items.size > SEGMENTS_LARGE) 12.5.sp else 16.sp, FontWeight.SemiBold, Modifier.padding(horizontal = 4.dp))
             }
         }
     }

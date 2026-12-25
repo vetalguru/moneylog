@@ -190,6 +190,16 @@ object Ukrainian : Words {
     override val planHint = "Ліміт діє з цього місяця й далі, доки не зміниш. Минулі місяці не змінюються."
     override val noLimit = "немає"
     override val limitForMonth = "Скільки можна витратити за місяць"
+    override val charts = "Графіки"
+    override val byMonths = "За місяцями"
+    override val byMonthsHint = "Стовпчик це витрати, риска дохід. Натисни на місяць."
+    override val pace = "Витрати за днями"
+    override val paceHint = "Пряма лінія це ліміти, розкладені на весь місяць."
+    override val byCategories = "За категоріями"
+    override val byCategoriesHint = "Риска це звичайна сума за місяць."
+    override val wealth = "Скільки всього грошей"
+    override val wealthHint = "На кінець місяця, валюта за останнім записаним курсом."
+    override val nothingSpent = "Цього місяця витрат немає."
     override val year = "Рік"
     override val onlyThisMonth = "Лише цей місяць"
     override val fromThisMonth = "І надалі"
@@ -307,6 +317,7 @@ object Ukrainian : Words {
     override fun due(count: Int) = plural(count, "платіж чекає", "платежі чекають", "платежів чекають")
     override fun forecastLow(day: String, sum: String) = "Найменше буде $day: $sum"
     override fun forecastShort(day: String, sum: String) = "$day забракне $sum"
+    override fun forecastPlain(now: String) = "Зараз на картках і готівкою $now. Планові платежі враховано на 60 днів уперед."
     override fun forecastFrom(now: String, perDay: String) =
         "Зараз на картках і готівкою $now. Звичайні витрати $perDay на день і планові платежі " +
             "враховано на 60 днів уперед."

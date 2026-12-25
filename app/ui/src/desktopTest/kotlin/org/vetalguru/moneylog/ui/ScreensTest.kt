@@ -482,6 +482,13 @@ class ScreensTest {
             model.store.save(due.copy(body = due.body.copy(first = today.minusDays(1).toString())))
             onNodeWithText(Words.of(language).payments).performClick()
             fits("phone-$language-payments")
+            for (n in 1L..11L) {
+                val e = Entry(today.minusMonths(n).toString(), Mode.EXPENSE, "${9000 + n * n * 170}", source = Source.From("my-card"))
+                model.record(e.copy(category = "home", whose = Whose.MINE))
+                model.record(e.copy(category = "salary", mode = Mode.INCOME, amount = "${31000 - n * 900}"))
+            }
+            onNodeWithText(Words.of(language).charts).performClick()
+            fits("phone-$language-charts")
             ui.payment = model.coming.due.single()
             fits("phone-$language-payment")
             ui.payment = null

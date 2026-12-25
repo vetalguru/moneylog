@@ -40,7 +40,7 @@ import org.vetalguru.moneylog.screens.LimitLine
 import org.vetalguru.moneylog.screens.Pace
 import org.vetalguru.moneylog.screens.PlanLine
 
-/** Limits of this month, the plan where they are set, and payments to come. */
+/** Limits of this month, the plan where they are set, payments to come, and what was. */
 @Composable
 fun BudgetScreen(modifier: Modifier = Modifier) {
     val ui = LocalUi.current
@@ -52,7 +52,12 @@ fun BudgetScreen(modifier: Modifier = Modifier) {
         ScreenTitle(w.budget)
         Segments(listOf(false to w.mine, true to w.shared), shared, { shared = it }, color = { if (it) p.shared else p.mine })
         Segments(
-            listOf(BudgetPart.LIMITS to w.limits, BudgetPart.PLAN to w.plan, BudgetPart.PAYMENTS to w.payments),
+            listOf(
+                BudgetPart.LIMITS to w.limits,
+                BudgetPart.PLAN to w.plan,
+                BudgetPart.PAYMENTS to w.payments,
+                BudgetPart.CHARTS to w.charts,
+            ),
             part,
             { ui.budgetPart = it },
         )
@@ -60,6 +65,7 @@ fun BudgetScreen(modifier: Modifier = Modifier) {
             BudgetPart.LIMITS -> LimitsPart(shared) { ui.budgetPart = BudgetPart.PLAN }
             BudgetPart.PLAN -> PlanPart(shared)
             BudgetPart.PAYMENTS -> PaymentsPart(shared)
+            BudgetPart.CHARTS -> ChartsPart(shared)
         }
     }
 }

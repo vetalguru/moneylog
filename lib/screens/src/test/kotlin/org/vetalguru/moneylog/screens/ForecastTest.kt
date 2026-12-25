@@ -63,6 +63,15 @@ class ForecastTest {
     }
 
     @Test
+    fun `in the first month it goes by the days so far`() {
+        app.record(desk.type("1000", app.newEntry().inMode(Mode.INCOME)).copy(category = "salary", sharePercent = 0, date = DAY.minusDays(3).toString()))
+        app.record(desk.type("40").copy(category = "home", whose = Whose.MINE))
+        assertEquals("too few days to tell", 0, mine.perDay)
+        app.record(desk.type("60").copy(category = "home", whose = Whose.MINE, date = DAY.minusDays(9).toString()))
+        assertEquals("100 in 10 days", 10_00L, mine.perDay)
+    }
+
+    @Test
     fun `an overdue payment counts today`() {
         have("1000")
         plan("300", 1)

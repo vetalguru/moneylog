@@ -8,7 +8,7 @@ import org.vetalguru.moneylog.client.Category
 /** Where the sum of a cell comes from. */
 enum class CellKind { FACT, LIMIT, GUESS }
 
-data class YearCell(val sum: Long, val kind: CellKind)
+data class YearCell(val sum: Long, val kind: CellKind, val limit: Long? = null)
 
 data class YearRow(val category: Category, val cells: List<YearCell>) {
     val total: Long get() = cells.sumOf { it.sum }
@@ -24,7 +24,7 @@ data class SetAside(val month: String, val perMonth: Long)
 /**
  * A year by months for one book. Months that are over show what was spent;
  * the others show the limit, and with no limit the planned payments or what
- * is usual, whichever is more. This month counts whole, as it is planned.
+ * is usual, whichever is more. What was already spent this month counts too.
  */
 class YearPlan(
     private val books: Books,
@@ -51,6 +51,9 @@ class YearPlan(
         }.groupBy({ it.first }, { it.second }).mapValues { it.value.sum() }
     }
 
+    /** The first month with a record: there is nothing to say of those before it. */
+    val first: String = books.operations.lastOrNull()?.date?.take(MONTH) ?: now
+
     /** Every category in use, the largest first. */
     val rows: List<YearRow> by lazy {
         Catalog.categories(books, income = false, hidden = true).map { c -> YearRow(c, months.map { cell(c.id, it) }) }
@@ -59,13 +62,15 @@ class YearPlan(
 
     private fun cell(category: String, month: String): YearCell {
         if (month < now) return YearCell(budget.spent(month)[category] ?: 0, CellKind.FACT)
-        budget.limit(category, month)?.let { return YearCell(it, CellKind.LIMIT) }
-        return YearCell(maxOf(usual[category] ?: 0, planned[month to category] ?: 0), CellKind.GUESS)
+        val spent = if (month == now) budget.spent(month)[category] ?: 0 else 0
+        budget.limit(category, month)?.let { return YearCell(maxOf(it, spent), CellKind.LIMIT, it) }
+        return YearCell(maxOf(usual[category] ?: 0, spent + (planned[month to category] ?: 0)), CellKind.GUESS)
     }
 
     val totals: List<YearMonthPlan> by lazy {
         months.mapIndexed { i, m ->
-            val income = if (m < now) budget.income(m) else maxOf(budget.usualIncome, kept(planned[m to null] ?: 0))
+            val came = if (m <= now) budget.income(m) else 0
+            val income = if (m < now) came else maxOf(budget.usualIncome, came + kept(planned[m to null] ?: 0))
             val spending = rows.sumOf { it.cells[i].sum }
             YearMonthPlan(m, income, spending, over = m >= now && spending > income)
         }

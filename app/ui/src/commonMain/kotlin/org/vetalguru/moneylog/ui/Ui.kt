@@ -62,7 +62,7 @@ enum class Tab(val icon: String) {
 }
 
 /** What the budget screen shows. */
-enum class BudgetPart { LIMITS, PLAN, PAYMENTS }
+enum class BudgetPart { LIMITS, PLAN, PAYMENTS, CHARTS }
 
 /** What the screens watch. Lives as long as the app, across a turn of the phone. */
 class Ui(val model: AppModel, val host: Host) {
