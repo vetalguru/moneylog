@@ -7,6 +7,12 @@ import androidx.activity.ComponentActivity
 import androidx.activity.OnBackPressedCallback
 import androidx.activity.compose.setContent
 import androidx.activity.enableEdgeToEdge
+import androidx.compose.foundation.layout.ExperimentalLayoutApi
+import androidx.compose.foundation.layout.WindowInsets
+import androidx.compose.foundation.layout.isImeVisible
+import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.ui.platform.LocalFocusManager
 import org.vetalguru.moneylog.ui.MoneylogApp
 
 class MainActivity : ComponentActivity() {
@@ -33,7 +39,10 @@ class MainActivity : ComponentActivity() {
                 }
             },
         )
-        setContent { MoneylogApp(app.ui) }
+        setContent {
+            LeaveFieldWithKeyboard()
+            MoneylogApp(app.ui)
+        }
     }
 
     override fun onStart() {
@@ -51,4 +60,13 @@ class MainActivity : ComponentActivity() {
     private companion object {
         const val SYNC_EVERY_MS = 60_000L
     }
+}
+
+/** A field whose keyboard was closed is left: no cursor blinks in it. */
+@OptIn(ExperimentalLayoutApi::class)
+@Composable
+private fun LeaveFieldWithKeyboard() {
+    val focus = LocalFocusManager.current
+    val shown = WindowInsets.isImeVisible
+    LaunchedEffect(shown) { if (!shown) focus.clearFocus() }
 }
