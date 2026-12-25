@@ -12,6 +12,10 @@ All notable changes, newest first. The format follows
   year), and the operation waits for its day. Then one tap records it, with
   another sum if need be, or skips it. Paid on two devices with no network,
   it is still recorded once.
+- The plan of a year by months, for my book and the family's: what was spent,
+  the limits ahead, planned payments and usual sums; a month that costs more
+  than it brings is red, with how much to put aside before it. A month can
+  have a limit of its own that the next ones do not follow.
 - What will be left: day by day for 60 days, with the planned payments, usual
   spending and the family's share of an income, and the day when it is least
   or not enough.

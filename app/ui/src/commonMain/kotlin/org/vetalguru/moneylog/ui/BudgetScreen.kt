@@ -136,13 +136,31 @@ private fun LimitBar(l: LimitLine, passed: Double, shared: Boolean) {
 private fun PlanPart(shared: Boolean) {
     val ui = LocalUi.current
     val w = ui.words
-    val now = YearMonth.now()
-    var month by remember { mutableStateOf(now.toString()) }
+    val near = listOf(YearMonth.now(), YearMonth.now().plusMonths(1)).map { it.toString() }
+    val month = ui.planMonth
+    Segments(near.map { it to w.month(it) } + (null to w.year), if (month in near) month else null, { ui.planMonth = it })
+    when (month) {
+        null -> YearPart(shared)
+        in near -> MonthPlan(shared, month, false)
+        else -> {
+            // From the year: one month is changed there, not all that follow.
+            var alone by remember(month) { mutableStateOf(true) }
+            Heading(w.month(month))
+            Segments(listOf(true to w.onlyThisMonth, false to w.fromThisMonth), alone, { alone = it })
+            MonthPlan(shared, month, alone)
+        }
+    }
+}
+
+@Composable
+private fun MonthPlan(shared: Boolean, month: String, alone: Boolean) {
+    val ui = LocalUi.current
+    val w = ui.words
     var typing: PlanLine? by remember { mutableStateOf(null) }
-    val next = now.plusMonths(1).toString()
-    Segments(listOf(now.toString() to w.month(now.toString()), next to w.month(next)), month, { month = it })
     val b = remember(ui.books, shared, month) { Budget(ui.books, shared, month) }
-    val set = { c: String, sum: Long? -> Budget.set(ui.model.store, shared, c, month, sum) }
+    val set = { c: String, sum: Long? ->
+        if (alone) Budget.setOnly(ui.model.store, shared, c, month, sum) else Budget.set(ui.model.store, shared, c, month, sum)
+    }
     if (b.usualIncome > 0) {
         Title(if (b.unplanned >= 0) w.unplanned(w.money(b.unplanned)) else w.overIncome(w.money(-b.unplanned)))
         Quiet(w.planFrom(w.money(b.usualIncome), w.money(b.limits)))
@@ -154,7 +172,7 @@ private fun PlanPart(shared: Boolean) {
         val draft = b.plan.filter { it.limit == null && it.usual > 0 }
         if (draft.isNotEmpty()) SmallButton(w.takeUsual, { for (l in draft) set(l.category.id, rounded(l.usual)) })
     }
-    Quiet(w.planHint)
+    if (!alone) Quiet(w.planHint)
     typing?.let { l ->
         LimitSheet(l, { typing = null }) {
             set(l.category.id, it)
@@ -216,7 +234,7 @@ private fun Step(sign: String, description: String, enabled: Boolean, onClick: (
 }
 
 @Composable
-private fun LimitSheet(l: PlanLine, onClose: () -> Unit, onSet: (Long?) -> Unit) {
+internal fun LimitSheet(l: PlanLine, onClose: () -> Unit, onSet: (Long?) -> Unit) {
     val w = LocalUi.current.words
     var sum by remember { mutableStateOf(l.limit?.let { Entry.typed(it, Currency.BASE) }.orEmpty()) }
     val parsed = Amounts.parse(sum, Currency.BASE)

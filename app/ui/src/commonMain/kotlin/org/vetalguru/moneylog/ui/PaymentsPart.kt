@@ -33,7 +33,7 @@ import org.vetalguru.moneylog.screens.Words
 fun PaymentsBanner() {
     val ui = LocalUi.current
     val p = LocalPalette.current
-    val due = remember(ui.books, LocalDate.now()) { ui.model.due }
+    val due = remember(ui.books, LocalDate.now()) { ui.model.coming.due }
     if (due.isEmpty()) return
     val open = {
         ui.budgetPart = BudgetPart.PAYMENTS
@@ -52,7 +52,7 @@ fun PaymentsBanner() {
 internal fun PaymentsPart(shared: Boolean) {
     val ui = LocalUi.current
     val w = ui.words
-    val f = remember(ui.books, shared, LocalDate.now()) { ui.model.forecast(shared) }
+    val f = remember(ui.books, shared, LocalDate.now()) { ui.model.coming.forecast(shared) }
     if (f.lines.isNotEmpty() || f.perDay > 0) Lowest(f)
     val today = LocalDate.now()
     val (due, later) = f.lines.partition { it.payment.isDue(today) }
@@ -90,7 +90,7 @@ private fun title(x: Payment, ui: Ui): String {
 }
 
 private fun sum(x: Payment, ui: Ui): String {
-    val e = ui.model.payments.entry(x)
+    val e = ui.model.coming.payments.entry(x)
     val money = ui.words.money(x.planned.body.amount, e.currency(ui.books))
     return if (e.mode == Mode.INCOME) "+$money" else money
 }
@@ -129,8 +129,10 @@ private fun DueRow(l: ForecastLine) {
     Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
         PaymentRow(l)
         Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-            SmallButton(w.payNow, { if (!ui.pay(l.payment)) ui.payment = l.payment }, Modifier.weight(1f), color = LocalPalette.current.ink, textColor = LocalPalette.current.onInk)
-            SmallButton(w.notNeeded, { ui.took(w.setAside, ui.model.skip(l.payment)) }, Modifier.weight(1f))
+            SmallButton(w.payNow, {
+                if (!ui.pay(l.payment)) ui.payment = l.payment
+            }, Modifier.weight(1f), color = LocalPalette.current.ink, textColor = LocalPalette.current.onInk)
+            SmallButton(w.notNeeded, { ui.took(w.setAside, ui.model.coming.skip(l.payment)) }, Modifier.weight(1f))
         }
     }
 }
@@ -143,7 +145,7 @@ fun PaymentSheet(x: Payment) {
     val ui = LocalUi.current
     val w = ui.words
     val close = { ui.payment = null }
-    var entry by remember(x) { mutableStateOf(ui.model.payEntry(x)) }
+    var entry by remember(x) { mutableStateOf(ui.model.coming.entry(x)) }
     var step by remember(x) { mutableStateOf(Step.CHOICE) }
     when (step) {
         Step.CHOICE -> Sheet(close, title(x, ui)) {
@@ -159,11 +161,11 @@ fun PaymentSheet(x: Payment) {
             })
             SmallButton(w.payOther, { step = Step.PAY }, Modifier.fillMaxWidth())
             SmallButton(w.skipOnce, {
-                ui.took(w.setAside, ui.model.skip(x))
+                ui.took(w.setAside, ui.model.coming.skip(x))
                 close()
             }, Modifier.fillMaxWidth())
             SmallButton(w.changePlan, {
-                entry = ui.model.payments.template(x.planned)
+                entry = ui.model.coming.payments.template(x.planned)
                 step = Step.CHANGE
             }, Modifier.fillMaxWidth())
             SmallButton(w.deletePlan, {
@@ -177,7 +179,7 @@ fun PaymentSheet(x: Payment) {
             SmallButton(w.close, close, Modifier.fillMaxWidth())
         }
 
-        Step.CHANGE -> EntryDialog(entry, { entry = it }, { if (ui.model.replan(x.planned, entry) != null) close() }, close, w.saveChange) {
+        Step.CHANGE -> EntryDialog(entry, { entry = it }, { if (ui.model.coming.replan(x.planned, entry)) close() }, close, w.saveChange) {
             SmallButton(w.close, close, Modifier.fillMaxWidth())
         }
     }

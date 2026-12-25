@@ -130,7 +130,7 @@ private fun WideApp() {
             Tab.ENTRY, Tab.OPERATIONS ->
                 if (ui.sorting) Column(body) { InboxScreen(Modifier.widthIn(max = 560.dp)) } else TableScreen(body)
 
-            Tab.BUDGET -> Column(body) { BudgetScreen(Modifier.widthIn(max = 720.dp)) }
+            Tab.BUDGET -> Column(body) { BudgetScreen(Modifier.widthIn(max = if (ui.yearOpen) 1200.dp else 720.dp)) }
 
             Tab.FAMILY -> Column(body) { FamilyScreen(Modifier.widthIn(max = 720.dp)) }
 
@@ -144,7 +144,7 @@ private fun WideApp() {
 @Composable
 private fun SideBar(modifier: Modifier) {
     val ui = LocalUi.current
-    val due = remember(ui.books) { ui.model.due.size }
+    val due = remember(ui.books) { ui.model.coming.due.size }
     val w = ui.words
     val p = LocalPalette.current
     Column(modifier.padding(12.dp), verticalArrangement = Arrangement.spacedBy(4.dp)) {

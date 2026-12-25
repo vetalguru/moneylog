@@ -23,8 +23,7 @@ class Payments(private val books: Books) {
     fun due(today: LocalDate): List<Payment> = next.filter { it.isDue(today) }
 
     /** All that come up to and including [until], soonest first. */
-    fun until(until: LocalDate): List<Payment> =
-        books.planned.flatMap { p -> days(p).takeWhile { it.date <= until } }.sortedBy { it.date }
+    fun until(until: LocalDate): List<Payment> = books.planned.flatMap { p -> days(p).takeWhile { it.date <= until } }.sortedBy { it.date }
 
     private fun days(p: Planned): Sequence<Payment> {
         val first = LocalDate.parse(p.body.first)

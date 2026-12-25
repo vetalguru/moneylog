@@ -95,7 +95,7 @@ fun DayPicker(
 }
 
 @Composable
-private fun Arrow(icon: String, name: String, onClick: () -> Unit) {
+internal fun Arrow(icon: String, name: String, onClick: () -> Unit) {
     Box(
         Modifier.clip(RoundedCornerShape(12.dp)).clickable(role = Role.Button, onClick = onClick).padding(10.dp).semantics {
             contentDescription =

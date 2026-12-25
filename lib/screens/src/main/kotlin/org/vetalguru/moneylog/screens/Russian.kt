@@ -190,6 +190,13 @@ object Russian : Words {
     override val planHint = "Лимит действует с этого месяца и дальше, пока не поменяешь. Прошлые месяцы не меняются."
     override val noLimit = "нет"
     override val limitForMonth = "Сколько можно потратить за месяц"
+    override val year = "Год"
+    override val onlyThisMonth = "Только этот месяц"
+    override val fromThisMonth = "И дальше"
+    override val total = "Всего"
+    override val yearHint =
+        "Прошлые месяцы показывают, сколько потрачено. Впереди лимиты, а без лимита плановые " +
+            "платежи или обычная сумма, что больше."
     override val payments = "Платежи"
     override val repeat = "Повторять"
     override val schedule = "Запланировать"
@@ -282,6 +289,11 @@ object Russian : Words {
         FolderProblem.OTHER -> "NAS ответил ошибкой"
         FolderProblem.CLOCK -> "Часы здесь и на NAS расходятся. Проверь время."
     }
+
+    override fun yearLeft(sum: String) = "За год останется $sum"
+    override fun yearShort(sum: String) = "За год не хватит $sum"
+    override fun setAside(month: String, sum: String) = "$month дороже дохода. Откладывай до него по $sum в месяц."
+    override fun inAndOut(income: String, spending: String) = "доход $income, траты $spending"
 
     override fun every(e: Every) = when (e) {
         Every.ONCE -> "один раз"

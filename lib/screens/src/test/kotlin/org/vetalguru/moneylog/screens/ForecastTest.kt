@@ -10,16 +10,15 @@ import org.vetalguru.moneylog.client.Every
 class ForecastTest {
     private val desk = Desk("phone")
     private val app get() = desk.app
-    private val mine get() = app.forecast(shared = false)
-    private val family get() = app.forecast(shared = true)
+    private val mine get() = app.coming.forecast(shared = false)
+    private val family get() = app.coming.forecast(shared = true)
 
     private fun have(sum: String) {
         val e = desk.type(sum, app.newEntry().inMode(Mode.INCOME)).copy(category = "salary", sharePercent = 0)
         app.record(e)
     }
 
-    private fun plan(sum: String, day: Long, whose: Whose = Whose.MINE, every: Every = Every.ONCE) =
-        app.record(desk.type(sum).copy(category = "home", whose = whose, date = DAY.plusDays(day).toString(), every = every))
+    private fun plan(sum: String, day: Long, whose: Whose = Whose.MINE, every: Every = Every.ONCE) = app.record(desk.type(sum).copy(category = "home", whose = whose, date = DAY.plusDays(day).toString(), every = every))
 
     @Test
     fun `with nothing planned it stays as it is`() {

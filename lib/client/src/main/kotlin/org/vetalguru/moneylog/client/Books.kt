@@ -18,12 +18,17 @@ class Books private constructor(
     val people: List<Person>,
     /** Newest day first. */
     val operations: List<Tx>,
-    /** Lines of bank statements, newest first. */
-    val bank: List<BankLine>,
-    /** Operations to come, of the person who keeps this book. */
-    val planned: List<Planned>,
-    private val settings: Map<Pair<String, String>, String>,
+    private val beside: Beside,
 ) {
+    /** What stands beside the operations. */
+    private class Beside(val bank: List<BankLine>, val planned: List<Planned>, val settings: Map<Pair<String, String>, String>)
+
+    /** Lines of bank statements, newest first. */
+    val bank: List<BankLine> get() = beside.bank
+
+    /** Operations to come, of the person who keeps this book. */
+    val planned: List<Planned> get() = beside.planned
+
     val me: String get() = mine!!
 
     private val inBook = operations.groupBy { it.book }
@@ -38,7 +43,7 @@ class Books private constructor(
     fun account(id: String): Account? = accounts.find { it.id == id }
     fun category(book: String, id: String): Category? = categories.find { it.book == book && it.id == id }
     fun person(id: String): Person? = people.find { it.id == id }
-    fun setting(book: String?, name: String): String? = settings[(book ?: return null) to name]
+    fun setting(book: String?, name: String): String? = beside.settings[(book ?: return null) to name]
 
     /** What an account holds, in its own currency. */
     fun balance(a: Account): Long = sums[a.book]?.get(a.ref.acc) ?: 0
@@ -71,10 +76,12 @@ class Books private constructor(
                 operations = items.filter { it.value is Tx }
                     .sortedWith(newestFirst)
                     .map { it.value as Tx },
+                beside = Beside(
                 bank = items.mapNotNull { it.value as? BankLine }.sortedWith(compareByDescending<BankLine> { it.at }.thenBy { it.id }),
                 planned = items.filter { it.key.space == id(BookKind.PERSONAL) }.mapNotNull { it.value as? Planned }.sortedBy { it.id },
                 settings = items.filter { it.value is SettingBody }
                     .associate { (it.key.space to it.key.id) to (it.value as SettingBody).value },
+                ),
             )
         }
     }
