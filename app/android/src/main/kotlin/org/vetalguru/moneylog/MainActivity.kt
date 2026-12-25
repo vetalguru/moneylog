@@ -1,5 +1,6 @@
 package org.vetalguru.moneylog
 
+import android.app.NotificationManager
 import android.content.Intent
 import android.os.Bundle
 import android.os.Handler
@@ -61,7 +62,13 @@ class MainActivity : ComponentActivity() {
 
     private fun follow(intent: Intent) {
         when (intent.action) {
-            Reminder.OPEN -> app.ui.goPayments()
+            Reminder.OPEN -> {
+                val operation = intent.data?.schemeSpecificPart
+                if (operation == null) app.ui.goPayments() else app.ui.confirm(operation)
+                // A button of a notice does not close it.
+                getSystemService(NotificationManager::class.java).cancel(operation, Reminder.ID)
+            }
+
             Widget.ENTRY -> app.ui.goEntry(intent.getStringExtra(Widget.ENTRY))
         }
     }

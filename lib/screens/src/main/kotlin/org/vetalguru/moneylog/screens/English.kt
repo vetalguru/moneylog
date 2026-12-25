@@ -193,10 +193,11 @@ object English : Words {
     override val limitForMonth = "How much can be spent in a month"
     override val carryRest = "Carry what is left to the next month"
     override val rates = "Rates"
-    override val nbuText = "Once a day the app can take the dollar and euro rates from the National Bank. Nothing about you is sent."
-    override val nbuStart = "Use the NBU rate"
-    override val nbuStop = "Stop using the NBU rate"
-    override val nbuFailed = "The National Bank did not answer; trying again later."
+    override val nbuText =
+        "Dollars and euros at the National Bank's rate once a day, coins at Binance prices every hour. Only " +
+            "currency codes are sent, nothing about you."
+    override val nbuStart = "Get rates from the internet"
+    override val nbuStop = "Stop getting rates"
     override val rateUnknown = "no rate yet"
     override val rateNow = "Hryvnias for one unit"
     override val planInterest = "Plan the interest"
@@ -219,6 +220,68 @@ object English : Words {
     override val wealth = "All the money"
     override val wealthHint = "At the end of the month, currencies at the last recorded rate."
     override val nothingSpent = "Nothing spent this month."
+    override val ratesNow = "Update now"
+    override val later = "Later"
+    override val remindBefore = "Remind me"
+    override val onTheDay = "That day"
+    override val reminders = "Payment reminders"
+    override val remindersText = "They come in the morning. The app never pays anything itself."
+    override val showSum = "Show the sum in the notice"
+    override val hideSum = "Hide the sum in the notice"
+    override val maybeRecorded = "This payment may be recorded already:"
+    override val changePlanToo = "Change the plan too"
+    override val quarter = "3 months"
+    override val allTime = "All time"
+    override val yearBefore = "A year earlier"
+    override val yearAfter = "A year later"
+    override val byKind = "By kind"
+    override val tapCategory = "Tap a category to see its records."
+    override val guide = "How it works"
+    override val guideOpen = "Open the setup guide"
+    override val guideText = "Accounts, explanations and what else the app can do. Your records stay as they are."
+    override val next = "Next"
+    override val goBack = "Back"
+    override val skipAll = "Skip all"
+    override val startUsing = "Start using the app"
+    override val whatIsAccount = "What an account is"
+    override val whatIsAccountText =
+        "A place where money is: a card, a wallet, an envelope, a deposit, bitcoin. The app only keeps records: it " +
+            "has no access to the money."
+    override val whyAccounts = "Why have accounts"
+    override val whyAccountsText =
+        "For every expense you pick where the money came from. So you always see how much is left where, and whether " +
+            "it will last the month."
+    override val mineAndShared = "Mine and family"
+    override val mineAndSharedText =
+        "Your own money and the family's are counted apart. Pay for the family from your own, and the app remembers " +
+            "what the family owes you."
+    override val yourAccounts = "Your accounts"
+    override val yourAccountsText =
+        "Tap an account and enter what is already there. It is an opening balance: neither an income nor an " +
+            "expense."
+    override val startHint = "This is the opening balance: neither an income nor an expense. If there is nothing, leave it empty."
+    override val sumNotSet = "no sum yet"
+    override val addAccount = "Add an account"
+    override val addAccountText = "You can change the name, the currency and the sum. To put one away, open it and tap “No longer in use”."
+    override val credit = "Credit card"
+    override val savings = "Savings"
+    override val dollars = "Dollars"
+    override val euros = "Euros"
+    override val ownAccount = "Another account"
+    override val whatElse = "What else the app can do"
+    override val whatElseText = "The phone and the computer do the same. Tap to open."
+    override val aboutEntry = "A sum, a category and where the money came from. Past days work too."
+    override val aboutOperations = "The whole history: find, correct, delete."
+    override val aboutLimits = "How much you can spend on a category and how much is left."
+    override val aboutPlan = "A plan for the month and the year ahead."
+    override val aboutPayments = "Subscriptions, bills, a loan: the app reminds you, and you confirm and correct the sum."
+    override val aboutCharts = "Income and spending by month, categories, all the money you have."
+    override val aboutFamily = "Who paid how much for the family and who gets what back."
+    override val aboutBank = "Card purchases come in by themselves and wait for your tap."
+    override val aboutCopies = "A copy into a folder after every change."
+    override val aboutDevices = "A phone and a computer through a folder on a NAS or a server."
+    override val widget = "Widget"
+    override val aboutWidget = "What is left and quick entry on the home screen. Hold an empty spot of the screen to add it."
     override val year = "Year"
     override val onlyThisMonth = "This month only"
     override val fromThisMonth = "And on"
@@ -232,8 +295,7 @@ object English : Words {
     override val scheduled = "Planned"
     override val noPayments = "Nothing planned yet"
     override val noPaymentsText = "Type a sum and pick a day ahead or a repeat: rent, a subscription, a salary."
-    override val payNow = "Save"
-    override val payOther = "Save with another sum"
+    override val payNow = "Paid"
     override val skipOnce = "Skip this time"
     override val changePlan = "Change the plan"
     override val deletePlan = "Delete the plan"
@@ -333,6 +395,27 @@ object English : Words {
     override fun lastTime(day: String) = "Last time: $day"
 
     override fun carried(sum: String) = "$sum carried over"
+
+    override fun ratesFrom(time: String) = "Updated $time"
+    override fun rateProblem(p: RateProblem) = who(p.source, "The National Bank", "Binance") +
+        if (p.status == null) {
+            " did not answer. The last rates stay; trying again later."
+        } else {
+            " refused (${p.status}). The last rates stay, and you can type one in."
+        }
+    override fun notTraded(codes: String) = "Not on Binance: $codes. Type the rate in."
+    override fun daysBefore(days: Int) = if (days == 1) "1 day before" else "$days days before"
+    override fun planWas(sum: String) = "Saved. The plan stays at $sum."
+    override fun stepOf(step: Int, all: Int) = "Step $step of $all"
+
+    override fun about(t: AccountType) = when (t) {
+        AccountType.CARD -> "Money on a bank card. A credit card's balance can be below zero."
+        AccountType.CASH -> "A wallet, an envelope, a jar: whatever you can hold in your hands."
+        AccountType.DEPOSIT -> "Money that earns interest. You can plan the interest, and the app will remind you."
+        AccountType.BOND -> "Bonds, such as government ones. You can plan the coupons and the repayment."
+        AccountType.CRYPTO -> "How many coins you have. Only a record: no keys and no trades."
+        AccountType.OTHER -> "Anything else: a broker, an online wallet, a security deposit."
+    }
 
     override fun every(e: Every) = when (e) {
         Every.ONCE -> "once"

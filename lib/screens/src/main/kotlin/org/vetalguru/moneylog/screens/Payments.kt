@@ -13,6 +13,9 @@ data class Payment(val planned: Planned, val date: LocalDate) {
     val operation: String get() = "p-${planned.id}-${date.toString().replace("-", "")}"
 
     fun isDue(today: LocalDate) = date <= today
+
+    /** The day its reminder comes. */
+    val remindOn: LocalDate get() = date.minusDays(planned.body.remind.toLong())
 }
 
 /** Operations to come: rent, a subscription, a salary. */
@@ -64,11 +67,12 @@ class Payments(private val books: Books) {
     }
 
     /** What is kept of an entry that has all it needs. */
-    fun body(e: Entry, done: String? = null, last: String? = null) = PlannedBody(
+    fun body(e: Entry, done: String? = null, last: String? = null, remind: Int = 0) = PlannedBody(
         first = e.date,
         every = e.every,
         done = done,
         last = last,
+        remind = remind,
         mode = e.mode.word,
         amount = e.total(books)!!,
         own = if (e.whose == Whose.SPLIT) org.vetalguru.moneylog.core.Amounts.parse(e.own, e.currency(books)) ?: 0 else 0,

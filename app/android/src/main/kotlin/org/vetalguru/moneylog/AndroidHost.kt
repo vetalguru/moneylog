@@ -18,6 +18,7 @@ import org.vetalguru.moneylog.ui.Host
 
 /** Files through the system's own chooser: the app needs no access to storage. */
 class AndroidHost(private val context: Context) : Host {
+    override val isPhone = true
     override val version: String = context.packageManager.getPackageInfo(context.packageName, 0).versionName.orEmpty()
     override val language: String get() = context.resources.configuration.locales[0].language
 

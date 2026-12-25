@@ -31,6 +31,12 @@ fun SettingsScreen(modifier: Modifier = Modifier) {
         BankCard()
         FamilyCard()
         CategoriesCard()
+        if (ui.host.isPhone) RemindersCard()
+        Card {
+            Heading(w.guide)
+            Quiet(w.guideText)
+            SmallButton(w.guideOpen, ui.model.guide::open)
+        }
         Card {
             Heading(w.language)
             LanguagePick()
@@ -168,6 +174,21 @@ private fun FamilyCard() {
     }
     open?.let { person ->
         NameSheet(person.name, w.newPerson, { open = null }) { ui.model.store.save(person.copy(name = it)) }
+    }
+}
+
+@Composable
+private fun RemindersCard() {
+    val ui = LocalUi.current
+    val w = ui.words
+    var sum by remember { mutableStateOf(ui.model.coming.sumInReminder) }
+    Card {
+        Heading(w.reminders)
+        Quiet(w.remindersText)
+        SmallButton(if (sum) w.hideSum else w.showSum, {
+            sum = !sum
+            ui.model.coming.sumInReminder = sum
+        })
     }
 }
 

@@ -118,7 +118,9 @@ class AppModel(
 
     val rates = RatesModel(store, prefs, background, { changed() }, today, outside)
 
-    val coming = ComingModel(store, today, ::plan)
+    val guide = GuideModel(store, prefs) { changed() }
+
+    val coming = ComingModel(store, prefs, today, ::plan)
 
     val bank = BankModel(store, prefs, background, { changed() }, outside.mono, outside.clock)
 
@@ -151,8 +153,9 @@ class AppModel(
 
     // --- The start -------------------------------------------------------
 
-    /** Opens the books with no server and no sign-in. */
+    /** Opens the books with no server and no sign-in, and the guide over them. */
     fun start(w: Words, name: String, sharePercent: Int, someone: String) {
+        guide.open()
         store.start(Catalog.starter(w, name.trim(), sharePercent))
         if (someone.isNotBlank()) addPerson(someone)
     }

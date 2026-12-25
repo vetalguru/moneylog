@@ -38,7 +38,16 @@ class RatesTest {
             coins += x.requestURI.query
             val price = prices[x.requestURI.query.removePrefix("symbol=")]
             val body = (if (price == null) """{"code":-1121,"msg":"Invalid symbol."}""" else """{"symbol":"x","price":"$price"}""").toByteArray()
-            x.sendResponseHeaders(if (blocked) 451 else if (price == null) 400 else 200, body.size.toLong())
+            x.sendResponseHeaders(
+                if (blocked) {
+                    451
+                } else if (price == null) {
+                    400
+                } else {
+                    200
+                },
+                body.size.toLong(),
+            )
             x.responseBody.use { it.write(body) }
         }
         start()

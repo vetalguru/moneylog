@@ -217,4 +217,35 @@ class BankTest {
         assertTrue(items().isEmpty())
         assertEquals(-480_00L, desk.balance("my-card"))
     }
+
+    @Test
+    fun `a planned payment in the statement is paid by it, once`() {
+        val rent = desk.type("450").copy(category = "home", whose = Whose.MINE, source = Source.From("my-card"), date = DAY.plusDays(1).toString(), every = org.vetalguru.moneylog.client.Every.MONTH)
+        desk.app.record(rent)
+        mono.line("uah", "rent", NOON, -498_70, description = "KVARTPLATA")
+        connect()
+        minutes(2)
+        val g = one().guess as Guess.New
+        assertTrue(g.known)
+        assertEquals("home" to "498,7", g.entry.category to g.entry.amount)
+        checkNotNull(desk.app.record(g.entry))
+        assertTrue(items().isEmpty())
+        assertEquals("the next one is in a month", DAY.plusDays(1).plusMonths(1), desk.app.coming.payments.next.single().date)
+        assertEquals(1, Operations.rows(desk.books).size)
+    }
+
+    @Test
+    fun `confirmed first for another sum, then the bank brings it`() {
+        val rent = desk.type("450").copy(category = "home", whose = Whose.MINE, source = Source.From("my-card"), date = DAY.plusDays(1).toString(), every = org.vetalguru.moneylog.client.Every.MONTH)
+        desk.app.record(rent)
+        val x = desk.app.coming.payments.next.single()
+        desk.app.coming.pay(x, desk.type("500", desk.app.coming.entry(x)))
+        mono.line("uah", "rent", NOON, -512_30, description = "KVARTPLATA")
+        connect()
+        minutes(2)
+        val g = one().guess as Guess.Similar
+        desk.app.join(one().line, g.operations.single().id)
+        assertEquals("the bank knows the exact sum", 512_30L, Operations.rows(desk.books).single().amount)
+        assertTrue(items().isEmpty())
+    }
 }

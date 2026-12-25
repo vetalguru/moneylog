@@ -113,7 +113,7 @@ private fun PaymentRow(l: ForecastLine) {
     }
 }
 
-/** One that waits: a tap records it. */
+/** One that waits: a tap opens it with its sum, to be confirmed or changed. */
 @Composable
 private fun DueRow(l: ForecastLine) {
     val ui = LocalUi.current
@@ -122,61 +122,101 @@ private fun DueRow(l: ForecastLine) {
         PaymentRow(l)
         Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
             SmallButton(w.payNow, {
-                if (!ui.pay(l.payment)) ui.payment = l.payment
+                ui.payment = l.payment
+                ui.paying = true
             }, Modifier.weight(1f), color = LocalPalette.current.ink, textColor = LocalPalette.current.onInk)
             SmallButton(w.notNeeded, { ui.took(w.setAside, ui.model.coming.skip(l.payment)) }, Modifier.weight(1f))
         }
     }
 }
 
-private enum class Step { CHOICE, PAY, CHANGE }
-
 /** Everything that can be done with a planned payment. */
 @Composable
 fun PaymentSheet(x: Payment) {
     val ui = LocalUi.current
     val w = ui.words
-    val close = { ui.payment = null }
+    val close = {
+        ui.payment = null
+        ui.paying = false
+    }
     var entry by remember(x) { mutableStateOf(ui.model.coming.entry(x)) }
-    var step by remember(x) { mutableStateOf(Step.CHOICE) }
-    when (step) {
-        Step.CHOICE -> Sheet(close, title(x, ui)) {
+    var changing by remember(x) { mutableStateOf(false) }
+    when {
+        // The planned sum is filled in; the first digit starts another one.
+        ui.paying -> EntryDialog(entry, { entry = it }, { if (ui.pay(x, entry)) close() }, close) {
+            Recorded(x, close)
+            SmallButton(w.close, close, Modifier.fillMaxWidth())
+        }
+
+        changing -> EntryDialog(entry, { entry = it }, { if (ui.model.coming.replan(x.planned, entry)) close() }, close, w.saveChange) {
+            SmallButton(w.close, close, Modifier.fillMaxWidth())
+        }
+
+        else -> Sheet(close, title(x, ui)) {
             val every = x.planned.body.every
             val repeat = if (every == Every.ONCE) "" else ", " + w.every(every)
             Line(sum(x, ui), "", below = w.nearDay(x.date.toString()) + repeat)
-            BigButton(w.payNow, {
-                close()
-                if (!ui.pay(x)) {
-                    ui.payment = x
-                    step = Step.PAY
-                }
-            })
-            SmallButton(w.payOther, { step = Step.PAY }, Modifier.fillMaxWidth())
+            BigButton(w.payNow, { ui.paying = true })
+            Recorded(x, close)
             SmallButton(w.skipOnce, {
                 ui.took(w.setAside, ui.model.coming.skip(x))
                 close()
             }, Modifier.fillMaxWidth())
             SmallButton(w.changePlan, {
                 entry = ui.model.coming.payments.template(x.planned)
-                step = Step.CHANGE
+                changing = true
             }, Modifier.fillMaxWidth())
             if (every != Every.ONCE) LastTime(x.planned, close)
+            if (ui.host.isPhone) RemindBefore(x.planned)
             SmallButton(w.deletePlan, {
                 ui.model.store.delete(x.planned)
                 ui.took(w.deleted) { ui.model.store.save(x.planned) }
                 close()
             }, Modifier.fillMaxWidth(), textColor = LocalPalette.current.bad)
         }
+    }
+}
 
-        Step.PAY -> EntryDialog(entry, { entry = it }, { if (ui.model.record(entry) != null) close() }, close) {
-            SmallButton(w.close, close, Modifier.fillMaxWidth())
-        }
-
-        Step.CHANGE -> EntryDialog(entry, { entry = it }, { if (ui.model.coming.replan(x.planned, entry)) close() }, close, w.saveChange) {
-            SmallButton(w.close, close, Modifier.fillMaxWidth())
+/** It may be recorded already, from a bank's statement: then it is not recorded again. */
+@Composable
+private fun Recorded(x: Payment, close: () -> Unit) {
+    val ui = LocalUi.current
+    val w = ui.words
+    val found = remember(ui.books, x) { ui.model.coming.recorded(x) }
+    if (found.isEmpty()) return
+    Quiet(w.maybeRecorded)
+    for (r in found) {
+        Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+            Column(Modifier.weight(1f)) {
+                Text("${name(r, w)}, ${sum(r, w)}", fontWeight = FontWeight.SemiBold)
+                Quiet(w.nearDay(r.date))
+            }
+            SmallButton(w.thisOne, {
+                ui.took(w.joined, ui.model.coming.skip(x))
+                close()
+            })
         }
     }
 }
+
+/** How many days before it the phone reminds. */
+@Composable
+private fun RemindBefore(p: Planned) {
+    val ui = LocalUi.current
+    val w = ui.words
+    // The sheet holds the payment as it was opened.
+    var days by remember { mutableStateOf(p.body.remind) }
+    Quiet(w.remindBefore)
+    Tiles(BEFORE, 4) { n, m ->
+        Choice(if (n == 0) w.onTheDay else w.daysBefore(n), n == days, {
+            days = n
+            ui.model.coming.remind(ui.books.planned.first { it.id == p.id }, n)
+            ui.payment = ui.model.coming.payments.next.find { it.planned.id == p.id }
+        }, m)
+    }
+}
+
+private val BEFORE = listOf(0, 1, 3, 7)
 
 /** The day after which a repeating payment comes no more. */
 @Composable

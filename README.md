@@ -25,10 +25,11 @@ small server at home.
 The people and sums in the pictures are made up; CI draws them from the
 tests on every change of `main`.
 
-Status: 0.3 is out, 0.4 is being prepared here. Purchases, the family's
-debts, monobank, limits, planned payments with a forecast, the plan of a
-year, charts, currencies and deposits work; it speaks Russian, Ukrainian and
-English. Files from other banks come next. What changed:
+Status: purchases, the family's debts, monobank, limits, planned payments
+with reminders and a forecast, the plan of a year, charts, currencies, coins
+and deposits work; it speaks Russian, Ukrainian and
+English. Goals, loans and a forecast
+for a year come next. What changed:
 [`CHANGELOG.md`](CHANGELOG.md).
 
 ## Install
@@ -40,7 +41,9 @@ From [Releases](https://github.com/vetalguru/moneylog/releases):
 - **Windows**: the `.msi`; no administrator rights needed.
 - **Linux**: `sudo apt install ./moneylog-*-linux-amd64.deb`.
 
-The first start asks for a name and nothing else. Settings → Copy in a file
+The first start asks for a name, then a guide tells what an account is, helps
+to say what is on each already, and shows what else there is; any step can be
+passed by, and Settings open it again. Settings → Copy in a file
 saves everything to one file and loads it on another device. Pick a folder
 there and the copies make themselves after every change; the app installed
 anew takes the newest one from it. The newest ten stay, one for each of the
@@ -58,6 +61,14 @@ the app works all the same.
   folder are encrypted with that code, so keep it somewhere safe. At home
   only, unless the address is `https://` or goes through a VPN.
 - **The server** (below), for a Docker host.
+
+### Rates from the internet
+
+Off until you switch it on under Accounts → Rates. Dollars and euros come once
+a day from the [National Bank of Ukraine](https://bank.gov.ua/), coins every
+hour from Binance's [address for open data](https://developers.binance.com/docs/binance-spot-api-docs/faqs/market_data_only),
+where USDT counts as a dollar. Neither needs a key; a request carries the code
+of a currency and nothing about you. Any rate can be typed by hand.
 
 ### Purchases from monobank
 

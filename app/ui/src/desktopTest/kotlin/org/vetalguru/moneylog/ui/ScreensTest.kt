@@ -41,6 +41,7 @@ import org.vetalguru.moneylog.screens.AppModel
 import org.vetalguru.moneylog.screens.Budget
 import org.vetalguru.moneylog.screens.Entry
 import org.vetalguru.moneylog.screens.Mode
+import org.vetalguru.moneylog.screens.Operations
 import org.vetalguru.moneylog.screens.Prefs
 import org.vetalguru.moneylog.screens.Source
 import org.vetalguru.moneylog.screens.Whose
@@ -61,6 +62,7 @@ class ScreensTest {
     private var saved: Pair<String, String>? = null
     private var copied: String? = null
     private val host = object : Host {
+        override val isPhone = true
         override val version = "0.0.0"
         override val language = "ru"
         override fun saveFile(name: String, text: String, done: (Boolean) -> Unit) {
@@ -87,6 +89,7 @@ class ScreensTest {
 
     private fun started(): Ui {
         model.start(Words.of(model.language ?: "ru"), "Alex", 40, "Maria")
+        model.guide.close()
         fun put(
             sum: String,
             category: String,
@@ -134,15 +137,115 @@ class ScreensTest {
     }
 
     @Test
-    fun `the first start asks for a name and nothing more`() = runDesktopComposeUiTest(width = 390, height = 844) {
+    fun `the first start asks for a name, and the guide helps with the accounts`() = runDesktopComposeUiTest(width = 390, height = 844) {
         val ui = Ui(model, host)
         setContent { MoneylogApp(ui) }
         onNodeWithText("Начнём").assertIsDisplayed()
         shot("phone-welcome")
         onAllNodes(hasSetTextAction()).onFirst().performTextInput("Alex")
         onNodeWithText("Начать").performScrollTo().performClick()
-        onNodeWithText("Введи сумму").assertIsDisplayed()
         assertFalse(ui.isNew)
+        onNodeWithText("Что такое счёт").assertIsDisplayed()
+        onNodeWithText("Дальше").performScrollTo().performClick()
+        onNodeWithText("Моя карта").performScrollTo().performClick()
+        onNodeWithText("ни доход, ни трата", substring = true).assertExists()
+        onAllNodes(hasSetTextAction()).onLast().performTextInput("5000")
+        shot("phone-guide-account")
+        onNodeWithText("Сохранить").performScrollTo().performClick()
+        waitForIdle()
+        assertEquals(5000_00L, ui.books.balance(ui.books.account("my-card")!!))
+        assertEquals("no income", 0L, model.coming.charts(shared = false).bars.single().income)
+        // A ready one: its name and kind are filled in.
+        onNodeWithText("Bitcoin").performScrollTo().performClick()
+        onAllNodes(hasSetTextAction())[1].performTextInput("0.01234567")
+        onAllNodes(hasSetTextAction())[2].performTextInput("4000000")
+        shot("phone-guide-coin")
+        onNodeWithText("Сохранить").performScrollTo().performClick()
+        waitForIdle()
+        val coin = ui.books.accounts.single { it.name == "Bitcoin" }
+        assertEquals(1_234_567L, ui.books.balance(coin))
+        assertEquals(AccountType.CRYPTO, coin.type)
+        onNodeWithText("Дальше").performScrollTo().performClick()
+        waitForIdle()
+        onNodeWithText("Что ещё умеет программа").assertIsDisplayed()
+        onNodeWithText("Платежи").performScrollTo().performClick()
+        waitForIdle()
+        assertEquals(null, ui.guide)
+        assertEquals(BudgetPart.PAYMENTS, ui.budgetPart)
+        // It opens again from the settings, and can be passed by.
+        ui.go(Tab.SETTINGS)
+        onNodeWithText("Открыть мастер настройки").performScrollTo().performClick()
+        onNodeWithText("Пропустить всё").performScrollTo().performClick()
+        waitForIdle()
+        assertEquals(null, ui.guide)
+        assertEquals(5000_00L, ui.books.balance(ui.books.account("my-card")!!))
+    }
+
+    @Test
+    fun `a payment is confirmed with the sum that was really paid`() = phone { ui ->
+        val today = LocalDate.now()
+        val rent = Entry(today.plusDays(1).toString(), Mode.EXPENSE, "450", category = "home", whose = Whose.MINE, source = Source.From("my-card"))
+        model.record(rent.copy(every = Every.MONTH))
+        val p = model.books.planned.single()
+        model.store.save(p.copy(body = p.body.copy(first = today.toString())))
+        ui.goPayments()
+        val before = model.books.operations.size
+        onNodeWithText("Оплачено").performScrollTo().performClick()
+        waitForIdle()
+        assertEquals("nothing yet", before, model.books.operations.size)
+        shot("phone-confirm")
+        for (k in listOf("5", "0", "0")) onNodeWithText(k).performClick()
+        onAllNodesWithText("Записать").onLast().performClick()
+        waitForIdle()
+        onNodeWithText("Записано. В плане остаётся 450\u00a0₴.").assertIsDisplayed()
+        assertEquals(500_00L, Operations.rows(model.books, query = "Дом").first().amount)
+        onNodeWithText("Изменить и план").performClick()
+        waitForIdle()
+        assertEquals(500_00L, model.books.planned.single().body.amount)
+    }
+
+    /** Pictures of charts with little and with much to show, for people to look at. */
+    @Test
+    fun `charts of a month and of two years`() {
+        for (months in listOf(0L, 24L)) {
+            val own = ScreensTest()
+            own.charts(months)
+        }
+    }
+
+    private fun charts(months: Long) {
+        started()
+        val usd = Entry(LocalDate.now().minusMonths(months).toString(), Mode.INCOME, "2000", category = "salary", source = Source.From("envelope-usd"), rate = "40")
+        checkNotNull(model.record(usd))
+        for (n in 1L..months) {
+            val day = LocalDate.now().minusMonths(n).toString()
+            fun put(sum: Long, category: String, mode: Mode = Mode.EXPENSE, whose: Whose = Whose.MINE, from: String = "my-card") = checkNotNull(model.record(Entry(day, mode, "$sum", category = category, whose = whose, source = Source.From(from))))
+            put(31_000 + n % 5 * 900, "salary", Mode.INCOME)
+            put(6_000 + n % 7 * 450, "groceries")
+            put(3_500 + n % 4 * 800, "home")
+            put(1_200 + n % 6 * 300, "cafe")
+            if (n % 6 == 0L) put(14_000, "travel")
+            put(4_000 + n % 3 * 500, "bills", whose = Whose.SHARED, from = "common-card")
+        }
+        val name = if (months == 0L) "month" else "years"
+        for ((theme, width) in listOf("light" to 360, "dark" to 360, "light" to 1280, "dark" to 1280)) {
+            runDesktopComposeUiTest(width = width, height = if (width == 360) 2600 else 1900) {
+                model.theme = theme
+                val own = Ui(model, host)
+                own.goPart(BudgetPart.CHARTS)
+                setContent { MoneylogApp(own) }
+                shot("charts-$name-$width-$theme")
+                if (theme == "light") assertEquals(emptyList<String>(), cut())
+                if (theme == "light" && width == 360) {
+                    onNodeWithText("Всё время").performClick()
+                    shot("charts-$name-all")
+                    onNodeWithText("Авто").performClick()
+                    waitForIdle()
+                    assertEquals(Tab.OPERATIONS to "Авто", own.tab to own.query)
+                    onNodeWithText("Заправка").assertIsDisplayed()
+                }
+            }
+        }
     }
 
     @Test
@@ -261,7 +364,7 @@ class ScreensTest {
     }
 
     @Test
-    fun `a payment is planned, waits for its day and is recorded with a tap`() = phone { ui ->
+    fun `a payment is planned, waits for its day and is recorded when it is confirmed`() = phone { ui ->
         for (k in listOf("2", "9", "9")) onNodeWithText(k).performClick()
         onNodeWithText("Дом").performClick()
         onNodeWithText("Моё").performClick()
@@ -280,7 +383,8 @@ class ScreensTest {
         onNodeWithText("Операции").performClick()
         onNodeWithText("1 платёж ждёт").performClick()
         shot("phone-payments")
-        onNodeWithText("Записать").performClick()
+        onNodeWithText("Оплачено").performClick()
+        onAllNodesWithText("Записать").onLast().performClick()
         waitForIdle()
         assertEquals(before + 2, ui.books.operations.size)
         onNodeWithText("Вернуть").performClick()
@@ -289,7 +393,7 @@ class ScreensTest {
 
         onAllNodesWithText("Дом").onFirst().performClick()
         shot("phone-payment")
-        onNodeWithText("Записать с другой суммой").performClick()
+        onAllNodesWithText("Оплачено").onLast().performClick()
         onAllNodesWithText("Записать").onLast().assertIsDisplayed()
         onNodeWithText("Закрыть").performClick()
         onAllNodesWithText("Дом").onFirst().performClick()
@@ -414,6 +518,26 @@ class ScreensTest {
         assertEquals("$name: cut", emptyList<String>(), cut())
     }
 
+    private fun guide(w: Words, language: String) {
+        runDesktopComposeUiTest(width = 360, height = 2600) {
+            started()
+            val ui = Ui(model, host)
+            setContent { MoneylogApp(ui) }
+            model.guide.open()
+            fits("phone-$language-guide-1")
+            onNodeWithText(w.next).performClick()
+            fits("phone-$language-guide-2")
+            onNodeWithText(w.euros).performClick()
+            fits("phone-$language-guide-euros")
+            onNodeWithText(w.saveChange).performScrollTo().performClick()
+            onNodeWithText(w.next).performClick()
+            fits("phone-$language-guide-3")
+            onNodeWithText(w.startUsing).performClick()
+            waitForIdle()
+            assertEquals(null, ui.guide)
+        }
+    }
+
     private fun every(language: String) {
         model.language = language
         val w = Words.of(language)
@@ -422,6 +546,9 @@ class ScreensTest {
             setContent { MoneylogApp(ui) }
             fits("phone-$language-welcome")
         }
+        val own = ScreensTest()
+        own.model.language = language
+        own.guide(w, language)
         runDesktopComposeUiTest(width = 360, height = 760) {
             val ui = started()
             setContent { MoneylogApp(ui) }

@@ -45,9 +45,18 @@ import org.vetalguru.moneylog.screens.Catalog
 import org.vetalguru.moneylog.screens.CategoryBar
 import org.vetalguru.moneylog.screens.MonthBar
 import org.vetalguru.moneylog.screens.PaceLine
+import org.vetalguru.moneylog.screens.Period
 import org.vetalguru.moneylog.screens.WealthPoint
+import org.vetalguru.moneylog.screens.Words
 
 private const val WHOLE = 100L
+
+private fun Words.period(p: Period, month: String) = when (p) {
+    Period.MONTH -> shortMonth(month, this)
+    Period.QUARTER -> quarter
+    Period.YEAR -> year
+    Period.ALL -> allTime
+}
 
 /** What was: a month is picked in the first chart, and the others tell about it. */
 @Composable
@@ -56,8 +65,14 @@ internal fun ChartsPart(shared: Boolean) {
     val w = ui.words
     val p = LocalPalette.current
     val today = LocalDate.now()
-    var month by remember { mutableStateOf(YearMonth.from(today).toString()) }
-    val c = remember(ui.books, shared, today) { ui.model.coming.charts(shared) }
+    var back by remember(shared) { mutableStateOf(0) }
+    var month by remember(shared) { mutableStateOf(YearMonth.from(today).toString()) }
+    var period by remember { mutableStateOf(Period.MONTH) }
+    val c = remember(ui.books, shared, today, back) { ui.model.coming.charts(shared, back) }
+    val turn = { by: Int ->
+        back += by
+        month = YearMonth.from(today).minusYears(back.toLong()).toString()
+    }
     val tone = if (shared) p.sharedText else p.mineText
     val whole = { sum: Long -> w.money(sum / WHOLE * WHOLE) }
     val chosen = c.bars.first { it.month == month }
@@ -66,6 +81,12 @@ internal fun ChartsPart(shared: Boolean) {
         Quiet(w.inAndOut(whole(chosen.income), whole(chosen.spending)))
         MonthBars(c.bars, month, tone) { month = it }
         Quiet(w.byMonthsHint)
+        if (c.hasOlder || back > 0) {
+            Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                SmallButton(w.yearBefore, { turn(1) }, Modifier.weight(1f), enabled = c.hasOlder)
+                SmallButton(w.yearAfter, { turn(-1) }, Modifier.weight(1f), enabled = back > 0)
+            }
+        }
     }
     val pace = remember(c, month) { c.pace(month) }
     Card {
@@ -75,12 +96,23 @@ internal fun ChartsPart(shared: Boolean) {
         Pace(pace, tone)
         if (plan != null) Quiet(w.paceHint)
     }
-    val categories = remember(c, month) { c.categories(month) }
+    val categories = remember(c, month, period) { c.categories(month, period) }
     Card {
         Heading(w.byCategories)
+        Tiles(Period.entries, 4) { x, m -> Choice(w.period(x, month), x == period, { period = x }, m) }
         if (categories.isEmpty()) Quiet(w.nothingSpent)
         val max = categories.maxOfOrNull { maxOf(it.sum, it.usual) } ?: 1
-        for (x in categories) CategoryRow(x, max, tone)
+        for (x in categories) {
+            CategoryRow(
+                x,
+                max,
+                tone,
+                Modifier.clickable(role = Role.Button) {
+                    ui.goCategory(Catalog.name(ui.books, x.category), shared, month.takeIf { period == Period.MONTH })
+                },
+            )
+        }
+        if (categories.isNotEmpty()) Quiet(w.tapCategory)
         if (categories.any { it.usual > 0 }) Quiet(w.byCategoriesHint)
     }
     Card {
@@ -88,6 +120,11 @@ internal fun ChartsPart(shared: Boolean) {
         val at = c.wealth.first { it.month == month }
         Text(whole(at.sum), fontSize = 22.sp, fontWeight = FontWeight.Bold)
         if (c.wealth.size > 1) Wealth(c.wealth, month, tone)
+        if (at.byKind.size > 1) {
+            Heading(w.byKind)
+            val most = at.byKind.values.maxOf { it }.coerceAtLeast(1)
+            for ((kind, sum) in at.byKind) BarRow(w.type(kind), whole(sum), sum.coerceAtLeast(0).toFloat() / most, tone)
+        }
         Quiet(w.wealthHint)
     }
 }
@@ -127,23 +164,27 @@ private fun MonthBars(bars: List<MonthBar>, chosen: String, tone: Color, onPick:
 }
 
 @Composable
-private fun CategoryRow(x: CategoryBar, max: Long, tone: Color) {
+private fun CategoryRow(x: CategoryBar, max: Long, tone: Color, modifier: Modifier) {
     val ui = LocalUi.current
-    val w = ui.words
-    val p = LocalPalette.current
-    Column(verticalArrangement = Arrangement.spacedBy(4.dp)) {
+    val sum = ui.words.money(x.sum / WHOLE * WHOLE)
+    val usual = if (x.usual > 0) x.usual.toFloat() / max else null
+    BarRow(Catalog.name(ui.books, x.category), sum, x.sum.toFloat() / max, tone, modifier, usual)
+}
+
+/** A name, a sum and a bar as long as its [part] of the longest; a dash where [mark] is. */
+@Composable
+private fun BarRow(name: String, sum: String, part: Float, tone: Color, modifier: Modifier = Modifier, mark: Float? = null) {
+    Column(modifier.fillMaxWidth(), verticalArrangement = Arrangement.spacedBy(4.dp)) {
         Row {
-            Text(Catalog.name(ui.books, x.category), Modifier.weight(1f), fontWeight = FontWeight.SemiBold)
-            Text(w.money(x.sum / WHOLE * WHOLE), fontWeight = FontWeight.SemiBold)
+            Text(name, Modifier.weight(1f), fontWeight = FontWeight.SemiBold)
+            Text(sum, fontWeight = FontWeight.SemiBold)
         }
         BoxWithConstraints(Modifier.fillMaxWidth().height(14.dp), contentAlignment = Alignment.CenterStart) {
             val wide = maxWidth
-            fun of(sum: Long) = wide * (sum.toFloat() / max)
-            Box(Modifier.height(8.dp).width(of(x.sum)).clip(RoundedCornerShape(topEnd = 4.dp, bottomEnd = 4.dp)).background(tone))
-            if (x.usual >
-                0
-            ) {
-                Box(Modifier.offset(x = (of(x.usual) - 2.dp).coerceAtLeast(0.dp)).width(2.dp).fillMaxHeight().background(p.ink))
+            Box(Modifier.height(8.dp).width(wide * part).clip(RoundedCornerShape(topEnd = 4.dp, bottomEnd = 4.dp)).background(tone))
+            if (mark != null) {
+                val at = (wide * mark - 2.dp).coerceAtLeast(0.dp)
+                Box(Modifier.offset(x = at).width(2.dp).fillMaxHeight().background(LocalPalette.current.ink))
             }
         }
     }

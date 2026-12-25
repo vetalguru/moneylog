@@ -103,9 +103,14 @@ data class Entry(
     val lines: List<String> = emptyList(),
     /** How often it comes again. */
     val every: Every = Every.ONCE,
+    /** The sum was filled in, not typed: the first digit starts a new one. */
+    val fresh: Boolean = false,
 ) {
     /** A key of the keypad: a digit, `00`, `,`, `+`, `=`, [CLEAR] or [BACK]. */
-    fun press(key: String): Entry = with(field, Keypad.press(value(field), key, currencyDigits(field)))
+    fun press(key: String): Entry {
+        val before = if (fresh && field == Field.AMOUNT && key.first().isDigit()) "" else value(field)
+        return with(field, Keypad.press(before, key, currencyDigits(field))).copy(fresh = fresh && field != Field.AMOUNT)
+    }
 
     fun value(f: Field) = when (f) {
         Field.AMOUNT -> amount

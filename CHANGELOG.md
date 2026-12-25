@@ -8,9 +8,17 @@ All notable changes, newest first. The format follows
 
 ### Added
 
+- A guide at the first start: what an account is and why, ready accounts of
+  every kind with what is on them already, and what else the app can do. Each
+  step can be passed by; Settings open it again.
+- Accounts in coins: BTC, ETH, USDT, USDC, BNB, SOL, XRP and TON, to eight
+  decimals. Only a record: no keys, no addresses, no trades.
 - What everything is worth in hryvnias, for my accounts and the family's.
   Rates come from recorded operations, are typed by hand, or, if you switch
-  it on, come once a day from the National Bank of Ukraine.
+  it on, come from the internet: currencies once a day from the National Bank
+  of Ukraine, coins every hour at Binance's open prices. Only codes of
+  currencies are sent. The screen says when they came, or why they did not; the
+  last ones stay. A new rate changes what is owned and is no income.
 - Deposits and bonds: say the per cent, the tax, the days and how often they
   pay, and the interest and the money's return stand among the planned
   payments.
@@ -18,16 +26,21 @@ All notable changes, newest first. The format follows
 - A widget for the home screen on Android: what can be spent in a day, and
   frequent categories that open the entry with one tap.
 - Payments to come: pick a day ahead, or a repeat (from a week to
-  a year, with an end or without), and the operation waits for its day. Then one tap records it, with
-  another sum if need be, or skips it. Paid on two devices with no network,
-  it is still recorded once. On a phone a notice comes in the morning.
+  a year, with an end or without), and the operation waits for its day. "Paid" opens it with its
+  sum, day and account, each to be changed; the plan stays unless you change
+  it too. If it is recorded already, such as from a bank's statement, the app
+  shows it instead of recording it twice. Paid on two devices with no network,
+  it is still recorded once. On a phone a notice comes in the morning, on the
+  day or some days before, with "Paid" and "Later"; its sum shows only if you
+  want it. The app never pays anything itself.
 - The plan of a year by months, for my book and the family's: what was spent,
   the limits ahead, planned payments and usual sums; a month that costs more
   than it brings is red, with how much to put aside before it. A month can
   have a limit of its own that the next ones do not follow.
-- Charts for my book and the family's: the last twelve months, the spending
-  of a month day by day against its limits, categories beside what is usual,
-  and all the money at the end of each month.
+- Charts for my book and the family's: twelve months of income and spending,
+  and the years before; a month day by day against its limits; categories of
+  a month, a quarter, a year or all the time, each opening its operations; and
+  all the money at the end of each month, by kind of account.
 - What will be left: day by day for 60 days, with the planned payments, usual
   spending and the family's share of an income, and the day when it is least
   or not enough.
@@ -45,8 +58,13 @@ All notable changes, newest first. The format follows
 - Automatic copies reach back for years: the newest ten, one for each of the
   last 30 days, one for each month for good, and the fullest one. They are
   compressed; copies of earlier versions still load.
+- A server, if there is one, has to be of this version too: an older one
+  refuses planned payments and the new currencies, and they wait on the device
+  until then.
 
 ## [0.3.0] - 2026-12-25
+
+Not published on its own: all of it is in the next version.
 
 ### Added
 

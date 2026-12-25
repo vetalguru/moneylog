@@ -452,6 +452,10 @@ jobs:
         run: |
           ./gradlew -p app :android:assembleDebug
           ./gradlew -p lib :screens:testClasses
+      - name: The released 0.2.0, whose records have to move here
+        run: |
+          curl -fsSL -o /tmp/old.apk https://github.com/vetalguru/moneylog/releases/download/v0.2.0/moneylog-0.2.0-android-debug.apk
+          echo "c3e2e6f306c65672fab6693cc69d27de43edb74fcb4b0b7f69e3ea321476fad4  /tmp/old.apk" | sha256sum -c
       - name: A person with a phone
         uses: reactivecircus/android-emulator-runner@v2
         with:
@@ -461,7 +465,7 @@ jobs:
           profile: pixel_6
           emulator-options: -no-window -no-audio -no-boot-anim -no-snapshot -gpu swiftshader_indirect
           disable-animations: true
-          script: python3 .github/scripts/e2e-phone.py "$(ls app/android/build/outputs/apk/debug/*.apk)" /tmp/phone
+          script: python3 .github/scripts/e2e-phone.py "$(ls app/android/build/outputs/apk/debug/*.apk)" /tmp/phone /tmp/old.apk
       - name: Put the pictures on a branch
         if: always() && github.event_name == 'push'
         env:

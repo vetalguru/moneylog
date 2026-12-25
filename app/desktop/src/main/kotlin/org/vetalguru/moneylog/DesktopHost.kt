@@ -16,6 +16,7 @@ import org.vetalguru.moneylog.ui.Host
 
 /** Files through the system's own dialogs. */
 class DesktopHost : Host {
+    override val isPhone = false
     var owner: Frame? = null
 
     override val version: String =
