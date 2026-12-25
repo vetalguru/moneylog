@@ -217,7 +217,7 @@ interface Words {
     val howOften: String
     val atTheEnd: String
     val paidTo: String
-    val giveBack: String
+    val returnMoney: String
     val noEnd: String
     fun eachPayment(sum: String): String
     fun lastTime(day: String): String

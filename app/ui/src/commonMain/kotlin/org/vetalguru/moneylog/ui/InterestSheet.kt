@@ -43,7 +43,7 @@ fun InterestSheet(a: Account, onClose: () -> Unit) {
         }
         Quiet(w.paidTo)
         Tiles(targets, 2) { t, m -> Choice(t.name, t.id == target, { target = t.id }, m) }
-        if (target != a.id) Choice(w.giveBack, back, { back = !back }, Modifier.fillMaxWidth())
+        if (target != a.id) Choice(w.returnMoney, back, { back = !back }, Modifier.fillMaxWidth())
         if (payment > 0) Heading(w.eachPayment(w.money(payment, a.currency)))
         BigButton(w.schedule, {
             ui.took(w.scheduled, ui.model.coming.plan(interest))

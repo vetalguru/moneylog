@@ -206,7 +206,7 @@ object English : Words {
     override val howOften = "How often it pays"
     override val atTheEnd = "At the end"
     override val paidTo = "Paid to"
-    override val giveBack = "Return the money itself at the end"
+    override val returnMoney = "Return the money itself at the end"
     override val noEnd = "No end"
     override val charts = "Charts"
     override val byMonths = "By month"

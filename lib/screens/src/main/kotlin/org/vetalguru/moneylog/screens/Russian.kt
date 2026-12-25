@@ -205,7 +205,7 @@ object Russian : Words {
     override val howOften = "Как часто платят"
     override val atTheEnd = "В конце срока"
     override val paidTo = "Куда платят"
-    override val giveBack = "В конце вернуть и сами деньги"
+    override val returnMoney = "В конце вернуть и сами деньги"
     override val noEnd = "Без конца"
     override val charts = "Графики"
     override val byMonths = "По месяцам"

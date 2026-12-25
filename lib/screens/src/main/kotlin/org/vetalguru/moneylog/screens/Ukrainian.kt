@@ -205,7 +205,7 @@ object Ukrainian : Words {
     override val howOften = "Як часто платять"
     override val atTheEnd = "Наприкінці строку"
     override val paidTo = "Куди платять"
-    override val giveBack = "Наприкінці повернути й самі гроші"
+    override val returnMoney = "Наприкінці повернути й самі гроші"
     override val noEnd = "Без кінця"
     override val charts = "Графіки"
     override val byMonths = "За місяцями"
