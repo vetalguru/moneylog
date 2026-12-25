@@ -354,6 +354,26 @@ class ScreensTest {
     }
 
     @Test
+    fun `a loan is typed as what is owed`() = phone { ui ->
+        ui.go(Tab.ACCOUNTS)
+        onAllNodesWithText("Новый счёт").onFirst().performScrollTo().performClick()
+        onNodeWithText("Кредит").performScrollTo().performClick()
+        waitForIdle()
+        onNodeWithText("Сколько осталось отдать").assertIsDisplayed()
+        onAllNodes(hasSetTextAction())[0].performTextReplacement("Холодильник")
+        onAllNodes(hasSetTextAction())[1].performTextInput("12000")
+        // Neither a term nor a payment: a sum kept by hand.
+        onNodeWithText("Сохранить").performScrollTo().performClick()
+        waitForIdle()
+        val loan = ui.books.accounts.single { it.type == AccountType.LOAN }
+        assertEquals("Холодильник" to -12_000_00L, loan.name to ui.books.balance(loan))
+        onNodeWithText("Холодильник").performScrollTo().performClick()
+        waitForIdle()
+        shot("phone-loan-again")
+        onNodeWithText("Сколько осталось отдать").assertIsDisplayed()
+    }
+
+    @Test
     fun `a purchase takes a sum, a category and one more tap`() = phone { ui ->
         shot("phone-entry-empty")
         for (k in listOf("4", "5", "0")) onNodeWithText(k).performClick()

@@ -115,7 +115,7 @@ private fun PayMore(v: LoanView) {
 
 /** The debt as the contract has it. Its payment becomes a planned one, so the phone reminds of it. */
 @Composable
-private fun LoanSheet(a: Account, onClose: () -> Unit) {
+internal fun LoanSheet(a: Account, onClose: () -> Unit) {
     val ui = LocalUi.current
     val w = ui.words
     val c = a.currency
@@ -167,8 +167,8 @@ private fun LoanSheet(a: Account, onClose: () -> Unit) {
             onClose()
         }, enabled = name.isNotBlank() && sum != null && (body != null || blank))
         if (!isNew) {
-            SmallButton(w.closeAccount, {
-                ui.model.closeLoan(a)
+            SmallButton(if (a.closed) w.reopenAccount else w.closeAccount, {
+                if (a.closed) ui.model.store.save(a.copy(closed = false)) else ui.model.closeLoan(a)
                 onClose()
             }, Modifier.fillMaxWidth())
         }

@@ -214,7 +214,8 @@ class Ui(val model: AppModel, val host: Host) {
     fun buy(g: Goal, e: Entry): Boolean {
         val before = books.operations.map { it.id }.toSet()
         if (model.record(e) == null) return false
-        val made = model.books.operations.first { it.id !in before }.id
+        // For a day ahead it only waits, and the goal with it.
+        val made = model.books.operations.firstOrNull { it.id !in before }?.id ?: return true
         Goals.buy(model.store, g, made)
         took(words.recorded) {
             model.store.delete(made)
