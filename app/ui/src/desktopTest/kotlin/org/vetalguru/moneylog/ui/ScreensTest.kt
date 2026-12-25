@@ -1,8 +1,10 @@
 package org.vetalguru.moneylog.ui
 
 import androidx.compose.ui.graphics.toAwtImage
+import androidx.compose.ui.semantics.SemanticsActions
 import androidx.compose.ui.test.ComposeUiTest
 import androidx.compose.ui.test.ExperimentalTestApi
+import androidx.compose.ui.test.SemanticsMatcher
 import androidx.compose.ui.test.assertIsDisplayed
 import androidx.compose.ui.test.captureToImage
 import androidx.compose.ui.test.hasContentDescription
@@ -18,8 +20,10 @@ import androidx.compose.ui.test.performScrollTo
 import androidx.compose.ui.test.performTextInput
 import androidx.compose.ui.test.performTextReplacement
 import androidx.compose.ui.test.runDesktopComposeUiTest
+import androidx.compose.ui.text.TextLayoutResult
 import java.io.File
 import java.time.LocalDate
+import java.time.YearMonth
 import javax.imageio.ImageIO
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
@@ -34,9 +38,9 @@ import org.vetalguru.moneylog.screens.Budget
 import org.vetalguru.moneylog.screens.Entry
 import org.vetalguru.moneylog.screens.Mode
 import org.vetalguru.moneylog.screens.Prefs
-import org.vetalguru.moneylog.screens.Russian
 import org.vetalguru.moneylog.screens.Source
 import org.vetalguru.moneylog.screens.Whose
+import org.vetalguru.moneylog.screens.Words
 
 /** The screens as a person sees them, with made-up people and sums. */
 @OptIn(ExperimentalTestApi::class)
@@ -72,7 +76,7 @@ class ScreensTest {
     private val model = AppModel(Store(JdbcDb.inMemory()), prefs, background = { it.run() }, folders = host)
 
     private fun started(): Ui {
-        model.start(Russian, "Alex", 40, "Maria")
+        model.start(Words.of(model.language ?: "ru"), "Alex", 40, "Maria")
         fun put(
             sum: String,
             category: String,
@@ -339,5 +343,106 @@ class ScreensTest {
         ui.model.language = "uk"
         onNodeWithText("Введи суму").assertIsDisplayed()
         shot("phone-dark-uk")
+    }
+
+    /** Every text on the screen that was cut short, or runs out of its place. */
+    private fun ComposeUiTest.cut(): List<String> {
+        waitForIdle()
+        return onAllNodes(SemanticsMatcher.keyIsDefined(SemanticsActions.GetTextLayoutResult), useUnmergedTree = true)
+            .fetchSemanticsNodes().mapNotNull { n ->
+                val found = mutableListOf<TextLayoutResult>()
+                n.config[SemanticsActions.GetTextLayoutResult].action?.invoke(found)
+                val t = found.firstOrNull() ?: return@mapNotNull null
+                // hasVisualOverflow says yes to a rounded pixel too.
+                val wide = (0 until t.lineCount).any { t.isLineEllipsized(it) || t.getLineRight(it) - t.getLineLeft(it) > t.size.width + 1 }
+                val high = t.multiParagraph.didExceedMaxLines || t.multiParagraph.height > t.size.height + 1
+                t.layoutInput.text.text.takeIf { wide || high }
+            }
+    }
+
+    private fun ComposeUiTest.fits(name: String) {
+        shot(name)
+        assertEquals("$name: cut", emptyList<String>(), cut())
+    }
+
+    private fun every(language: String) {
+        model.language = language
+        val w = Words.of(language)
+        runDesktopComposeUiTest(width = 360, height = 760) {
+            val ui = Ui(model, host)
+            setContent { MoneylogApp(ui) }
+            fits("phone-$language-welcome")
+        }
+        runDesktopComposeUiTest(width = 360, height = 760) {
+            val ui = started()
+            setContent { MoneylogApp(ui) }
+            fits("phone-$language-entry")
+            ui.entry = ui.entry.copy(amount = "12345,5", category = "cafe", whose = Whose.SHARED)
+            fits("phone-$language-shared")
+            ui.entry = ui.entry.copy(own = "100,5", whose = Whose.SPLIT)
+            fits("phone-$language-split")
+            ui.entry = Entry(ui.entry.date, Mode.INCOME, "12345,5", category = "salary", source = Source.From("my-card"))
+            fits("phone-$language-income")
+            ui.entry = Entry(ui.entry.date, Mode.TRANSFER, "4400", source = Source.From("my-card"), target = "envelope-usd", received = "100")
+            fits("phone-$language-transfer")
+            ui.go(Tab.OPERATIONS)
+            shot("phone-$language-operations")
+            ui.go(Tab.FAMILY)
+            fits("phone-$language-family")
+            ui.go(Tab.ACCOUNTS)
+            fits("phone-$language-accounts")
+            onNodeWithText(w.myCard).performClick()
+            fits("phone-$language-account")
+        }
+    }
+
+    @Test
+    fun `everything fits in Russian`() = every("ru")
+
+    @Test
+    fun `everything fits in Ukrainian`() = every("uk")
+
+    @Test
+    fun `everything fits in English`() = every("en")
+
+    @Test
+    fun `the budget and the settings fit in every language`() {
+        for ((code, _) in Words.languages) {
+            val own = ScreensTest()
+            own.model.language = code
+            own.settings(code)
+        }
+    }
+
+    private fun settings(language: String) {
+        runDesktopComposeUiTest(width = 360, height = 5200) {
+            val ui = started()
+            for ((c, sum) in listOf("cafe" to 1_000_00L, "car" to 1_100_00L)) Budget.set(model.store, false, c, YearMonth.now().toString(), sum)
+            setContent { MoneylogApp(ui) }
+            ui.go(Tab.SETTINGS)
+            fits("phone-$language-settings")
+            ui.go(Tab.BUDGET)
+            fits("phone-$language-limits")
+            onNodeWithText(Words.of(language).plan).performClick()
+            fits("phone-$language-plan")
+        }
+        runDesktopComposeUiTest(width = 1280, height = 820) {
+            setContent { MoneylogApp(Ui(model, host)) }
+            fits("desktop-$language")
+        }
+    }
+
+    @Test
+    fun `an English comma in a sum is not lost`() {
+        model.language = "en"
+        phone { ui ->
+            onNodeWithText("Accounts").performClick()
+            onNodeWithText("My card").performClick()
+            onAllNodes(hasSetTextAction()).onLast().performTextReplacement("1,240.50")
+            onNodeWithText("Save").performScrollTo().performClick()
+            waitForIdle()
+            assertEquals(1_240_50L, ui.books.balance(ui.books.account("my-card")!!))
+            onNodeWithText("₴1,240.50").assertIsDisplayed()
+        }
     }
 }

@@ -140,12 +140,20 @@ class ListsTest {
     @Test
     fun `the table holds every line and no formulas`() {
         d.buy("450,5", party = "=1+1; \"x\"")
-        val lines = d.app.table(Russian).trim().split("\r\n")
+        val lines = d.app.table(Russian, ',').trim().split("\r\n")
         assertEquals(1 + 4, lines.size)
         assertTrue(lines[0].startsWith("\uFEFFДата;Чьё;"))
         assertTrue(lines.any { it.startsWith("2027-01-15;Моё;Расход;Моя карта;-450,5;UAH;-450,5;\"'=1+1; \"\"x\"\"\";") })
         assertTrue(lines.any { "Семья должна: Alex" in it })
         assertTrue(lines.all { it.count { c -> c == ';' } >= 10 })
+    }
+
+    @Test
+    fun `the table follows the system's decimal sign`() {
+        d.buy("1450,5", party = "Cars, etc")
+        val lines = d.app.table(English, '.').trim().split("\r\n")
+        assertTrue(lines[0].startsWith("\uFEFFDate,Whose,"))
+        assertTrue(lines.toString(), lines.any { ",-1450.5,UAH,-1450.5,\"Cars, etc\"," in it })
     }
 
     @Test
@@ -159,7 +167,9 @@ class ListsTest {
         assertEquals("Ждут отправки: 12 записей", Russian.waiting(12))
         assertEquals("Чекають на відправлення: 3 записи", Ukrainian.waiting(3))
         assertEquals(Ukrainian, Words.of("uk"))
-        assertEquals(Russian, Words.of("en"))
-        for (w in listOf(Russian, Ukrainian)) assertEquals(11, w.csvHeader.size)
+        assertEquals(Russian, Words.of("ru"))
+        assertEquals(English, Words.of("en"))
+        assertEquals("others read English", English, Words.of("pl"))
+        for (w in Words.languages.map { Words.of(it.first) }) assertEquals(11, w.csvHeader.size)
     }
 }

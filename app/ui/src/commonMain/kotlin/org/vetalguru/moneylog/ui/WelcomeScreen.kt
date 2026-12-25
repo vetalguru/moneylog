@@ -8,6 +8,7 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
 import org.vetalguru.moneylog.client.Settings
+import org.vetalguru.moneylog.screens.Words
 
 /** The first start: a name is enough. No sign-in, no server. */
 @Composable
@@ -20,6 +21,8 @@ fun WelcomeScreen(modifier: Modifier = Modifier) {
     var someone by remember { mutableStateOf("") }
     var connecting by remember { mutableStateOf(false) }
     Page(modifier) {
+        // Before the start: the first categories and accounts are named in it.
+        Segments(Words.languages, w.locale.language, { ui.model.language = it })
         Title(w.welcome)
         Quiet(w.welcomeText)
         Card {

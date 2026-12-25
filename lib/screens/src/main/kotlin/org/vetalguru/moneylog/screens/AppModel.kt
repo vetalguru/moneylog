@@ -1,6 +1,7 @@
 package org.vetalguru.moneylog.screens
 
 import java.io.IOException
+import java.text.DecimalFormatSymbols
 import java.time.LocalDate
 import java.util.concurrent.Executor
 import java.util.concurrent.atomic.AtomicInteger
@@ -364,7 +365,7 @@ class AppModel(
     /** How many records came in, or null when [text] is not a copy. */
     fun loadCopy(text: String): Int? = Backup.parse(text)?.let(store::load)
 
-    fun table(w: Words): String = Csv.of(books, w)
+    fun table(w: Words, decimal: Char = DecimalFormatSymbols.getInstance().decimalSeparator): String = Csv.of(books, w, decimal)
 
     // --- Settings --------------------------------------------------------
 
@@ -372,7 +373,7 @@ class AppModel(
         get() = books.sharePercent
         set(v) = store.setSetting(books.family!!, Settings.SHARE, v.coerceIn(0, Settings.MAX_SHARE).toString())
 
-    /** `ru`, `uk`, or null for the system's. */
+    /** `ru`, `uk`, `en`, or null for the system's. */
     var language: String?
         get() = prefs[LANGUAGE]
         set(v) {

@@ -45,7 +45,7 @@ fun FamilyScreen(modifier: Modifier = Modifier) {
         if (view.given.isNotEmpty()) {
             Card {
                 Heading(w.contributions)
-                for ((person, sum) in view.given) Line(person.name, money(sum))
+                for ((person, sum) in view.given) Line(person.name, w.money(sum))
             }
         }
     }
@@ -75,14 +75,14 @@ private fun DebtCard(d: Debt, view: FamilyView, onSettle: () -> Unit) {
         Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(12.dp)) {
             Column(Modifier.weight(1f)) {
                 Text(title(d, w), fontWeight = FontWeight.SemiBold, color = if (family) p.sharedText else p.mineText)
-                Text(money(d.amount), fontSize = 26.sp, lineHeight = 32.sp, fontWeight = FontWeight.Bold)
+                Text(w.money(d.amount), fontSize = 26.sp, lineHeight = 32.sp, fontWeight = FontWeight.Bold)
             }
             if (d.amount > 0 && (d.mine || d.kind != Claim.BORROW)) {
                 SmallButton(action(d, w), onSettle, color = if (family) p.shared else p.mine, textColor = Color.White)
             }
         }
         if (d.kind == Claim.PLEDGE) {
-            for (s in view.openShares(d.person.id)) Line(s.name.ifEmpty { w.income }, money(s.left), below = w.nearDay(s.date))
+            for (s in view.openShares(d.person.id)) Line(s.name.ifEmpty { w.income }, w.money(s.left), below = w.nearDay(s.date))
         }
     }
 }

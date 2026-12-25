@@ -61,7 +61,7 @@ private fun InboxCard(item: InboxItem) {
     val w = ui.words
     val line = item.line
     val currency = ui.books.account(line.account)?.currency ?: Currency.BASE
-    val sum = (if (line.amount > 0) "+" else "") + money(kotlin.math.abs(line.amount), currency)
+    val sum = (if (line.amount > 0) "+" else "") + w.money(kotlin.math.abs(line.amount), currency)
     Card {
         Row(horizontalArrangement = Arrangement.spacedBy(12.dp)) {
             Column(Modifier.weight(1f)) {
@@ -97,7 +97,7 @@ private fun Known(item: InboxItem, operations: List<OperationRow>, question: Str
         val text = listOf(w.nearDay(r.date), name(r, w), whose(r, w)).filter { it.isNotEmpty() }.joinToString(", ")
         Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(8.dp)) {
             Column(Modifier.weight(1f)) {
-                Text(sum(r), fontWeight = FontWeight.SemiBold)
+                Text(sum(r, w), fontWeight = FontWeight.SemiBold)
                 Quiet(text)
             }
             SmallButton(w.thisOne, { ui.took(w.joined, ui.model.join(item.line, r.id)) }, color = p.mine, textColor = Color.White)

@@ -5,6 +5,8 @@ import java.time.format.DateTimeFormatter
 import java.time.format.TextStyle
 import java.util.Locale
 import org.vetalguru.moneylog.client.AccountType
+import org.vetalguru.moneylog.core.Amounts
+import org.vetalguru.moneylog.core.Currency
 import org.vetalguru.moneylog.core.TxType
 
 /** Everything the screens say. A language that misses a word does not compile. */
@@ -277,9 +279,33 @@ interface Words {
         return if (d.year == today.year) name else "$name ${d.year}"
     }
 
+    /** [month] inside a sentence. */
+    fun monthInside(month: String, today: LocalDate = LocalDate.now()): String = month(month, today).lowercase(locale)
+
+    /** How a moment is written, such as `25.12 14:05`. */
+    val clock: String get() = "dd.MM HH:mm"
+
+    /** A number as people write it; [text] is `1 240,5`, as the keypad and the books make it. */
+    fun number(text: String): String = text
+
+    /** Back from what was typed into a field to what the keypad would have made. */
+    fun typed(text: String): String = text
+
+    /** A [number] with the sign of its currency. */
+    fun signed(number: String, sign: String): String = "$number\u00A0$sign"
+
+    fun money(minor: Long, currency: Currency = Currency.BASE): String = signed(number(Amounts.plain(minor, currency)), currency.sign)
+
     companion object {
-        /** By a language code; anything but Ukrainian reads Russian. */
-        fun of(language: String): Words = if (language == "uk") Ukrainian else Russian
+        /** By their codes, each named in itself. */
+        val languages = listOf("ru" to "Русский", "uk" to "Українська", "en" to "English")
+
+        /** By a language code; what is not here reads English. */
+        fun of(language: String): Words = when (language) {
+            "ru" -> Russian
+            "uk" -> Ukrainian
+            else -> English
+        }
     }
 }
 

@@ -69,16 +69,16 @@ private fun LimitsPart(shared: Boolean, onPlan: () -> Unit) {
             BigButton(w.setLimits, onPlan)
         }
     } else {
-        Title(if (b.left >= 0) w.leftOver(money(b.left)) else w.overspent(money(-b.left)))
-        val perDay = b.perDay?.let { ", " + w.perDay(money(it / WHOLE * WHOLE)) }.orEmpty()
-        Quiet(w.ofLimits(money(b.limits), w.month(month).lowercase()) + perDay)
+        Title(if (b.left >= 0) w.leftOver(w.money(b.left)) else w.overspent(w.money(-b.left)))
+        val perDay = b.perDay?.let { ", " + w.perDay(w.money(it / WHOLE * WHOLE)) }.orEmpty()
+        Quiet(w.ofLimits(w.money(b.limits), w.monthInside(month)) + perDay)
         Card { for (l in b.lines) LimitBar(l, b.passed, shared) }
         Quiet(w.barHint)
     }
     if (b.free.isNotEmpty()) {
         Card {
             Heading(w.withoutLimit)
-            for ((c, sum) in b.free) Line(Catalog.name(ui.books, c), money(sum))
+            for ((c, sum) in b.free) Line(Catalog.name(ui.books, c), w.money(sum))
         }
     }
 }
@@ -93,7 +93,7 @@ private fun LimitBar(l: LimitLine, passed: Double, shared: Boolean) {
         Row {
             Text(Catalog.name(ui.books, l.category), Modifier.weight(1f), fontWeight = FontWeight.SemiBold)
             Text(
-                if (over) w.overspent(money(-l.left)) else w.more(money(l.left)),
+                if (over) w.overspent(w.money(-l.left)) else w.more(w.money(l.left)),
                 fontWeight = FontWeight.Bold,
                 color = if (over) p.bad else p.ink,
             )
@@ -112,7 +112,7 @@ private fun LimitBar(l: LimitLine, passed: Double, shared: Boolean) {
             Box(Modifier.offset(x = (maxWidth - 2.dp) * passed.toFloat()).width(2.dp).height(14.dp).background(p.ink))
         }
         Row {
-            Quiet(w.spentOf(money(l.spent), money(l.limit)), Modifier.weight(1f))
+            Quiet(w.spentOf(w.money(l.spent), w.money(l.limit)), Modifier.weight(1f))
             Quiet(
                 when (l.pace) {
                     Pace.OVER -> w.overPlan
@@ -136,10 +136,10 @@ private fun PlanPart(shared: Boolean) {
     val b = remember(ui.books, shared, month) { Budget(ui.books, shared, month) }
     val set = { c: String, sum: Long? -> Budget.set(ui.model.store, shared, c, month, sum) }
     if (b.usualIncome > 0) {
-        Title(if (b.unplanned >= 0) w.unplanned(money(b.unplanned)) else w.overIncome(money(-b.unplanned)))
-        Quiet(w.planFrom(money(b.usualIncome), money(b.limits)))
+        Title(if (b.unplanned >= 0) w.unplanned(w.money(b.unplanned)) else w.overIncome(w.money(-b.unplanned)))
+        Quiet(w.planFrom(w.money(b.usualIncome), w.money(b.limits)))
     } else {
-        Title(w.limitsAre(money(b.limits)))
+        Title(w.limitsAre(w.money(b.limits)))
     }
     Card {
         for (l in b.plan) PlanRow(l, { typing = l }) { set(l.category.id, it) }
@@ -177,14 +177,14 @@ private fun PlanRow(l: PlanLine, onType: () -> Unit, onSet: (Long?) -> Unit) {
     Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(6.dp)) {
         Column(Modifier.weight(1f)) {
             Text(l.category.name, fontWeight = FontWeight.SemiBold, maxLines = 1)
-            if (l.usual > 0) Quiet(w.usually(money(l.usual / WHOLE * WHOLE)))
+            if (l.usual > 0) Quiet(w.usually(w.money(l.usual / WHOLE * WHOLE)))
         }
         Step("−", "${l.category.name} −", sum > 0) { onSet((sum - step(sum - 1)).takeIf { it > 0 }) }
         Box(
             Modifier.width(92.dp).clip(RoundedCornerShape(10.dp)).clickable(role = Role.Button, onClick = onType).padding(vertical = 10.dp),
         ) {
             Text(
-                l.limit?.let { money(it) } ?: w.noLimit,
+                l.limit?.let { w.money(it) } ?: w.noLimit,
                 Modifier.fillMaxWidth(),
                 fontWeight = FontWeight.Bold,
                 textAlign = TextAlign.Center,

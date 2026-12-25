@@ -65,7 +65,7 @@ fun TableScreen(modifier: Modifier = Modifier) {
     Column(modifier.padding(16.dp), verticalArrangement = Arrangement.spacedBy(14.dp)) {
         Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(12.dp)) {
             MonthArrow("back", "‹") { month = java.time.YearMonth.parse(month).minusMonths(1).toString() }
-            Title(w.spentIn(w.month(month), money(Operations.spent(ui.books, ui.scope, month))), Modifier.weight(1f))
+            Title(w.spentIn(w.month(month), w.money(Operations.spent(ui.books, ui.scope, month))), Modifier.weight(1f))
             MonthArrow("forward", "›") { month = java.time.YearMonth.parse(month).plusMonths(1).toString() }
             Input(
                 query,
@@ -235,7 +235,7 @@ private fun Table(rows: List<OperationRow>, modifier: Modifier) {
                     Cell(r.category.ifEmpty { w.type(r.type) }, 1.4f)
                     Cell(whose(r, w), 1.2f, if (r.whose == Whose.MINE) p.mineText else p.sharedText, bold = true)
                     Cell(payer(r), 1.6f)
-                    Cell(sum(r), 1.2f, bold = true, end = true)
+                    Cell(sum(r, w), 1.2f, bold = true, end = true)
                 }
                 Box(Modifier.fillMaxWidth().height(1.dp).background(p.line))
             }
@@ -284,12 +284,12 @@ private fun Aside(modifier: Modifier) {
                     org.vetalguru.moneylog.core.Claim.PLEDGE -> w.pledged(d.person.name)
                     org.vetalguru.moneylog.core.Claim.BORROW -> w.borrowed(d.person.name)
                 }
-                Line(title, money(d.amount))
+                Line(title, w.money(d.amount))
             }
         }
         Card {
             Heading(w.accounts)
-            for (a in Catalog.accounts(ui.books)) Line(a.name, money(ui.books.balance(a), a.currency))
+            for (a in Catalog.accounts(ui.books)) Line(a.name, w.money(ui.books.balance(a), a.currency))
         }
     }
 }
@@ -306,7 +306,7 @@ private fun LimitsAside() {
         Heading("${w.leftWord}: ${(if (shared) w.shared else w.mine).lowercase()}")
         for (l in b.lines.take(LIMITS_ASIDE)) {
             val tone = if (l.left < 0) LocalPalette.current.bad else LocalPalette.current.ink
-            Line(Catalog.name(ui.books, l.category), money(l.left), rightColor = tone)
+            Line(Catalog.name(ui.books, l.category), w.money(l.left), rightColor = tone)
         }
     }
 }
