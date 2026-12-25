@@ -66,7 +66,6 @@ class AutoBackup(private val store: Store, private val folder: BackupFolder, pri
         /** `moneylog-auto-<first 8 characters of the device id>-`; then the local time, so that names sort by time. */
         fun prefix(device: String): String = "$NAME-auto-${device.filter { it.isLetterOrDigit() }.take(DEVICE_CHARS)}-"
 
-        private fun sha256(s: String) =
-            MessageDigest.getInstance("SHA-256").digest(s.toByteArray()).joinToString("") { "%02x".format(it) }
+        private fun sha256(s: String) = MessageDigest.getInstance("SHA-256").digest(s.toByteArray()).joinToString("") { "%02x".format(it) }
     }
 }
