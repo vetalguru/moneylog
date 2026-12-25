@@ -44,8 +44,9 @@ fun OperationsScreen(modifier: Modifier = Modifier) {
     val ui = LocalUi.current
     val w = ui.words
     val p = LocalPalette.current
-    var query by remember { mutableStateOf("") }
-    val rows = remember(ui.books, ui.scope, query) { Operations.rows(ui.books, ui.scope, query = query) }
+    val query = ui.query
+    val only = ui.queryMonth
+    val rows = remember(ui.books, ui.scope, query, only) { Operations.rows(ui.books, ui.scope, month = only, query = query) }
     val month = LocalDate.now().toString().take(7)
     LazyColumn(modifier, contentPadding = PaddingValues(16.dp), verticalArrangement = Arrangement.spacedBy(2.dp)) {
         item {
@@ -60,7 +61,8 @@ fun OperationsScreen(modifier: Modifier = Modifier) {
                 })
                 PaymentsBanner()
                 InboxBanner()
-                Input(query, { query = it }, "", placeholder = w.search, background = p.card, onDone = {})
+                Input(query, { ui.query = it }, "", placeholder = w.search, background = p.card, onDone = {})
+                if (only != null) SmallButton("${w.month(only)}  ×", { ui.queryMonth = null })
             }
         }
         if (rows.isEmpty()) item { Quiet(if (query.isEmpty()) w.nothingYet else w.nothingFound, Modifier.padding(8.dp)) }

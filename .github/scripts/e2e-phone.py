@@ -4,9 +4,10 @@
 A made-up person starts with no server, records a purchase, connects a
 server, records another with no network, and sees what "a computer" (the
 same model the desktop app runs, lib/screens ComputerSideTest) recorded.
-Then the same with a WebDAV folder in place of the server.
+Then the same with a WebDAV folder in place of the server. At the end the
+records of the released 0.2.0 move to this version by its folder of copies.
 
-  e2e-phone.py <the .apk> <folder for pictures>
+  e2e-phone.py <the .apk> <folder for pictures> <the .apk of 0.2.0>
 """
 import os
 import re
@@ -15,7 +16,7 @@ import sys
 import time
 import xml.etree.ElementTree as ET
 
-APK, SHOTS = sys.argv[1], sys.argv[2]
+APK, SHOTS, OLD = sys.argv[1:4]
 APP = "org.vetalguru.moneylog.debug"
 # The machine that runs the emulator, as the emulator sees it.
 SERVER = "http://10.0.2.2:8090"
@@ -136,13 +137,13 @@ def online():
 
 
 # The emulator's system is in English, and so is the app.
-def buy(keys, category, whose, button):
+def buy(keys, category, whose, button, then="Enter the amount"):
     for k in keys:
         tap(k)
     tap(category)
     tap(whose)
     tap(button)
-    find("Enter the amount")
+    find(then)
 
 
 def pick_folder():
@@ -162,11 +163,29 @@ adb("install", "-r", APK)
 adb("logcat", "-c")
 start()
 
-# The first start: a name, no server.
+# The first start: a name, no server, and what is on the card already.
 find("Let's start", wait=60)
 shot("1-welcome")
 write("Your name", "Alex")
 tap("Start")
+find("What an account is")
+shot("1-guide")
+reach("Next")
+tap("Next")
+find("Your accounts")
+tap("My card")
+reach("How much is there now")
+write("How much is there now", "5000")
+shot("1-guide-account")
+reach("Save")
+tap("Save")
+find("₴5,000")
+reach("Next")
+tap("Next")
+find("What else the app can do")
+shot("1-guide-more")
+reach("Start using the app")
+tap("Start using the app")
 find("Enter the amount")
 buy("450", "Groceries", "Family", "Save, family owes you ₴450")
 shot("2-entry")
@@ -272,6 +291,37 @@ if int(adb("shell", "getprop", "ro.build.version.sdk")) >= 30:
     for sum in ("₴450", "₴95", "₴120"):
         find(sum)
     shot("8-from-the-copy")
+
+    # The released 0.2.0 spoke Russian on such a phone. Its key is another
+    # one, so it is removed first, as a person has to do.
+    adb("uninstall", APP)
+    adb("shell", "rm", "-rf", "/sdcard/Documents/copies")
+    adb("shell", "mkdir", "-p", "/sdcard/Documents/copies")
+    adb("install", OLD)
+    start()
+    find("Начнём", wait=60)
+    write("Как тебя зовут", "Alex")
+    tap("Начать")
+    find("Введи сумму")
+    buy("450", "Продукты", "Семейное", "Записать, семья вернёт 450 ₴", then="Введи сумму")
+    buy("95", "Кафе", "Моё", "Записать", then="Введи сумму")
+    tap("Настройки")
+    reach("Выбрать папку")
+    tap("Выбрать папку")
+    pick_folder()
+    find("Documents/copies")
+    shot("9-old-version")
+    adb("uninstall", APP)
+    adb("install", APK)
+    start()
+    tap("I have a folder with copies", wait=60)
+    pick_folder()
+    tap("History")
+    find("₴450")
+    find("₴95")
+    tap("Family")
+    find("Family owes Alex")
+    shot("9-from-the-old-version")
 
 crash = adb("logcat", "-d", "-b", "crash").decode(errors="replace")
 if APP in crash:

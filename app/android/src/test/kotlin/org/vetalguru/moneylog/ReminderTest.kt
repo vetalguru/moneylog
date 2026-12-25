@@ -46,13 +46,29 @@ class ReminderTest {
         val p = model.books.planned.single()
         model.store.save(p.copy(body = p.body.copy(first = LocalDate.now().toString())))
         ring()
-        val note = notes.getNotification(Reminder.ID)
-        assertEquals(app.ui.words.due(1), note.extras.getString(Notification.EXTRA_TITLE))
-        assertEquals("Дом", note.extras.getString(Notification.EXTRA_TEXT))
-
-        model.coming.pay(model.coming.due.single())
+        val x = model.coming.reminders.single()
+        val w = app.ui.words
+        fun title() = notes.getNotification(x.operation, Reminder.ID).extras.getString(Notification.EXTRA_TITLE)
+        assertEquals("no sum unless asked for", "Дом", title())
+        val note = notes.getNotification(x.operation, Reminder.ID)
+        assertEquals("a locked screen", w.due(1), note.publicVersion.extras.getString(Notification.EXTRA_TITLE))
+        assertEquals(listOf(w.payNow, w.later), note.actions.map { it.title })
+        model.coming.sumInReminder = true
         ring()
-        assertEquals("paid, and the notice is gone", 0, notes.size())
+        assertEquals("Дом, " + w.money(450_00), title())
+
+        val later = Intent(Reminder.LATER).setData(android.net.Uri.fromParts("payment", x.operation, null))
+        Reminder().onReceive(app, later)
+        assertEquals(0, notes.size())
+        ring()
+        assertEquals("not again today", 0, notes.size())
+        assertTrue("nothing was recorded", model.books.operations.isEmpty())
+
+        app.ui.confirm(x.operation)
+        assertTrue(app.ui.paying)
+        app.ui.pay(x, model.coming.entry(x).copy(amount = "500"))
+        assertEquals(500_00L, org.vetalguru.moneylog.screens.Operations.rows(model.books).single().amount)
+        assertEquals(450_00L, model.books.planned.single().body.amount)
     }
 
     @Test

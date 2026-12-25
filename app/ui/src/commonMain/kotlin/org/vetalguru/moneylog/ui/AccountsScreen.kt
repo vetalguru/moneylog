@@ -1,9 +1,12 @@
 package org.vetalguru.moneylog.ui
 
 import androidx.compose.foundation.clickable
+import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.padding
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
@@ -28,6 +31,7 @@ import org.vetalguru.moneylog.screens.Interest
 import org.vetalguru.moneylog.screens.Keypad
 import org.vetalguru.moneylog.screens.RateOn
 import org.vetalguru.moneylog.screens.Rates
+import org.vetalguru.moneylog.screens.ReadyAccount
 
 @Composable
 fun AccountsScreen(modifier: Modifier = Modifier) {
@@ -46,8 +50,7 @@ fun AccountsScreen(modifier: Modifier = Modifier) {
         for ((book, name, tone) in listOf(Triple(ui.books.mine, w.mine, p.mineText), Triple(ui.books.family, w.shared, p.sharedText))) {
             if (book != null) BookCard(book, name, tone) { open = it }
         }
-        val foreign = ui.books.accounts.filter { !it.closed && it.currency != Currency.BASE }.map { it.currency }.distinct().sorted()
-        if (foreign.isNotEmpty()) RatesCard(foreign)
+        RatesCard()
         val closed = ui.books.accounts.filter { it.closed }
         if (closed.isNotEmpty()) {
             Card {
@@ -55,12 +58,14 @@ fun AccountsScreen(modifier: Modifier = Modifier) {
                 for (a in closed) AccountLine(a) { open = a }
             }
         }
+        var help by remember { mutableStateOf(false) }
+        if (help) AboutAccounts() else SmallButton(w.guide, { help = true })
     }
     open?.let { AccountSheet(it) { open = null } }
 }
 
 @Composable
-private fun BookCard(book: String, name: String, tone: Color, onOpen: (Account) -> Unit) {
+internal fun BookCard(book: String, name: String, tone: Color, more: Boolean = true, onOpen: (Account) -> Unit) {
     val ui = LocalUi.current
     val w = ui.words
     Card {
@@ -74,18 +79,22 @@ private fun BookCard(book: String, name: String, tone: Color, onOpen: (Account) 
         Quiet(Accounts.totals(ui.books, book).joinToString(" · ") { (c, sum) -> w.money(sum, c) })
         val list = ui.books.accounts.filter { it.book == book && !it.closed }
         for (a in list) AccountLine(a) { onOpen(a) }
-        SmallButton(w.newAccount, {
-            val order = (ui.books.accounts.filter { it.book == book }.maxOfOrNull { it.order } ?: 0) + 1
-            onOpen(Account(ui.model.store.newOperationId(), book, "", AccountType.CARD, order = order))
-        })
+        // The guide offers ready ones instead.
+        if (more) {
+            SmallButton(w.newAccount, {
+                onOpen(ui.model.guide.make(ReadyAccount("", AccountType.CARD), book))
+            })
+        }
     }
 }
 
 /** What foreign money is worth. A tap types a rate by hand. */
 @Composable
-private fun RatesCard(foreign: List<Currency>) {
+internal fun RatesCard() {
     val ui = LocalUi.current
     val w = ui.words
+    val foreign = ui.books.accounts.filter { !it.closed && it.currency != Currency.BASE }.map { it.currency }.distinct().sorted()
+    if (foreign.isEmpty()) return
     var typing: Currency? by remember { mutableStateOf(null) }
     val rates = remember(ui.books) { Rates(ui.books) }
     Card {
@@ -99,10 +108,15 @@ private fun RatesCard(foreign: List<Currency>) {
                 below = known?.let { w.nearDay(it.date) },
             )
         }
-        if (foreign.any { it == Currency.USD || it == Currency.EUR }) {
-            if (!ui.ratesOn) Quiet(w.nbuText)
-            if (ui.ratesFailed) Quiet(w.nbuFailed, color = LocalPalette.current.bad)
-            SmallButton(if (ui.ratesOn) w.nbuStop else w.nbuStart, { ui.model.rates.on = !ui.ratesOn })
+        if (ui.ratesOn) {
+            RatesState()
+            Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                SmallButton(w.ratesNow, { ui.model.rates.refresh() }, Modifier.weight(1f))
+                SmallButton(w.nbuStop, { ui.model.rates.on = false }, Modifier.weight(1f))
+            }
+        } else {
+            Quiet(w.nbuText)
+            SmallButton(w.nbuStart, { ui.model.rates.on = true })
         }
     }
     typing?.let { c ->
@@ -121,6 +135,19 @@ private fun RatesCard(foreign: List<Currency>) {
     }
 }
 
+/** When the rates came, or why they did not. */
+@Composable
+private fun RatesState() {
+    val ui = LocalUi.current
+    val w = ui.words
+    val bad = LocalPalette.current.bad
+    for (x in ui.rateProblems) Quiet(w.rateProblem(x), color = bad)
+    val absent = ui.model.rates.notTraded
+    if (absent.isNotEmpty()) Quiet(w.notTraded(absent.joinToString(", ") { it.name }), color = bad)
+    ui.ratesLast?.let { Quiet(w.ratesFrom(clock(it * MS, w))) }
+}
+
+private const val MS = 1000L
 private const val WHOLE = 100L
 private val UNIT = BigDecimal.ONE
 
@@ -132,13 +159,16 @@ private fun AccountLine(a: Account, onOpen: () -> Unit) {
         a.name,
         w.money(ui.books.balance(a), a.currency),
         Modifier.clickable(role = Role.Button, onClick = onOpen).padding(vertical = 6.dp),
-        below = w.type(a.type).takeIf { it != a.name },
+        below = listOfNotNull(
+            w.type(a.type).takeIf { it != a.name },
+            w.sumNotSet.takeIf { ui.guide != null && !Accounts.isOpened(ui.books, a.id) },
+        ).joinToString(", ").ifEmpty { null },
     )
 }
 
 /** An account's name and kind, and what it holds now. */
 @Composable
-private fun AccountSheet(a: Account, onClose: () -> Unit) {
+internal fun AccountSheet(a: Account, onClose: () -> Unit) {
     val ui = LocalUi.current
     val w = ui.words
     val before = ui.books.balance(a)
@@ -157,18 +187,33 @@ private fun AccountSheet(a: Account, onClose: () -> Unit) {
         Input(name, { name = it }, w.name)
         Quiet(w.kind)
         Tiles(AccountType.entries, 3) { t, m -> Choice(w.type(t), t == type, { type = t }, m) }
+        Quiet(w.about(type))
         if (!used) {
             Quiet(w.currency)
             Tiles(Currency.entries, 4) { c, m ->
-                Choice("${c.name} ${c.sign}", c == currency, {
+                Choice(if (c.sign == c.name) c.name else "${c.name} ${c.sign}", c == currency, {
                     currency = c
                     rate = Accounts.lastRate(ui.books, c)
+                    if (c.isCoin) type = AccountType.CRYPTO
+                    ui.model.rates.want(c)
                 }, m)
             }
         }
         Input(balance, { balance = it }, w.balanceNow, number = true, suffix = currency.sign)
-        if (used) Quiet(if (Accounts.isOpened(ui.books, a.id)) w.balanceHint else w.openingHint)
-        if (currency != Currency.BASE && counts) Input(rate, { rate = it }, w.rate, number = true, suffix = "₴")
+        Quiet(if (!used) w.startHint else if (Accounts.isOpened(ui.books, a.id)) w.balanceHint else w.openingHint)
+        if (currency != Currency.BASE && counts) {
+            // A rate that has just come from the market fills an empty field.
+            val came = Accounts.lastRate(ui.books, currency)
+            LaunchedEffect(came) { if (rate.isEmpty()) rate = came }
+            Input(rate, { rate = it }, w.rate, number = true, suffix = "₴")
+            if (rate.isEmpty() && !ui.ratesOn) {
+                Quiet(w.nbuText)
+                SmallButton(w.nbuStart, {
+                    ui.model.rates.on = true
+                    ui.model.rates.want(currency)
+                })
+            }
+        }
         BigButton(w.saveChange, {
             val saved = a.copy(name = name, type = type, currency = currency)
             val facts = Facts(ui.model.store.newOperationId(), LocalDate.now().toString())
@@ -177,7 +222,7 @@ private fun AccountSheet(a: Account, onClose: () -> Unit) {
             onClose()
         }, enabled = name.isNotBlank() && counted != null && (!counts || known != null))
         if (Interest.fits(a) && before > 0) SmallButton(w.planInterest, { interest = true })
-        if (a.name.isNotEmpty()) {
+        if (ui.books.account(a.id) != null) {
             SmallButton(if (a.closed) w.reopenAccount else w.closeAccount, {
                 ui.model.store.save(a.copy(closed = !a.closed))
                 onClose()

@@ -326,7 +326,6 @@ interface Words {
     val noPayments: String
     val noPaymentsText: String
     val payNow: String
-    val payOther: String
     val skipOnce: String
     val changePlan: String
     val deletePlan: String

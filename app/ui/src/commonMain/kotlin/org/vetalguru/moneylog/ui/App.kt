@@ -58,6 +58,7 @@ fun MoneylogApp(ui: Ui) {
                 val wide = maxWidth >= WIDE
                 when {
                     ui.isNew -> WelcomeScreen(Modifier.widthIn(max = 520.dp).align(Alignment.TopCenter))
+                    ui.guide != null -> GuideScreen(ui.guide!!, Modifier.widthIn(max = 520.dp).align(Alignment.TopCenter))
                     wide -> CompositionLocalProvider(LocalWide provides true) { WideApp() }
                     else -> PhoneApp()
                 }

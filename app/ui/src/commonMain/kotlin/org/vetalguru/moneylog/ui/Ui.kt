@@ -24,6 +24,9 @@ interface Host : Folders {
     /** The system's language code, such as `uk`. */
     val language: String
 
+    /** It has a home screen with widgets, and reminders. */
+    val isPhone: Boolean
+
     /** Asks where to put [text] and puts it there. [done] tells whether it did. */
     fun saveFile(name: String, text: String, done: (Boolean) -> Unit)
 
@@ -78,7 +81,11 @@ class Ui(val model: AppModel, val host: Host) {
         private set
     var ratesOn by mutableStateOf(model.rates.on)
         private set
-    var ratesFailed by mutableStateOf(model.rates.failed)
+    var rateProblems by mutableStateOf(model.rates.problems)
+        private set
+    var ratesLast by mutableStateOf(model.rates.last)
+        private set
+    var guide by mutableStateOf(model.guide.step)
         private set
     var inbox: List<InboxItem> by mutableStateOf(Inbox(model.books).items())
         private set
@@ -97,6 +104,10 @@ class Ui(val model: AppModel, val host: Host) {
 
     /** A recorded operation that is open over the list. */
     var open: OperationRow? by mutableStateOf(null)
+
+    /** What is looked for in the list of operations, and in which month. */
+    var query by mutableStateOf("")
+    var queryMonth: String? by mutableStateOf(null)
 
     var budgetPart by mutableStateOf(BudgetPart.LIMITS)
 
@@ -131,7 +142,11 @@ class Ui(val model: AppModel, val host: Host) {
         copy = model.copy
         bank = model.bank.state
         ratesOn = model.rates.on
-        ratesFailed = model.rates.failed
+        rateProblems = model.rates.problems
+        ratesLast = model.rates.last
+        // An account of the entry may have been put away in the guide.
+        if (guide != null && model.guide.step == null && !isNew) entry = model.newEntry()
+        guide = model.guide.step
         if (books !== before) inbox = Inbox(books).items()
         isNew = model.isNew
         words = words()
@@ -167,12 +182,28 @@ class Ui(val model: AppModel, val host: Host) {
         notice = Notice(text, words.undo, back)
     }
 
-    /** Records a planned payment. False where something has to be typed first. */
-    fun pay(x: Payment): Boolean {
-        val undo = model.coming.pay(x) ?: return false
-        took(words.recorded, undo)
+    /** Records what was paid for a planned payment. For another sum it offers to change the plan too. */
+    fun pay(x: Payment, e: Entry): Boolean {
+        val undo = model.coming.pay(x, e) ?: return false
+        val other = model.coming.otherSum(x, e)
+        if (other == null) {
+            took(words.recorded, undo)
+        } else {
+            val planned = words.money(x.planned.body.amount, e.currency(books))
+            notice = Notice(words.planWas(planned), words.changePlanToo) { model.coming.plan(x, other) }
+        }
         return true
     }
+
+    /** Opens a payment to be confirmed: from a reminder, by its operation. */
+    fun confirm(operation: String) {
+        goPayments()
+        payment = model.coming.payments.next.find { it.operation == operation }
+        paying = payment != null
+    }
+
+    /** The open payment is being confirmed: its sum can be changed. */
+    var paying by mutableStateOf(false)
 
     fun delete(id: String) {
         model.store.delete(id)
@@ -190,6 +221,19 @@ class Ui(val model: AppModel, val host: Host) {
         go(Tab.ENTRY)
     }
 
+    fun goPart(part: BudgetPart) {
+        budgetPart = part
+        go(Tab.BUDGET)
+    }
+
+    /** The operations of a category, in one month or in all of them. */
+    fun goCategory(name: String, shared: Boolean, month: String?) {
+        scope = if (shared) Scope.SHARED else Scope.MINE
+        query = name
+        queryMonth = month
+        go(Tab.OPERATIONS)
+    }
+
     fun goPayments() {
         budgetPart = BudgetPart.PAYMENTS
         go(Tab.BUDGET)
@@ -198,6 +242,7 @@ class Ui(val model: AppModel, val host: Host) {
     /** One step back inside the app. False when there is nowhere to go. */
     fun back(): Boolean = when {
         payment != null -> true.also { payment = null }
+        guide != null -> model.guide.back() || true.also { model.guide.close() }
         sortEntry != null -> true.also { sortEntry = null }
         open != null -> true.also { open = null }
         sorting -> true.also { sorting = false }

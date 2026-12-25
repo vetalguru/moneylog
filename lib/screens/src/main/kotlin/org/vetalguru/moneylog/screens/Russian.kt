@@ -293,7 +293,6 @@ object Russian : Words {
     override val noPayments = "Пока ничего не запланировано"
     override val noPaymentsText = "Введи сумму и выбери день впереди или повтор: аренда, подписка, зарплата."
     override val payNow = "Оплачено"
-    override val payOther = "Записать с другой суммой"
     override val skipOnce = "Пропустить этот раз"
     override val changePlan = "Изменить план"
     override val deletePlan = "Удалить план"

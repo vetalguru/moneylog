@@ -260,7 +260,7 @@ object Ukrainian : Words {
     override val sumNotSet = "суму не вписано"
     override val addAccount = "Додати рахунок"
     override val addAccountText =
-        "Назву, валюту і суму можна змінити. Зайве прибирається кнопкою «Більше не використовую» в самому " +
+        "Назву, валюту і суму можна змінити. Зайве прибирається кнопкою «Більше не користуюся» в самому " +
             "рахунку."
     override val credit = "Кредитка"
     override val savings = "Заощадження"
@@ -295,7 +295,6 @@ object Ukrainian : Words {
     override val noPayments = "Поки нічого не заплановано"
     override val noPaymentsText = "Введи суму і вибери день попереду або повтор: оренда, підписка, зарплата."
     override val payNow = "Оплачено"
-    override val payOther = "Записати з іншою сумою"
     override val skipOnce = "Пропустити цього разу"
     override val changePlan = "Змінити план"
     override val deletePlan = "Видалити план"
