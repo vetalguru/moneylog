@@ -71,7 +71,7 @@ class Books private constructor(
                     .map { it.value as Tx },
                 bank = items.mapNotNull { it.value as? BankLine }.sortedWith(compareByDescending<BankLine> { it.at }.thenBy { it.id }),
                 settings = items.filter { it.value is SettingBody }
-                    .associate { (it.key.book to it.key.id) to (it.value as SettingBody).value },
+                    .associate { (it.key.space to it.key.id) to (it.value as SettingBody).value },
             )
         }
     }

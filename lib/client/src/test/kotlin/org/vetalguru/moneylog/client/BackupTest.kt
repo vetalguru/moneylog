@@ -23,7 +23,6 @@ class BackupTest {
         // What was deleted can still be brought back.
         fresh.store.restore(gone)
         assertEquals(setOf(id, gone), fresh.books.operations.map { it.id }.toSet())
-        assertEquals("all of it goes to the server", d.copy().records.size, fresh.store.pendingCount)
     }
 
     @Test

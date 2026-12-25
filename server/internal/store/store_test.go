@@ -48,7 +48,7 @@ func TestOpenCreatesLatestSchema(t *testing.T) {
 	if v != 1 || LatestSchemaVersion() != 1 {
 		t.Fatalf("schema version %d, latest %d, want 1 and 1", v, LatestSchemaVersion())
 	}
-	got := strings.Join(tables(t, s.DB), ",")
+	got := strings.Join(tables(t, s.DB.DB), ",")
 	want := "books,history,households,records,schema_version,seq,tokens,users"
 	if got != want {
 		t.Fatalf("tables %q, want %q", got, want)
@@ -100,49 +100,5 @@ func TestForeignKeysEnforced(t *testing.T) {
 		VALUES (42, 'a', 'A', 'x', 1)`)
 	if err == nil || !strings.Contains(err.Error(), "FOREIGN KEY") {
 		t.Fatalf("insert with a missing household: err %v, want a FOREIGN KEY error", err)
-	}
-}
-
-func TestFailedMigrationRollsBack(t *testing.T) {
-	path := filepath.Join(t.TempDir(), "m.db")
-	db, err := sql.Open("sqlite", "file:"+path)
-	if err != nil {
-		t.Fatal(err)
-	}
-	defer db.Close()
-	ctx := context.Background()
-	steps := []string{
-		`CREATE TABLE a (x INTEGER);`,
-		`CREATE TABLE b (y INTEGER); THIS IS NOT SQL;`,
-	}
-	if err := migrate(ctx, db, steps); err == nil || !strings.Contains(err.Error(), "migration 2") {
-		t.Fatalf("err %v, want an error naming migration 2", err)
-	}
-	v, err := schemaVersion(ctx, db)
-	if err != nil {
-		t.Fatal(err)
-	}
-	if v != 1 {
-		t.Fatalf("version %d after a failed migration 2, want 1", v)
-	}
-	if got := strings.Join(tables(t, db), ","); got != "a,schema_version" {
-		t.Fatalf("tables %q, want a,schema_version (b rolled back)", got)
-	}
-}
-
-func TestNewerDatabaseIsRefused(t *testing.T) {
-	path := filepath.Join(t.TempDir(), "n.db")
-	db, err := sql.Open("sqlite", "file:"+path)
-	if err != nil {
-		t.Fatal(err)
-	}
-	defer db.Close()
-	ctx := context.Background()
-	if err := migrate(ctx, db, []string{`CREATE TABLE a (x INTEGER);`, `CREATE TABLE b (x INTEGER);`}); err != nil {
-		t.Fatal(err)
-	}
-	err = migrate(ctx, db, []string{`CREATE TABLE a (x INTEGER);`})
-	if err == nil || !strings.Contains(err.Error(), "newer than this server") {
-		t.Fatalf("err %v, want a refusal of a newer schema", err)
 	}
 }

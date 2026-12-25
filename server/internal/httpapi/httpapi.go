@@ -12,19 +12,20 @@ import (
 
 	"github.com/vetalguru/moneylog/server/internal/buildinfo"
 	"github.com/vetalguru/moneylog/server/internal/store"
+	"github.com/vetalguru/offline-sync/go/loginlimit"
 )
 
 type api struct {
 	store *store.Store
 	now   func() time.Time
 	log   *slog.Logger
-	limit *loginLimiter
+	limit *loginlimit.Limiter
 }
 
 // NewHandler returns the HTTP handler of the server. now is the clock, so
 // tests can fix it.
 func NewHandler(info buildinfo.Info, log *slog.Logger, st *store.Store, now func() time.Time) http.Handler {
-	a := &api{store: st, now: now, log: log, limit: newLoginLimiter()}
+	a := &api{store: st, now: now, log: log, limit: loginlimit.New()}
 	mux := http.NewServeMux()
 
 	mux.HandleFunc("GET /healthz", func(w http.ResponseWriter, _ *http.Request) {

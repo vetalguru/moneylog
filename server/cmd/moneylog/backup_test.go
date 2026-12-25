@@ -11,7 +11,7 @@ import (
 	"testing"
 	"time"
 
-	"github.com/vetalguru/moneylog/server/internal/backup"
+	"github.com/vetalguru/offline-sync/go/backup"
 	"github.com/vetalguru/moneylog/server/internal/store"
 )
 

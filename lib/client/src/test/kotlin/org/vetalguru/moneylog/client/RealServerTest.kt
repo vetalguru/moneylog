@@ -9,6 +9,7 @@ import org.vetalguru.moneylog.core.Claim
 import org.vetalguru.moneylog.core.Facts
 import org.vetalguru.moneylog.core.Part
 import org.vetalguru.moneylog.core.Payer
+import org.vetalguru.offlinesync.ServerSync
 
 /** Devices and the real server, over HTTP. */
 class RealServerTest {
@@ -17,9 +18,9 @@ class RealServerTest {
 
     private val url get() = server.url
 
-    private fun Device.sync(login: String = "alex"): SyncEngine.Report {
+    private fun Device.sync(login: String = "alex"): ServerSync.Report {
         val token = ApiClient(url).login(login, TestServer.PASSWORD, "test").token
-        return SyncEngine(store, ApiClient(url, token)).run()
+        return SyncEngine(store, ApiClient(url, token), "$url $login").run()
     }
 
     private fun Device.seen() = books.operations.map { it.book to it.id }.toSet()
@@ -41,7 +42,7 @@ class RealServerTest {
             assertEquals(-1335_00L, d.books.balance(d.books.account("my-card")!!))
             assertEquals(860_00L, d.books.claim(Claim.BACK, d.books.me))
             assertEquals("one set of starting accounts", 3, d.books.accounts.size)
-            assertEquals(0, d.store.pendingCount)
+            assertEquals(0, SyncEngine(d.store, ApiClient(url), "$url alex").unsent)
         }
     }
 
@@ -134,7 +135,7 @@ class RealServerTest {
 
     @Test
     fun `an unknown token is refused`() {
-        val e = assertThrows(ApiException::class.java) { SyncEngine(Device("x").store, ApiClient(url, "nope")).run() }
+        val e = assertThrows(ApiException::class.java) { SyncEngine(Device("x").store, ApiClient(url, "nope"), "x").run() }
         assertEquals(401, e.status)
     }
 }

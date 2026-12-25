@@ -240,17 +240,17 @@ class AppModel(
                     outside.server(url, answer.token).logout()
                     throw OtherAccountException()
                 }
-                // A new server has seen nothing of this.
-                if (oldUrl != null && oldUrl != url) store.forgetServer()
                 prefs[ACCOUNT] = "$url ${answer.user.login}"
                 prefs[TOKEN] = answer.token
                 prefs[LOGIN] = answer.user.login
                 prefs[SERVER] = url
-                SyncEngine(store, outside.server(url, answer.token)).run()
+                engine(url, answer.token).run()
             }
             refresh { it.copy(running = false, problem = problem) }
         }
     }
+
+    private fun engine(url: String, token: String?) = SyncEngine(store, outside.server(url, token), prefs[ACCOUNT]!!)
 
     /** Ends this device's key. All records stay here and there. */
     fun disconnect() {
@@ -271,7 +271,7 @@ class AppModel(
         }
         changed()
         background.execute {
-            val problem = attempt { SyncEngine(store, outside.server(url, token)).run() }
+            val problem = attempt { engine(url, token).run() }
             refresh { it.copy(running = false, problem = problem) }
             // Recorded while this one was finishing.
             if (problem == null && sync.waiting > 0) syncNow()
@@ -300,8 +300,8 @@ class AppModel(
             sync = f(sync).copy(
                 server = prefs[SERVER],
                 login = prefs[LOGIN],
-                last = store.lastSync,
-                waiting = if (prefs[SERVER] == null) 0 else store.pendingCount,
+                last = prefs[ACCOUNT]?.let(store::lastSync),
+                waiting = prefs[SERVER]?.let { engine(it, null).unsent } ?: 0,
             )
             copy = CopyState(
                 folder = prefs[COPY_FOLDER]?.let { folders?.label(it) },

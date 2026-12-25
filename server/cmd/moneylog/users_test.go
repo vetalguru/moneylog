@@ -8,7 +8,7 @@ import (
 	"testing"
 	"time"
 
-	"github.com/vetalguru/moneylog/server/internal/auth"
+	"github.com/vetalguru/offline-sync/go/auth"
 	"github.com/vetalguru/moneylog/server/internal/store"
 )
 

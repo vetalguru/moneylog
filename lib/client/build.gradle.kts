@@ -6,6 +6,7 @@ plugins {
 
 dependencies {
     api(project(":core"))
+    api("org.vetalguru.offlinesync:core")
     implementation(libs.kotlinx.serialization.json)
     testFixturesImplementation(libs.junit)
     testImplementation(libs.junit)

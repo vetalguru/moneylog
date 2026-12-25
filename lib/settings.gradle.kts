@@ -25,4 +25,6 @@ dependencyResolutionManagement {
     }
 }
 
+includeBuild("../offline-sync")
+
 include(":core", ":client", ":jdbc", ":screens")
