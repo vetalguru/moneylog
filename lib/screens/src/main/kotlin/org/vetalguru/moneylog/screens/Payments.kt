@@ -6,9 +6,15 @@ import org.vetalguru.moneylog.client.Every
 import org.vetalguru.moneylog.client.Planned
 import org.vetalguru.moneylog.client.PlannedBody
 import org.vetalguru.moneylog.core.Currency
+import org.vetalguru.moneylog.core.LoanPayment
 
 /** One day on which a planned payment comes. */
-data class Payment(val planned: Planned, val date: LocalDate) {
+data class Payment(
+    val planned: Planned,
+    val date: LocalDate,
+    /** For a loan: how much of this payment is interest and how much of the debt it takes. */
+    val loan: LoanPayment? = null,
+) {
     /** The operation it becomes: the same on every device, so two that pay it make one. */
     val operation: String get() = "p-${planned.id}-${date.toString().replace("-", "")}"
 
@@ -36,13 +42,26 @@ class Payments(private val books: Books) {
             Payment(p, first.plusMonths(n * p.body.every.months).plusDays(n * p.body.every.days))
         }
         val last = p.body.last?.let(LocalDate::parse)
-        return all.takeWhile {
-            last == null || it.date <= last
-        }.dropWhile { done != null && it.date <= done }.filter { books.operation(it.operation).isEmpty() }
+        val open = all.takeWhile { last == null || it.date <= last }.dropWhile { done != null && it.date <= done }
+            .filter { books.operation(it.operation).isEmpty() && books.operation(it.operation + Loans.INTEREST).isEmpty() }
+        val loan = p.body.target?.takeIf { books.loan(it) != null } ?: return open
+        return repaying(open, loan)
+    }
+
+    // A loan's payments follow what is left of it, and end with it.
+    private fun repaying(open: Sequence<Payment>, loan: String): Sequence<Payment> {
+        if ((books.account(loan)?.let(books::balance) ?: 0) >= 0) return emptySequence()
+        val schedule = open.firstOrNull()?.let { Loans.schedule(books, loan, it.date) } ?: return open
+        return open.zip(schedule.asSequence()) { x, row -> x.copy(loan = row) }
     }
 
     /** The payment as the entry screen would have it typed. */
-    fun entry(x: Payment): Entry = entry(x.planned.body).copy(date = x.date.toString(), id = x.operation)
+    fun entry(x: Payment): Entry {
+        val e = entry(x.planned.body).copy(date = x.date.toString(), id = x.operation)
+        val row = x.loan ?: return e
+        val c = e.currency(books)
+        return e.copy(amount = Entry.typed(row.sum, c), interest = if (row.interest > 0) Entry.typed(row.interest, c) else "")
+    }
 
     /** The template itself, to be changed. */
     fun template(p: Planned): Entry = entry(p.body).copy(date = (days(p).firstOrNull()?.date ?: p.body.first).toString())

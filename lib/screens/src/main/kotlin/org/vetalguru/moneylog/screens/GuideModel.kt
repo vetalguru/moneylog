@@ -55,6 +55,7 @@ class GuideModel(private val store: Store, private val prefs: Prefs, private val
         ReadyAccount(w.savings, AccountType.OTHER),
         ReadyAccount(w.type(AccountType.DEPOSIT), AccountType.DEPOSIT),
         ReadyAccount(w.type(AccountType.BOND), AccountType.BOND),
+        ReadyAccount(w.type(AccountType.LOAN), AccountType.LOAN),
         ReadyAccount(COIN, AccountType.CRYPTO, Currency.BTC),
         ReadyAccount("Ethereum", AccountType.CRYPTO, Currency.ETH),
         ReadyAccount(Currency.USDT.name, AccountType.CRYPTO, Currency.USDT),

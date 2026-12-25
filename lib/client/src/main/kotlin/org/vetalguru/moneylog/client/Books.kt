@@ -21,13 +21,30 @@ class Books private constructor(
     private val beside: Beside,
 ) {
     /** What stands beside the operations. */
-    private class Beside(val bank: List<BankLine>, val planned: List<Planned>, val settings: Map<Pair<String, String>, String>)
+    private class Beside(
+        val bank: List<BankLine>,
+        val planned: List<Planned>,
+        val settings: Map<Pair<String, String>, String>,
+        val goals: List<Goal>,
+        val savings: List<Saving>,
+        val loans: Map<String, LoanPlan>,
+        val pictures: Map<String, Picture>,
+    )
 
     /** Lines of bank statements, newest first. */
     val bank: List<BankLine> get() = beside.bank
 
     /** Operations to come, of the person who keeps this book. */
     val planned: List<Planned> get() = beside.planned
+
+    /** Purchases to save for, the most wanted first. */
+    val goals: List<Goal> get() = beside.goals
+    val savings: List<Saving> get() = beside.savings
+
+    /** How the debt on this account is paid back, if that was said. */
+    fun loan(account: String): LoanPlan? = beside.loans[account]
+
+    fun picture(of: String): Picture? = beside.pictures[of]
 
     val me: String get() = mine!!
 
@@ -81,13 +98,17 @@ class Books private constructor(
                     planned = items.filter { it.key.space == id(BookKind.PERSONAL) }.mapNotNull { it.value as? Planned }.sortedBy { it.id },
                     settings = items.filter { it.value is SettingBody }
                         .associate { (it.key.space to it.key.id) to (it.value as SettingBody).value },
+                    goals = items.mapNotNull { it.value as? Goal }.sortedWith(compareBy({ it.body.order }, { it.id })),
+                    savings = items.mapNotNull { it.value as? Saving }.sortedWith(compareBy({ it.body.date }, { it.id })),
+                    loans = items.mapNotNull { it.value as? LoanPlan }.associateBy { it.account },
+                    pictures = items.mapNotNull { it.value as? Picture }.associateBy { it.of },
                 ),
             )
         }
     }
 }
 
-/** A record as the screens need it: an [Account], a [Category], a [Person], a [Tx], a [BankLine], a [Planned] or a setting. */
+/** A record as the screens need it: an [Account], a [Category], a [Person], a [Tx], a [BankLine], a [Planned], a [Goal], a [Saving], a [LoanPlan], a [Picture] or a setting. */
 internal class Item(val key: Key, val updatedAt: Long, val value: Any) {
     companion object {
         /** Null for what is deleted and what this version does not know. */
@@ -111,6 +132,14 @@ internal class Item(val key: Key, val updatedAt: Long, val value: Any) {
                 }
 
                 Kinds.PLANNED -> decode(PlannedBody.serializer(), r.body)?.let { Planned(r.id, it) }
+
+                Kinds.GOAL -> decode(GoalBody.serializer(), r.body)?.let { Goal(r.id, r.book, it) }
+
+                Kinds.SAVING -> decode(SavingBody.serializer(), r.body)?.let { Saving(r.id, r.book, it) }
+
+                Kinds.LOAN -> decode(LoanBody.serializer(), r.body)?.let { LoanPlan(r.id, it) }
+
+                Kinds.PICTURE -> decode(PictureBody.serializer(), r.body)?.let { Picture(r.id, it) }
 
                 Kinds.SETTING -> decode(SettingBody.serializer(), r.body)
 

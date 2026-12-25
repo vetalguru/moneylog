@@ -3,6 +3,7 @@ package org.vetalguru.moneylog.screens
 import java.math.BigDecimal
 import java.math.RoundingMode
 import org.vetalguru.moneylog.client.Account
+import org.vetalguru.moneylog.client.AccountType
 import org.vetalguru.moneylog.client.Books
 import org.vetalguru.moneylog.client.Every
 import org.vetalguru.moneylog.core.Acc
@@ -24,7 +25,7 @@ enum class Mode { EXPENSE, INCOME, TRANSFER }
 enum class Whose { MINE, SHARED, SPLIT }
 
 /** Which number the keypad types into. */
-enum class Field { AMOUNT, OWN, RECEIVED, RATE }
+enum class Field { AMOUNT, OWN, RECEIVED, RATE, INTEREST }
 
 /** Where the money comes from: an account, or a person whose own accounts are not here. */
 sealed interface Source {
@@ -53,6 +54,12 @@ enum class Missing {
 
     /** The two books meet in hryvnias. */
     HRYVNIAS_ONLY,
+
+    /** A loan is paid in its own currency. */
+    LOAN_CURRENCY,
+
+    /** Common money does not pay my own loan. */
+    OTHER_LOAN,
 }
 
 /** What the button will do. */
@@ -86,6 +93,8 @@ data class Entry(
     val own: String = "",
     /** What arrives when the two accounts hold different currencies. */
     val received: String = "",
+    /** How much of a loan's payment is interest; the rest makes the debt smaller. */
+    val interest: String = "",
     /** Hryvnias for one unit of the source's currency. */
     val rate: String = "",
     val field: Field = Field.AMOUNT,
@@ -116,6 +125,7 @@ data class Entry(
         Field.AMOUNT -> amount
         Field.OWN -> own
         Field.RECEIVED -> received
+        Field.INTEREST -> interest
         Field.RATE -> rate
     }
 
@@ -123,13 +133,14 @@ data class Entry(
         Field.AMOUNT -> copy(amount = text)
         Field.OWN -> copy(own = text)
         Field.RECEIVED -> copy(received = text)
+        Field.INTEREST -> copy(interest = text)
         Field.RATE -> copy(rate = text)
     }
 
     // Satoshi need eight digits after the comma, a rate four.
     private fun currencyDigits(f: Field) = if (f == Field.RATE) RATE_DIGITS else MOST_DIGITS
 
-    fun inMode(m: Mode) = if (m == mode) this else copy(mode = m, category = null, field = Field.AMOUNT, own = "", received = "")
+    fun inMode(m: Mode) = if (m == mode) this else copy(mode = m, category = null, field = Field.AMOUNT, own = "", received = "", interest = "")
 
     /** Picks who bears it; a split receipt goes on with my part. */
     fun borneBy(w: Whose) = copy(
@@ -156,6 +167,7 @@ data class Entry(
     fun needsRate(books: Books): Boolean {
         val from = currency(books)
         if (from == Currency.BASE) return false
+        if (repays(books)) return true
         val to = targetAccount(books)?.currency
         return mode != Mode.TRANSFER || (to != null && to != Currency.BASE)
     }
@@ -164,6 +176,9 @@ data class Entry(
         val to = targetAccount(books) ?: return false
         return mode == Mode.TRANSFER && to.currency != currency(books)
     }
+
+    /** Whether it pays off a debt to a bank or a shop. */
+    fun repays(books: Books): Boolean = mode == Mode.TRANSFER && targetAccount(books)?.type == AccountType.LOAN
 
     fun plan(books: Books, rules: Rules, newId: () -> String): Plan = try {
         val ready = Planner(this, books, rules, newId)
@@ -253,6 +268,7 @@ data class Entry(
         }
 
         private fun Entry.transfer(t: Tx, books: Books): Entry? {
+            if (t.pair != null) return repaid(books.operation(t.id), books)
             val from = t.lines.singleOrNull { it.amount < 0 } ?: return null
             val to = t.lines.singleOrNull { it.amount > 0 } ?: return null
             if (books.account(from.acc.id) == null || books.account(to.acc.id) == null) return null
@@ -264,6 +280,14 @@ data class Entry(
                 target = to.acc.id,
                 rate = rate(from.amount, from.value, from.currency),
             )
+        }
+
+        // The family's debt paid from my card: one line of an account in each half.
+        private fun Entry.repaid(halves: List<Tx>, books: Books): Entry? {
+            val lines = halves.flatMap { it.lines }.filter { it.acc.isAccount }
+            val from = lines.singleOrNull { it.amount < 0 } ?: return null
+            val to = lines.singleOrNull { it.amount > 0 && books.account(it.acc.id) != null } ?: return null
+            return copy(mode = Mode.TRANSFER, amount = typed(to.amount, to.currency), source = Source.From(from.acc.id), target = to.acc.id)
         }
 
         /** A sum as the keypad would have typed it. */
@@ -344,6 +368,7 @@ private class Planner(private val e: Entry, private val books: Books, private va
         val from = account((e.source as? Source.From ?: not(Missing.SOURCE)).account)
         val to = account(e.target ?: not(Missing.TARGET))
         if (from.id == to.id) not(Missing.SAME_ACCOUNT)
+        if (e.repays(books)) return repay(from, to, amount)
         if (from.book != to.book) {
             if (from.currency != Currency.BASE || to.currency != Currency.BASE) not(Missing.HRYVNIAS_ONLY)
             return if (from.book == books.family) back(from, to, amount) else intoCommon(from, to, amount)
@@ -355,6 +380,28 @@ private class Planner(private val e: Entry, private val books: Books, private va
         val received = Amounts.parse(e.received, to.currency) ?: not(Missing.RECEIVED)
         val value = if (from.currency == Currency.BASE || to.currency == Currency.BASE) null else rate().valueOf(amount)
         return Plan.Ready(listOf(rules.transfer(facts, from, to, amount, received, value)))
+    }
+
+    /** The interest is spending; the rest is no spending: the money goes and the debt goes with it. */
+    private fun repay(from: AccountRef, loan: AccountRef, amount: Long): Plan {
+        if (from.currency != loan.currency) not(Missing.LOAN_CURRENCY)
+        val typed = Amounts.parse(e.interest, loan.currency) ?: 0
+        val interest = minOf(typed, amount)
+        val rest = amount - interest
+        val mine = from.book == books.mine && loan.book == books.family
+        if (from.book != loan.book && (!mine || from.currency != Currency.BASE)) not(Missing.OTHER_LOAN)
+        val value = if (from.currency == Currency.BASE) null else rate()
+        val body = when {
+            rest == 0L -> null
+            mine -> rules.repayShared(facts, from, loan, rest)
+            else -> rules.transfer(facts, from, loan, rest, rest, value?.valueOf(rest))
+        }
+        val cost = if (interest == 0L) null else {
+            val category = e.category ?: Loans.category(books) ?: not(Missing.CATEGORY)
+            val payer = if (from.book == books.family) Payer.Common(from) else Payer.Me(from)
+            rules.expense(facts.copy(id = facts.id + Loans.INTEREST), payer, listOf(Part(category, interest, shared = loan.book == books.family)), value ?: Rate.BASE)
+        }
+        return Plan.Ready(listOfNotNull(body, cost), if (mine) Effect.FamilyOwesMe(amount) else Effect.None)
     }
 
     // The family gives me back what I paid for it.
