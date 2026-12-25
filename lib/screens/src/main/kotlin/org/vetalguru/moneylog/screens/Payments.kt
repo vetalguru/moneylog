@@ -32,7 +32,8 @@ class Payments(private val books: Books) {
             // Counted from the first one: the 31st comes back after a short month.
             Payment(p, first.plusMonths(n * p.body.every.months).plusDays(n * p.body.every.days))
         }
-        return all.dropWhile { done != null && it.date <= done }.filter { books.operation(it.operation).isEmpty() }
+        val last = p.body.last?.let(LocalDate::parse)
+        return all.takeWhile { last == null || it.date <= last }.dropWhile { done != null && it.date <= done }.filter { books.operation(it.operation).isEmpty() }
     }
 
     /** The payment as the entry screen would have it typed. */
@@ -61,10 +62,11 @@ class Payments(private val books: Books) {
     }
 
     /** What is kept of an entry that has all it needs. */
-    fun body(e: Entry, done: String? = null) = PlannedBody(
+    fun body(e: Entry, done: String? = null, last: String? = null) = PlannedBody(
         first = e.date,
         every = e.every,
         done = done,
+        last = last,
         mode = e.mode.word,
         amount = e.total(books)!!,
         own = if (e.whose == Whose.SPLIT) org.vetalguru.moneylog.core.Amounts.parse(e.own, e.currency(books)) ?: 0 else 0,

@@ -21,6 +21,7 @@ import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import java.time.LocalDate
 import org.vetalguru.moneylog.client.Every
+import org.vetalguru.moneylog.client.Planned
 import org.vetalguru.moneylog.screens.Forecast
 import org.vetalguru.moneylog.screens.ForecastLine
 import org.vetalguru.moneylog.screens.Mode
@@ -159,6 +160,7 @@ fun PaymentSheet(x: Payment) {
                 entry = ui.model.coming.payments.template(x.planned)
                 step = Step.CHANGE
             }, Modifier.fillMaxWidth())
+            if (every != Every.ONCE) LastTime(x.planned, close)
             SmallButton(w.deletePlan, {
                 ui.model.store.delete(x.planned)
                 ui.took(w.deleted) { ui.model.store.save(x.planned) }
@@ -172,6 +174,22 @@ fun PaymentSheet(x: Payment) {
 
         Step.CHANGE -> EntryDialog(entry, { entry = it }, { if (ui.model.coming.replan(x.planned, entry)) close() }, close, w.saveChange) {
             SmallButton(w.close, close, Modifier.fillMaxWidth())
+        }
+    }
+}
+
+/** The day after which a repeating payment comes no more. */
+@Composable
+private fun LastTime(x: Planned, close: () -> Unit) {
+    val ui = LocalUi.current
+    val w = ui.words
+    var picking by remember { mutableStateOf(false) }
+    val last = x.body.last
+    SmallButton(w.lastTime(last?.let { w.day(it) } ?: w.noEnd.lowercase()), { picking = true }, Modifier.fillMaxWidth())
+    if (picking) {
+        DayPicker(last ?: LocalDate.now().plusYears(1).toString(), { picking = false }) {
+            ui.model.coming.until(x, it)
+            close()
         }
     }
 }

@@ -105,6 +105,7 @@ func TestInvalidRecords(t *testing.T) {
 		{"planned first", rec(KindPlanned, strings.Replace(rent, `"2027-01-31"`, `"soon"`, 1)), "body.first: is not a date"},
 		{"planned every", rec(KindPlanned, strings.Replace(rent, `"month"`, `"day"`, 1)), "body.every: is not known to this server: it may need an upgrade"},
 		{"planned done", rec(KindPlanned, strings.Replace(rent, `"mode"`, `"done":"x","mode"`, 1)), "body.done: is not a date"},
+		{"planned last", rec(KindPlanned, strings.Replace(rent, `"mode"`, `"last":"2027-13-01","mode"`, 1)), "body.last: is not a date"},
 		{"planned mode", rec(KindPlanned, strings.Replace(rent, `"expense"`, `"gift"`, 1)), "body.mode: must be expense, income or transfer"},
 		{"planned amount", rec(KindPlanned, strings.Replace(rent, `45000`, `0`, 1)), "body.amount: is out of range"},
 		{"planned own", rec(KindPlanned, strings.Replace(rent, `45000`, `45000,"own":45000`, 1)), "body.own: is out of range"},

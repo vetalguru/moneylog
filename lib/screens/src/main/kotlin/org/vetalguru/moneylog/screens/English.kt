@@ -198,6 +198,16 @@ object English : Words {
     override val nbuFailed = "The National Bank did not answer; trying again later."
     override val rateUnknown = "no rate yet"
     override val rateNow = "Hryvnias for one unit"
+    override val planInterest = "Plan the interest"
+    override val percentAYear = "Per cent a year"
+    override val taxPercent = "Tax on the interest"
+    override val startDay = "Opened"
+    override val endDay = "Ends"
+    override val howOften = "How often it pays"
+    override val atTheEnd = "At the end"
+    override val paidTo = "Paid to"
+    override val returnMoney = "Return the money itself at the end"
+    override val noEnd = "No end"
     override val charts = "Charts"
     override val byMonths = "By month"
     override val byMonthsHint = "A bar is spending, a dash is income. Tap a month."
@@ -318,11 +328,15 @@ object English : Words {
     override fun allTogether(sum: String) = "$sum in all"
     override fun withoutRate(signs: String) = "without $signs: no rate yet"
 
+    override fun eachPayment(sum: String) = "Each payment $sum"
+    override fun lastTime(day: String) = "Last time: $day"
+
     override fun every(e: Every) = when (e) {
         Every.ONCE -> "once"
         Every.WEEK -> "every week"
         Every.MONTH -> "every month"
         Every.QUARTER -> "every 3 months"
+        Every.HALF_YEAR -> "every 6 months"
         Every.YEAR -> "every year"
     }
 

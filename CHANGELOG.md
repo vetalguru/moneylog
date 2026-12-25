@@ -11,8 +11,11 @@ All notable changes, newest first. The format follows
 - What everything is worth in hryvnias, for my accounts and the family's.
   Rates come from recorded operations, are typed by hand, or, if you switch
   it on, come once a day from the National Bank of Ukraine.
-- Payments to come: pick a day ahead, or a repeat (week, month, quarter,
-  year), and the operation waits for its day. Then one tap records it, with
+- Deposits and bonds: say the per cent, the tax, the days and how often they
+  pay, and the interest and the money's return stand among the planned
+  payments.
+- Payments to come: pick a day ahead, or a repeat (from a week to
+  a year, with an end or without), and the operation waits for its day. Then one tap records it, with
   another sum if need be, or skips it. Paid on two devices with no network,
   it is still recorded once. On a phone a notice comes in the morning.
 - The plan of a year by months, for my book and the family's: what was spent,
