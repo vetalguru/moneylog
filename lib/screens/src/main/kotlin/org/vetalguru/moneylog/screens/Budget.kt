@@ -11,13 +11,13 @@ import org.vetalguru.moneylog.core.TxType
 /** How the spending of a category goes against its limit. */
 enum class Pace { FINE, FAST, OVER }
 
-/** A category with a limit, in kopecks. */
-data class LimitLine(val category: String, val limit: Long, val spent: Long, val pace: Pace) {
+/** A category with a limit, in kopecks. [carried] is the part of [limit] that came from the month before. */
+data class LimitLine(val category: String, val limit: Long, val spent: Long, val pace: Pace, val carried: Long = 0) {
     val left: Long get() = limit - spent
 }
 
 /** A category in the plan of a month: what it may cost, and what it usually does. */
-data class PlanLine(val category: Category, val limit: Long?, val usual: Long)
+data class PlanLine(val category: Category, val limit: Long?, val usual: Long, val carries: Boolean = false)
 
 /**
  * The limits of one book: mine or the family's. A limit holds from its
@@ -39,15 +39,38 @@ class Budget(private val books: Books, private val shared: Boolean, val month: S
 
     fun limit(category: String, m: String = month): Long? = history(category).lastOrNull { it.first <= m }?.second?.takeIf { it > 0 }
 
+    /** The limit with what came from the month before. */
+    fun limitWithRest(category: String): Long? = limit(category)?.plus(carried(category))
+
+    /** Whether what is left of a category goes on to the next month. */
+    fun carries(category: String): Boolean = carriesFrom(category) != null
+
+    private fun carriesFrom(category: String): String? = books.setting(book, CARRY + category)?.takeIf { it.length == MONTH }
+
+    /** What is left of the months before, or below zero what was overspent. */
+    fun carried(category: String): Long {
+        var m = YearMonth.parse(carriesFrom(category) ?: return 0)
+        // No further back than anyone would remember.
+        m = maxOf(m, year.minusMonths(FAR))
+        var rest = 0L
+        while (m < year) {
+            val limit = limit(category, m.toString())
+            rest = if (limit == null) 0 else rest + limit - (spent(m.toString())[category] ?: 0)
+            m = m.plusMonths(1)
+        }
+        return rest
+    }
+
     private fun history(category: String): List<Pair<String, Long>> = parse(books.setting(book, KEY + category))
 
     /** Categories with a limit: what is closest to its end comes first. */
     val lines: List<LimitLine> by lazy {
         spending.mapNotNull { c ->
-            val limit = limit(c.id) ?: return@mapNotNull null
+            val carried = carried(c.id)
+            val limit = (limit(c.id) ?: return@mapNotNull null) + carried
             val spent = spent(month)[c.id] ?: 0
-            LimitLine(c.id, limit, spent, pace(limit, spent))
-        }.sortedBy { it.left.toDouble() / it.limit }
+            LimitLine(c.id, limit, spent, pace(limit, spent), carried)
+        }.sortedBy { it.left.toDouble() / maxOf(it.limit, 1) }
     }
 
     /** Spent this month where there is no limit, largest first. */
@@ -81,7 +104,7 @@ class Budget(private val books: Books, private val shared: Boolean, val month: S
 
     /** Every category in use, those with a limit or a habit first. */
     val plan: List<PlanLine> by lazy {
-        spending.filter { !it.hidden || limit(it.id) != null }.map { PlanLine(it, limit(it.id), usual { m -> spent(m)[it.id] ?: 0 }) }
+        spending.filter { !it.hidden || limit(it.id) != null }.map { PlanLine(it, limit(it.id), usual { m -> spent(m)[it.id] ?: 0 }, carries(it.id)) }
             .sortedByDescending { maxOf(it.limit ?: 0, it.usual) }
     }
 
@@ -89,7 +112,10 @@ class Budget(private val books: Books, private val shared: Boolean, val month: S
     val usualIncome: Long by lazy { if (before.isEmpty()) maxOf(0, income(YearMonth.from(today).toString())) else usual { m -> income(m) } }
 
     /** What the plan leaves without a purpose. */
-    val unplanned: Long get() = usualIncome - limits
+    val unplanned: Long get() = usualIncome - planned
+
+    /** The limits of the month itself, without what was carried into it. */
+    val planned: Long get() = lines.sumOf { it.limit - it.carried }
 
     // The three months before this one that are over and have records.
     private val before: List<String> by lazy {
@@ -110,6 +136,8 @@ class Budget(private val books: Books, private val shared: Boolean, val month: S
 
     companion object {
         private const val KEY = "limit-"
+        private const val CARRY = "carry-"
+        private const val FAR = 60L
         private const val GIVEN = "s:given:"
         private const val MONTH = 7
         private const val HABIT = 3L
@@ -125,6 +153,12 @@ class Budget(private val books: Books, private val shared: Boolean, val month: S
             // The same limit twice in a row says nothing new.
             val short = next.filterIndexed { i, x -> i == 0 || next[i - 1].second != x.second }.takeLast(KEPT)
             store.setSetting(book, key, short.joinToString(";") { "${it.first}:${it.second}" })
+        }
+
+        /** From [month] on, what is left goes to the next month; null stops it. */
+        fun carry(store: Store, shared: Boolean, category: String, month: String?) {
+            val book = (if (shared) store.books.family else store.books.mine) ?: return
+            if (CARRY.length + category.length <= Settings.MAX_NAME) store.setSetting(book, CARRY + category, month.orEmpty())
         }
 
         /** Sets the limit for [month] alone: the next one goes on as before. */

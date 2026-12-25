@@ -86,4 +86,25 @@ class BudgetTest {
         assertNull(b.perDay)
         assertEquals(12, b.plan.size)
     }
+
+    @Test
+    fun `what is left goes on to the next month, and what was overspent too`() {
+        limit("travel", 1_000_00, "2026-10")
+        buy("400", "2026-11-05", "travel")
+        assertEquals("not asked for", 1_000_00L, budget().lines.single().limit)
+        Budget.carry(desk.store, false, "travel", "2026-10")
+        assertTrue(budget().carries("travel"))
+        assertEquals("1000 of October, 600 of November, 1000 of December", 2_600_00L, budget().carried("travel"))
+        assertEquals(LimitLine("travel", 3_600_00, 0, Pace.FINE, 2_600_00), budget().lines.single())
+        assertEquals(3_600_00L, budget().limitWithRest("travel"))
+        assertEquals("the plan itself is as it was", 1_000_00L, budget().planned)
+        buy("5000", "2026-12-05", "travel")
+        assertEquals(-2_400_00L, budget().carried("travel"))
+        assertEquals(Pace.OVER, budget().lines.single().pace)
+        limit("travel", null, "2026-12")
+        limit("travel", 500_00, "2027-01")
+        assertEquals("a month with no limit starts anew", 0, budget().carried("travel"))
+        Budget.carry(desk.store, false, "travel", null)
+        assertEquals(0, budget().carried("travel"))
+    }
 }
