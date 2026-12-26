@@ -38,12 +38,19 @@ each one was.
 ## Rules
 
 1. A family purchase from my card is the family's spending at once, on the
-   day of the purchase, and the family owes me that sum.
+   day of the purchase, and the family owes me that sum. My card has less
+   from that moment. The purchase stands in my list too, marked that the
+   family gives the money back, but it is no spending of mine. What the
+   family gives back goes to the oldest purchases first.
 2. A compensation closes that debt. It is not income.
 3. A set share of any income (a per cent, in the settings; it may be zero)
    is promised to the family the moment the income is recorded. It waits
    until the transfer is recorded, separately for each income.
-4. My own purchase from the common card is my spending; I owe the sum back.
+4. A family does not pay, someone of it does. So a common account is not
+   offered for a purchase, a loan's payment or a goal; its money moves
+   between the common accounts or goes to the one who paid. Two things stay:
+   purchases recorded from a common account before (my own from it is my
+   spending, and I owe the sum back), and what a bank says went from it.
 5. A refund for a family purchase first lowers what the family owes me.
    What is above that I owe to the family.
 6. No more can be given back than is owed.
@@ -55,7 +62,7 @@ each one was.
 
 10. A loan is an account below zero. A payment of it is two records: the
     interest, which is spending, and the rest, a transfer that makes the debt
-    smaller. If I pay a family loan from my card, the family owes me both.
+    smaller. If I or someone else pays a family loan, the family owes us both.
 11. Money put aside for a purchase does not move. It is a mark that less of
     what is on the accounts is free, and it is gone when the purchase is
     recorded.

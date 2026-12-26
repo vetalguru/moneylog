@@ -1,7 +1,14 @@
 package org.vetalguru.moneylog.screens
 
 import java.time.LocalDate
+import org.vetalguru.moneylog.client.Account
+import org.vetalguru.moneylog.client.AccountType
 import org.vetalguru.moneylog.client.Store
+import org.vetalguru.moneylog.core.Currency
+import org.vetalguru.moneylog.core.Facts
+import org.vetalguru.moneylog.core.Part
+import org.vetalguru.moneylog.core.Payer
+import org.vetalguru.moneylog.core.Rate
 import org.vetalguru.offlinesync.jdbc.JdbcDb
 
 val DAY: LocalDate = LocalDate.of(2027, 1, 15)
@@ -48,6 +55,17 @@ class Desk(
         checkNotNull(app.record(e)) { "${app.plan(e)}" }
         return books.operations.first { it.id !in before }.id
     }
+
+    /** A purchase straight from a common account, as versions up to 0.5 recorded it. */
+    fun fromCommon(sum: Long, whose: Whose = Whose.SHARED, category: String = "groceries", account: String = "common-card", rate: Rate = Rate.BASE): String {
+        val id = store.newOperationId()
+        val part = Part(category, sum, whose == Whose.SHARED)
+        store.save(store.rules().expense(Facts(id, DAY.toString(), "Market"), Payer.Common(books.account(account)!!.ref), listOf(part), rate))
+        return id
+    }
+
+    /** An account of my own in dollars. */
+    fun dollars() = Source.From("my-usd").also { store.save(Account("my-usd", books.mine!!, "Dollars", AccountType.CASH, Currency.USD, order = 3)) }
 
     fun balance(account: String) = books.balance(books.account(account)!!)
     fun missing(e: Entry) = (app.plan(e) as? Plan.Not)?.missing

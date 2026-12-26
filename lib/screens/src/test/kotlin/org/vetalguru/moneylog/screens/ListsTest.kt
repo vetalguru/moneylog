@@ -38,7 +38,7 @@ class ListsTest {
         d.buy("860")
         d.buy("95", Whose.MINE, "cafe")
         d.put(d.type("1500").copy(category = "groceries", whose = Whose.SPLIT, own = "400"))
-        assertEquals(listOf(400_00L, 95_00L), Operations.rows(d.books, Scope.MINE).map { it.amount })
+        assertEquals("the last one the family gives back", listOf(400_00L, 95_00L, 860_00L), Operations.rows(d.books, Scope.MINE).map { it.amount })
         assertEquals(listOf(1100_00L, 860_00L), Operations.rows(d.books, Scope.SHARED).map { it.amount })
         assertEquals(495_00L, Operations.spent(d.books, Scope.MINE, "2027-01"))
         assertEquals(1960_00L, Operations.spent(d.books, Scope.SHARED, "2027-01"))
@@ -87,7 +87,7 @@ class ListsTest {
 
     @Test
     fun `what I took for myself is given back`() {
-        d.buy("95", Whose.MINE, "cafe", Source.From("common-card"))
+        d.fromCommon(95_00, Whose.MINE, "cafe")
         val debt = FamilyView(d.books).debts.single()
         assertEquals(Claim.BORROW, debt.kind)
         val card = d.books.account("my-card")!!.ref

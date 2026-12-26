@@ -127,7 +127,7 @@ class AppModel(
 
     val guide = GuideModel(store, prefs) { changed() }
 
-    val coming = ComingModel(store, prefs, today, ::plan)
+    val coming = ComingModel(store, prefs, today, ::plan, ::ahead)
 
     val bank = BankModel(store, prefs, background, { changed() }, outside.mono, outside.clock)
 
@@ -173,9 +173,15 @@ class AppModel(
 
     /** An empty entry with the account of the last one. */
     fun newEntry(): Entry {
-        val last = prefs[LAST_SOURCE]?.takeIf { id -> Catalog.sources(books).any { it.id == id } }
-        val source = last ?: Catalog.sources(books).firstOrNull()?.id
-        return withRate(Entry(date = today().toString(), source = source?.let { Source.From(it) }))
+        val mine = Catalog.paying(books)
+        val source = mine.find { it.id == prefs[LAST_SOURCE] } ?: mine.firstOrNull()
+        return withRate(Entry(date = today().toString(), source = source?.let { Source.From(it.id) }))
+    }
+
+    /** Goes over to spending, income or a transfer. A common account does not come along to spending. */
+    fun inMode(e: Entry, mode: Mode): Entry {
+        val next = e.inMode(mode)
+        return if (next.paidByFamily(books)) withRate(next.copy(source = newEntry().source, rate = "")) else next
     }
 
     /** Picks a category: who bears it follows the last purchase in it. */
@@ -207,7 +213,7 @@ class AppModel(
      * [source], which reminds of itself like any planned one. Without [terms],
      * as of a credit card, only the sum is kept.
      */
-    fun saveLoan(a: Account, owed: Long, terms: LoanBody?, source: String?) {
+    fun saveLoan(a: Account, owed: Long, terms: LoanBody?, source: Source?) {
         store.save(a)
         val facts = Facts(store.newOperationId(), today().toString())
         val rate = Rates(books).of(a.currency)?.rate?.let { Rate(a.currency, it) } ?: Rate.BASE.takeIf { a.currency == Currency.BASE }
@@ -224,7 +230,8 @@ class AppModel(
                 remind = before?.body?.remind ?: 0,
                 mode = "transfer",
                 amount = sum,
-                source = source,
+                source = (source as? Source.From)?.account,
+                person = (source as? Source.Someone)?.person,
                 target = a.id,
             )
         store.save(Planned(before?.id ?: store.newOperationId(), body))
@@ -236,7 +243,10 @@ class AppModel(
         store.save(a.copy(closed = true))
     }
 
-    fun plan(e: Entry): Plan = e.plan(books, store.rules(), store::newOperationId)
+    fun plan(e: Entry): Plan = ahead(e).let { if (it is Plan.Ready && e.paidByFamily(books)) Plan.Not(Missing.PAYER) else it }
+
+    // A payment planned from a common account still counts in what is ahead: who pays is asked when it is paid.
+    private fun ahead(e: Entry): Plan = e.plan(books, store.rules(), store::newOperationId)
 
     /** Records it and returns the next empty entry, or null when something is missing. */
     fun record(e: Entry): Entry? {
@@ -252,7 +262,7 @@ class AppModel(
             store.saveBank(books.bank.filter { it.id in e.lines }.map { it.copy(tx = id, skip = false) })
             return newEntry()
         }
-        (e.source as? Source.From)?.let { prefs[LAST_SOURCE] = it.account }
+        e.sourceAccount(books)?.takeIf { it.book == books.mine }?.let { prefs[LAST_SOURCE] = it.id }
         if (e.mode == Mode.EXPENSE && e.whose != Whose.SPLIT) prefs["$WHOSE${e.category}"] = e.whose.name
         return withRate(e.next().copy(date = if (e.id == null) e.date else today().toString()))
     }

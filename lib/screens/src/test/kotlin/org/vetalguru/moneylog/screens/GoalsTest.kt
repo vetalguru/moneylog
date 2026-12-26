@@ -109,8 +109,11 @@ class GoalsTest {
         assertEquals(4000_00L, mine.perMonth)
         assertEquals(DAY.plusMonths(5), one().ready)
         val e = Goals.entry(desk.books, one().goal, app.newEntry())
-        assertEquals("no dollars of my own, so from the family's envelope", Source.From("envelope-usd"), e.source)
-        assertEquals("40", e.rate)
+        assertEquals("no dollars of my own, and the family's envelope does not pay", Source.From("my-card"), e.source)
+        assertEquals("20000", e.amount)
+        desk.dollars()
+        val own = Goals.entry(desk.books, one().goal, app.newEntry())
+        assertEquals(listOf(Source.From("my-usd"), "500", "40"), listOf(own.source, own.amount, own.rate))
     }
 
     @Test

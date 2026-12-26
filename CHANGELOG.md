@@ -6,6 +6,20 @@ All notable changes, newest first. The format follows
 
 ## [Unreleased]
 
+### Added
+
+- A family purchase paid from your own account stands in "Mine" too, marked
+  "family will repay", and "family repaid" once it did. It still counts as the
+  family's spending, not yours.
+- Someone else can pay the family's loan.
+
+### Changed
+
+- A common account is no longer offered where a purchase, a loan's payment or
+  a goal is paid: someone pays, and the family gives it back. Purchases that
+  were recorded from one stay, open and count as before. A payment planned from
+  one asks who paid.
+
 ### Fixed
 
 - A copy or a database of an older version also brings the mark that the

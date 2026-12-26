@@ -369,6 +369,7 @@ object English : Words {
         Missing.HRYVNIAS_ONLY -> "Between yours and the family's, hryvnias only"
         Missing.LOAN_CURRENCY -> "A loan is paid in its own currency"
         Missing.OTHER_LOAN -> "Your own loan is paid from your account"
+        Missing.PAYER -> "Choose who paid"
     }
 
     override fun problem(p: FolderProblem) = when (p) {
@@ -532,6 +533,10 @@ object English : Words {
         "Now $now on cards and in cash. Usual spending of $perDay a day and planned payments are " +
             "counted 60 days ahead."
     override fun leftAfter(sum: String) = "$sum left"
+
+    override val willReturn = "family will repay"
+    override val hasReturned = "family repaid"
+    override fun willReturn(sum: String) = "family will repay $sum"
 
     override fun familyOwes(person: String) = "Family owes $person"
     override fun pledged(person: String) = "Share of income: $person"

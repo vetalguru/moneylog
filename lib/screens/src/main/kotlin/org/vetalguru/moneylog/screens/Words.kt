@@ -481,6 +481,10 @@ interface Words {
         SyncProblem.OTHER_ACCOUNT -> otherAccount
     }
 
+    val willReturn: String
+    val hasReturned: String
+    fun willReturn(sum: String): String
+
     fun familyOwes(person: String): String
     fun pledged(person: String): String
     fun borrowed(person: String): String

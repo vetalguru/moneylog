@@ -94,8 +94,10 @@ private fun OperationLine(r: OperationRow, onClick: () -> Unit) {
             LineIcon(r.icon ?: if (r.whose == null) "transfer" else "other", tone, size = 22.dp)
         }
         Column(Modifier.weight(1f)) {
-            Text(name(r, ui.words), fontWeight = FontWeight.SemiBold, maxLines = 1, overflow = TextOverflow.Ellipsis)
-            Quiet(details(r, ui.words))
+            Text(name(r, ui.words), fontWeight = FontWeight.SemiBold, maxLines = 2, overflow = TextOverflow.Ellipsis)
+            val returns = returns(r, ui.scope, ui.words)
+            Quiet(details(r, ui.words, whose = returns.isEmpty()))
+            if (returns.isNotEmpty()) Quiet(returns, color = p.sharedText)
         }
         Text(sum(r, ui.words), fontWeight = FontWeight.SemiBold, maxLines = 1)
     }
@@ -110,14 +112,23 @@ internal fun whose(r: OperationRow, w: Words) = when (r.whose) {
     null -> ""
 }
 
+/** In my own list: that the family gives the money back, or gave it already. */
+internal fun returns(r: OperationRow, scope: Scope, w: Words): String = when {
+    scope != Scope.MINE || r.back == 0L -> ""
+    r.returned -> w.hasReturned
+    // Of a split receipt only my part stands in the line.
+    r.whose == Whose.SPLIT -> w.willReturn(w.money(r.back))
+    else -> w.willReturn
+}
+
 internal fun payer(r: OperationRow) = listOf(r.someone, if (r.target.isEmpty()) r.account else "${r.account} → ${r.target}").filter {
     it.isNotEmpty()
 }.joinToString(", ")
 
-private fun details(r: OperationRow, w: Words) = listOf(
+private fun details(r: OperationRow, w: Words, whose: Boolean = true) = listOf(
     if (r.type == TxType.EXPENSE || r.title.isEmpty()) "" else w.type(r.type),
     r.category.takeIf { it != r.title }.orEmpty(),
-    whose(r, w),
+    if (whose || r.whose == Whose.SPLIT) whose(r, w) else "",
     payer(r),
     r.note,
 ).filter { it.isNotEmpty() }.joinToString(", ")

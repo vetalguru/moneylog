@@ -1,6 +1,8 @@
 package org.vetalguru.moneylog.screens
 
 import org.vetalguru.moneylog.client.Books
+import org.vetalguru.moneylog.core.Acc
+import org.vetalguru.moneylog.core.Claim
 import org.vetalguru.moneylog.core.Currency
 import org.vetalguru.moneylog.core.Line
 import org.vetalguru.moneylog.core.Tx
@@ -30,6 +32,10 @@ data class OperationRow(
     /** Money came in. */
     val income: Boolean,
     val note: String,
+    /** How much of it the family gives back to me, in kopecks: I paid for all from my own account. */
+    val back: Long = 0,
+    /** It did already. */
+    val returned: Boolean = false,
 )
 
 object Operations {
@@ -39,10 +45,11 @@ object Operations {
     fun rows(books: Books, scope: Scope = Scope.ALL, month: String? = null, query: String = ""): List<OperationRow> {
         val seen = HashSet<String>()
         val q = query.trim().lowercase()
+        val owed = owed(books)
         return books.operations.asSequence()
             .filter { month == null || it.date.startsWith(month) }
             .filter { inScope(books, it, scope) && seen.add(it.id) }
-            .map { row(books, books.operation(it.id), scope) }
+            .map { t -> row(books, books.operation(t.id), scope).let { if (it.back > 0) it.copy(returned = it.id !in owed) else it } }
             .filter { r -> q.isEmpty() || listOf(r.title, r.note, r.category, r.account, r.target, r.someone).any { q in it.lowercase() } }
             .toList()
     }
@@ -75,13 +82,21 @@ object Operations {
         Scope.SHARED -> t.book == books.family
     }
 
-    // A family purchase paid from my card moves my card, but it is not my
-    // spending: it belongs to the family's list alone.
-    private fun inScope(books: Books, t: Tx, scope: Scope): Boolean {
-        if (!ofBook(books, t, scope)) return false
-        if (scope == Scope.ALL || t.type != TxType.EXPENSE) return true
-        return t.lines.any { it.acc.isCategory }
+    // A family purchase paid from my card moves my card, so it stands in my
+    // list too, though it is not my spending. My own purchase from a common
+    // account is no spending of the family and not in its list.
+    private fun inScope(books: Books, t: Tx, scope: Scope): Boolean =
+        ofBook(books, t, scope) && (scope != Scope.SHARED || t.type != TxType.EXPENSE || t.lines.any { it.acc.isCategory })
+
+    /** What the family has not given back yet: it pays for the oldest first, so these are the last ones. */
+    private fun owed(books: Books): Set<String> {
+        var left = books.claim(Claim.BACK, books.me)
+        return books.operations(books.mine ?: return emptySet()).asSequence().map { it.id to back(books, it) }.filter { it.second > 0 }
+            .takeWhile { (_, sum) -> (left > 0).also { left -= sum } }.map { it.first }.toSet()
     }
+
+    private fun back(books: Books, t: Tx): Long =
+        if (t.book != books.mine) 0 else t.lines.filter { it.acc == Acc.claim(Claim.BACK, books.me) }.sumOf { it.value }
 
     internal fun row(books: Books, halves: List<Tx>, scope: Scope): OperationRow {
         val t = halves.first()
@@ -118,6 +133,7 @@ object Operations {
             currency = if (split && scope != Scope.ALL) Currency.BASE else main?.currency ?: Currency.BASE,
             income = from == null && to != null,
             note = t.note,
+            back = halves.sumOf { back(books, it) }.coerceAtLeast(0),
         )
     }
 

@@ -53,6 +53,7 @@ import java.math.BigDecimal
 import org.vetalguru.moneylog.client.Account
 import org.vetalguru.moneylog.client.Books
 import org.vetalguru.moneylog.client.Every
+import org.vetalguru.moneylog.client.Person
 import org.vetalguru.moneylog.core.Amounts
 import org.vetalguru.moneylog.core.Claim
 import org.vetalguru.moneylog.core.Currency
@@ -159,7 +160,7 @@ private fun Head(e: Entry, onChange: (Entry) -> Unit) {
             Text(
                 name,
                 Modifier.clip(RoundedCornerShape(10.dp)).clickable(role = Role.Tab) {
-                    onChange(e.inMode(mode))
+                    onChange(ui.model.inMode(e, mode))
                 }.padding(horizontal = 6.dp, vertical = 8.dp),
                 fontSize = 15.sp,
                 fontWeight = FontWeight.SemiBold,
@@ -264,7 +265,7 @@ private fun ColumnScope.Expense(e: Entry, onChange: (Entry) -> Unit, plan: Plan)
     val tone = if (e.whose == Whose.MINE) p.mineText else p.sharedText
     val soft = if (e.whose == Whose.MINE) p.mineSoft else p.sharedSoft
     Categories(e, income = false, tone, soft) { onChange(ui.model.pickCategory(e, it)) }
-    Sources(e, onChange, people = true)
+    Sources(e, onChange)
     if (e.needsRate(ui.books)) RateRow(e, onChange)
     if ((plan as? Plan.Not)?.missing == Missing.NOT_YOURS) Quiet(w.missing(Missing.NOT_YOURS), color = p.bad)
 }
@@ -346,29 +347,34 @@ private fun Categories(e: Entry, income: Boolean, tone: Color, soft: Color, onPi
     }
 }
 
-/** Every account in a row that scrolls, then the people whose accounts are not here. */
+/** The accounts in a row that scrolls, then the people whose accounts are not here. */
 @Composable
-private fun Sources(e: Entry, onChange: (Entry) -> Unit, people: Boolean) {
+private fun Sources(e: Entry, onChange: (Entry) -> Unit) {
     val ui = LocalUi.current
     val p = LocalPalette.current
     Row(Modifier.fillMaxWidth().horizontalScroll(rememberScrollState()), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-        for (a in if (e.mode == Mode.TRANSFER) Catalog.accounts(ui.books) else Catalog.sources(ui.books)) {
+        for (a in if (e.mode == Mode.EXPENSE) Catalog.paying(ui.books, e) else Catalog.sources(ui.books)) {
             val s = Source.From(a.id)
             val mine = a.book == ui.books.mine
             Choice(a.name, e.source == s, {
                 onChange(ui.model.pickSource(e, s))
             }, Modifier.widthIn(min = 82.dp, max = 120.dp), if (mine) p.mineText else p.sharedText, if (mine) p.mineSoft else p.sharedSoft)
         }
-        if (people) {
-            for (person in ui.books.people.filter { it.id != ui.books.mine }) {
-                val s = Source.Someone(person.id)
-                Choice(person.name, e.source == s, {
-                    val whose = if (e.whose == Whose.MINE) Whose.SHARED else e.whose
-                    onChange(ui.model.pickSource(e, s).copy(whose = whose))
-                }, Modifier.widthIn(min = 82.dp, max = 120.dp), p.sharedText, p.sharedSoft)
-            }
+        for (person in ui.books.people.filter { it.id != ui.books.mine }) {
+            Someone(person, e, onChange, Modifier.widthIn(min = 82.dp, max = 120.dp))
         }
     }
+}
+
+@Composable
+private fun Someone(person: Person, e: Entry, onChange: (Entry) -> Unit, modifier: Modifier) {
+    val ui = LocalUi.current
+    val p = LocalPalette.current
+    val s = Source.Someone(person.id)
+    Choice(person.name, e.source == s, {
+        val whose = if (e.whose == Whose.MINE) Whose.SHARED else e.whose
+        onChange(ui.model.pickSource(e, s).copy(whose = whose))
+    }, modifier, p.sharedText, p.sharedSoft)
 }
 
 @Composable
@@ -382,7 +388,7 @@ private fun ColumnScope.Income(e: Entry, onChange: (Entry) -> Unit, plan: Plan) 
     Hint(e, onChange, shared?.let { w.shareOf(percent, w.money(it.toFamily), w.money(it.left)) }.orEmpty())
     val someone = e.source as? Source.Someone
     if (someone == null) Categories(e, income = true, p.mineText, p.mineSoft) { onChange(e.copy(category = it)) }
-    Sources(e, onChange, people = true)
+    Sources(e, onChange)
     if (e.needsRate(ui.books)) RateRow(e, onChange)
     if (someone != null) {
         Quiet(w.commonAccount)
@@ -398,8 +404,13 @@ private fun ColumnScope.Transfer(e: Entry, onChange: (Entry) -> Unit, plan: Plan
     val c = e.currency(ui.books)
     val to = e.targetAccount(ui.books)
     val all = Catalog.accounts(ui.books)
+    val repays = e.repays(ui.books)
     Quiet(w.from)
-    AccountTiles(all, (e.source as? Source.From)?.account) { onChange(ui.model.pickSource(e, Source.From(it))) }
+    val from = if (repays) Catalog.paying(ui.books, e) else all
+    AccountTiles(from, (e.source as? Source.From)?.account) { onChange(ui.model.pickSource(e, Source.From(it))) }
+    if (repays && to?.book == ui.books.family) {
+        Tiles(ui.books.people.filter { it.id != ui.books.mine }, 3) { person, m -> Someone(person, e, onChange, m) }
+    }
     Quiet(w.to)
     AccountTiles(all, e.target) { onChange(ui.model.pickTarget(e, it)) }
     Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {

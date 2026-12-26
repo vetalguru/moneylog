@@ -31,8 +31,18 @@ object Catalog {
     /** Accounts in use, mine first. */
     fun accounts(books: Books): List<Account> = books.accounts.filterNot { it.closed }.sortedBy { it.book != books.mine }
 
-    /** What a purchase can be paid from: a loan with a payment plan is spent already, a credit card is not. */
+    /** Where an income can come to: a loan with a payment plan is spent already, a credit card is not. */
     fun sources(books: Books): List<Account> = accounts(books).filterNot { it.type == AccountType.LOAN && books.loan(it.id) != null }
+
+    /**
+     * What a purchase is paid from. A family does not pay, someone of it
+     * does: common money only goes to the one who paid. So these are my own.
+     */
+    fun paying(books: Books): List<Account> = sources(books).filter { it.book == books.mine }
+
+    /** The same for [e], with the common account that it was recorded from before. */
+    fun paying(books: Books, e: Entry): List<Account> =
+        paying(books) + listOfNotNull(e.sourceAccount(books)?.takeIf { it.book != books.mine && !e.paidByFamily(books) })
 
     /** What a new user starts with. All of it can be renamed and hidden. */
     fun starter(w: Words, me: String, sharePercent: Int): Starter {

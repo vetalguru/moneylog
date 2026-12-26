@@ -212,6 +212,12 @@ class Rules(private val me: String, private val mine: String, private val family
         return pair(f, TxType.TRANSFER, own(from, -amount) + line(back, amount), common(loan, amount) + line(back, -amount), me)
     }
 
+    /** The same for someone whose book is not here. */
+    fun repayByOther(f: Facts, person: String, loan: AccountRef, amount: Long): List<Tx> {
+        check(amount)
+        return pair(f, TxType.TRANSFER, emptyList(), common(loan, amount) + line(Acc.claim(Claim.BACK, person), -amount), person)
+    }
+
     /**
      * A shop returned money for a family purchase that I had paid. What the
      * family still [owed] me goes down first; the rest came out of money it

@@ -370,6 +370,7 @@ object Ukrainian : Words {
         Missing.HRYVNIAS_ONLY -> "Між своїм і спільним лише гривні"
         Missing.LOAN_CURRENCY -> "Кредит платиться у своїй валюті"
         Missing.OTHER_LOAN -> "Твій кредит платиться з твого рахунку"
+        Missing.PAYER -> "Обери, хто платив"
     }
 
     override fun problem(p: FolderProblem) = when (p) {
@@ -531,6 +532,10 @@ object Ukrainian : Words {
         "Зараз на картках і готівкою $now. Звичайні витрати $perDay на день і планові платежі " +
             "враховано на 60 днів уперед."
     override fun leftAfter(sum: String) = "залишиться $sum"
+
+    override val willReturn = "сімʼя поверне"
+    override val hasReturned = "сімʼя повернула"
+    override fun willReturn(sum: String) = "сімʼя поверне $sum"
 
     override fun familyOwes(person: String) = "Сімʼя винна: $person"
     override fun pledged(person: String) = "Частка з доходу: $person"

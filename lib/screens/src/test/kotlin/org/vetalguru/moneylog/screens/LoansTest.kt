@@ -88,11 +88,11 @@ class LoansTest {
     fun `a sheet of a loan keeps its sum, its terms and one planned payment`() {
         val a = Account("loan", desk.books.mine!!, "Loan", AccountType.LOAN)
         val terms = LoanBody("12", "annuity", "2027-01-20", months = 12)
-        app.saveLoan(a, 100_000_00, terms, "my-card")
+        app.saveLoan(a, 100_000_00, terms, Source.From("my-card"))
         assertEquals(-100_000_00L, desk.balance("loan"))
         assertEquals(8_884_88L, desk.books.planned.single().body.amount)
         val id = desk.books.planned.single().id
-        app.saveLoan(a, 90_000_00, terms.copy(next = "2027-02-20"), "my-card")
+        app.saveLoan(a, 90_000_00, terms.copy(next = "2027-02-20"), Source.From("my-card"))
         assertEquals("corrected by a statement", -90_000_00L, desk.balance("loan"))
         assertEquals("the same reminder", id to "2027-02-20", desk.books.planned.single().let { it.id to it.body.first })
         app.closeLoan(desk.books.account("loan")!!)

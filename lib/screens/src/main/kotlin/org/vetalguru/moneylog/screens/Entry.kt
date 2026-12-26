@@ -60,6 +60,9 @@ enum class Missing {
 
     /** Common money does not pay my own loan. */
     OTHER_LOAN,
+
+    /** A common account does not pay: someone did, and the family returns it. */
+    PAYER,
 }
 
 /** What the button will do. */
@@ -183,6 +186,19 @@ data class Entry(
     /** Whether it pays off a debt to a bank or a shop. */
     fun repays(books: Books): Boolean = mode == Mode.TRANSFER && targetAccount(books)?.type == AccountType.LOAN
 
+    /**
+     * Whether it would spend straight from a common account. An operation
+     * recorded so before stays as it is, and so does a line of a bank: the
+     * bank knows where the money went from.
+     */
+    fun paidByFamily(books: Books): Boolean {
+        val from = sourceAccount(books)?.takeIf { it.book == books.family } ?: return false
+        if (mode != Mode.EXPENSE && !repays(books)) return false
+        val before = id?.let { of(books.operation(it), books) }
+        if (before?.source == source && before?.mode == mode && (mode == Mode.EXPENSE || before.repays(books))) return false
+        return books.bank.none { it.id in lines && it.account == from.id }
+    }
+
     fun plan(books: Books, rules: Rules, newId: () -> String): Plan = try {
         val ready = Planner(this, books, rules, newId)
         when (mode) {
@@ -271,7 +287,7 @@ data class Entry(
         }
 
         private fun Entry.transfer(t: Tx, books: Books): Entry? {
-            if (t.pair != null) return repaid(books.operation(t.id), books)
+            if (t.pair != null || t.payer.isNotEmpty()) return repaid(books.operation(t.id), books)
             val from = t.lines.singleOrNull { it.amount < 0 } ?: return null
             val to = t.lines.singleOrNull { it.amount > 0 } ?: return null
             if (books.account(from.acc.id) == null || books.account(to.acc.id) == null) return null
@@ -288,10 +304,13 @@ data class Entry(
         // The family's debt paid from my card: one line of an account in each half.
         private fun Entry.repaid(halves: List<Tx>, books: Books): Entry? {
             val lines = halves.flatMap { it.lines }.filter { it.acc.isAccount }
-            val from = lines.singleOrNull { it.amount < 0 } ?: return null
+            val from = lines.singleOrNull { it.amount < 0 }?.let { Source.From(it.acc.id) } ?: someone(halves, books) ?: return null
             val to = lines.singleOrNull { it.amount > 0 && books.account(it.acc.id) != null } ?: return null
-            return copy(mode = Mode.TRANSFER, amount = typed(to.amount, to.currency), source = Source.From(from.acc.id), target = to.acc.id)
+            return copy(mode = Mode.TRANSFER, amount = typed(to.amount, to.currency), source = from, target = to.acc.id)
         }
+
+        private fun someone(halves: List<Tx>, books: Books): Source? =
+            halves.singleOrNull()?.payer?.takeIf { it != books.mine && books.person(it) != null }?.let { Source.Someone(it) }
 
         /** A sum as the keypad would have typed it. */
         fun typed(minor: Long, currency: Currency): String =
@@ -368,7 +387,9 @@ private class Planner(private val e: Entry, private val books: Books, private va
 
     fun transfer(): Plan {
         val amount = e.total(books) ?: not(Missing.AMOUNT)
-        val from = account((e.source as? Source.From ?: not(Missing.SOURCE)).account)
+        val payer = e.source
+        if (payer is Source.Someone && e.repays(books)) return repay(payer.person, account(e.target!!), amount)
+        val from = account((payer as? Source.From ?: not(Missing.SOURCE)).account)
         val to = account(e.target ?: not(Missing.TARGET))
         if (from.id == to.id) not(Missing.SAME_ACCOUNT)
         if (e.repays(books)) return repay(from, to, amount)
@@ -402,12 +423,25 @@ private class Planner(private val e: Entry, private val books: Books, private va
         val cost = if (interest == 0L) {
             null
         } else {
-            val category = e.category ?: Loans.category(books) ?: not(Missing.CATEGORY)
             val payer = if (from.book == books.family) Payer.Common(from) else Payer.Me(from)
-            val part = Part(category, interest, shared = loan.book == books.family)
-            rules.expense(facts.copy(id = facts.id + Loans.INTEREST), payer, listOf(part), value ?: Rate.BASE)
+            cost(payer, interest, loan.book == books.family, value ?: Rate.BASE)
         }
         return Plan.Ready(listOfNotNull(body, cost), if (mine) Effect.FamilyOwesMe(amount) else Effect.None)
+    }
+
+    /** Someone whose accounts are not here pays off the family's loan: the family owes it all to them. */
+    private fun repay(person: String, loan: AccountRef, amount: Long): Plan {
+        if (loan.book != books.family) not(Missing.OTHER_LOAN)
+        if (loan.currency != Currency.BASE) not(Missing.LOAN_CURRENCY)
+        val interest = minOf(Amounts.parse(e.interest, loan.currency) ?: 0, amount)
+        val body = if (interest == amount) null else rules.repayByOther(facts, person, loan, amount - interest)
+        val cost = if (interest == 0L) null else cost(Payer.Other(person), interest, true, Rate.BASE)
+        return Plan.Ready(listOfNotNull(body, cost), Effect.FamilyOwes(person, amount))
+    }
+
+    private fun cost(payer: Payer, interest: Long, shared: Boolean, rate: Rate): List<Tx> {
+        val category = e.category ?: Loans.category(books) ?: not(Missing.CATEGORY)
+        return rules.expense(facts.copy(id = facts.id + Loans.INTEREST), payer, listOf(Part(category, interest, shared)), rate)
     }
 
     // The family gives me back what I paid for it.

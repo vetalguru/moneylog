@@ -108,7 +108,7 @@ class RatesTest {
         assertEquals("40.5", usd("2026-11")!!.rate.toPlainString())
         assertEquals("nothing new in December", "40.5", usd("2026-12")!!.rate.toPlainString())
         assertNull(usd("2026-10"))
-        app.record(desk.type("10").copy(source = Source.From("envelope-usd"), category = "gifts", rate = "43"))
+        app.record(desk.type("10").copy(source = desk.dollars(), category = "gifts", rate = "43"))
         assertEquals("a purchase today", 0, usd()!!.rate.compareTo(BigDecimal("43")))
         assertEquals("40.5", usd("2026-12")!!.rate.toPlainString())
     }

@@ -13,6 +13,8 @@ class ComingModel(
     private val prefs: Prefs,
     private val today: () -> LocalDate,
     private val plan: (Entry) -> Plan,
+    /** The same, for looking ahead only. */
+    private val ahead: (Entry) -> Plan = plan,
 ) {
     val payments: Payments get() = Payments(store.books)
 
@@ -124,15 +126,15 @@ class ComingModel(
         return { made.forEach(store::delete) }
     }
 
-    fun forecast(shared: Boolean) = Forecast(store.books, shared, today(), plan)
+    fun forecast(shared: Boolean) = Forecast(store.books, shared, today(), ahead)
 
     /** A year ahead. [less]: what if so much less went to a category each month. */
-    fun outlook(shared: Boolean, less: Map<String, Long> = emptyMap()) = Outlook(store.books, shared, today(), plan, less)
+    fun outlook(shared: Boolean, less: Map<String, Long> = emptyMap()) = Outlook(store.books, shared, today(), ahead, less)
 
     /** What was, for the charts. */
     fun charts(shared: Boolean, yearsBack: Int = 0) = Charts(store.books, shared, today(), yearsBack)
 
-    fun year(shared: Boolean, year: Int) = YearPlan(store.books, shared, year, today(), plan)
+    fun year(shared: Boolean, year: Int) = YearPlan(store.books, shared, year, today(), ahead)
 
     companion object {
         private const val LATER = "reminders_later"

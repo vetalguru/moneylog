@@ -49,19 +49,19 @@ class EntryTest {
 
     @Test
     fun `common money spent on myself is owed back`() {
-        val e = d.type("95").copy(category = "cafe", whose = Whose.MINE, source = Source.From("common-card"))
+        val id = d.fromCommon(95_00, Whose.MINE, "cafe")
+        val e = Entry.of(d.books.operation(id), d.books)!!
         assertEquals(Effect.IOwe(95_00), d.effect(e))
-        d.put(e)
         assertEquals(95_00L, d.books.claim(Claim.BORROW, d.books.me))
     }
 
     @Test
     fun `dollars need a rate and remember it`() {
-        val e = d.app.pickSource(d.type("20").copy(category = "travel"), Source.From("envelope-usd"))
+        val e = d.app.pickSource(d.type("20").copy(category = "travel"), d.dollars())
         assertTrue(e.needsRate(d.books))
         assertEquals(Missing.RATE, d.missing(e))
         d.put(e.copy(rate = "44,05"))
-        assertEquals(-20_00L, d.balance("envelope-usd"))
+        assertEquals(-20_00L, d.balance("my-usd"))
         assertEquals(881_00L, Operations.spent(d.books, Scope.SHARED, "2027-01"))
         assertEquals("44,05", d.app.pickSource(d.app.newEntry(), Source.From("envelope-usd")).rate)
         assertEquals("", d.app.pickSource(d.app.newEntry(), Source.From("my-cash")).rate)
@@ -140,7 +140,7 @@ class EntryTest {
             split.copy(whose = Whose.SHARED, own = ""),
             split.copy(whose = Whose.MINE, own = ""),
             split.copy(whose = Whose.SHARED, own = "", source = Source.Someone(d.maria.id)),
-            split.copy(source = Source.From("envelope-usd"), rate = "44,05"),
+            split.copy(source = d.dollars(), rate = "44,05"),
             split.copy(whose = Whose.SHARED, own = "", mode = Mode.INCOME, category = "salary", party = ""),
             split.copy(whose = Whose.SHARED, own = "", mode = Mode.TRANSFER, category = null, source = Source.From("envelope-uah"), target = "envelope-eur", received = "31"),
         )

@@ -82,9 +82,9 @@ class ForecastTest {
 
     @Test
     fun `what cannot be counted is said`() {
-        val e = desk.type("100").copy(source = Source.From("envelope-usd"), category = "gifts", rate = "41,5", date = DAY.plusDays(1).toString())
+        val e = desk.type("100").copy(source = desk.dollars(), category = "gifts", rate = "41,5", date = DAY.plusDays(1).toString())
         app.record(e)
-        assertNull(family.lines.single().change)
-        assertEquals(DAY to 0L, family.lowest)
+        assertNull(mine.lines.single().change)
+        assertEquals(DAY to 0L, mine.lowest)
     }
 }

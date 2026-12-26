@@ -138,7 +138,7 @@ private fun EntryLine() {
             Pick(listOf(Whose.MINE to w.mine, Whose.SHARED to w.shared), e.whose, w.whose) { ui.entry = e.borneBy(it) }
         }
         Labelled(w.paidFrom, Modifier.weight(1.2f)) {
-            val sources = Catalog.sources(ui.books).map { Source.From(it.id) to it.name } +
+            val sources = Catalog.paying(ui.books).map { Source.From(it.id) to it.name } +
                 ui.books.people.filter { it.id != ui.books.mine }.map { Source.Someone(it.id) to it.name }
             Pick(sources, e.source, w.paidFrom) { ui.entry = ui.model.pickSource(e, it) }
         }
@@ -229,11 +229,18 @@ private fun Table(rows: List<OperationRow>, modifier: Modifier) {
         if (rows.isEmpty()) Quiet(w.nothingYet, Modifier.padding(vertical = 16.dp))
         LazyColumn {
             items(rows, key = { it.id }) { r ->
+                val returns = returns(r, ui.scope, w)
                 TableRow(Modifier.clickable(role = Role.Button) { ui.open = r }.padding(vertical = 11.dp)) {
                     Cell(w.day(r.date), 0.9f)
                     Cell(name(r, w), 2f, bold = true)
                     Cell(r.category.ifEmpty { w.type(r.type) }, 1.4f)
-                    Cell(whose(r, w), 1.2f, if (r.whose == Whose.MINE) p.mineText else p.sharedText, bold = true)
+                    Cell(
+                        returns.ifEmpty { whose(r, w) },
+                        1.2f,
+                        if (r.whose == Whose.MINE) p.mineText else p.sharedText,
+                        bold = true,
+                        lines = 3,
+                    )
                     Cell(payer(r), 1.6f)
                     Cell(sum(r, w), 1.2f, bold = true, end = true)
                 }
@@ -255,6 +262,7 @@ private fun RowScope.Cell(
     color: Color = LocalPalette.current.ink,
     bold: Boolean = false,
     end: Boolean = false,
+    lines: Int = 1,
 ) {
     Text(
         text,
@@ -262,7 +270,7 @@ private fun RowScope.Cell(
         color = color,
         fontWeight = if (bold) FontWeight.SemiBold else FontWeight.Normal,
         textAlign = if (end) TextAlign.End else TextAlign.Start,
-        maxLines = 1,
+        maxLines = lines,
         overflow = TextOverflow.Ellipsis,
     )
 }

@@ -21,6 +21,7 @@ import org.vetalguru.moneylog.client.Account
 import org.vetalguru.moneylog.client.AccountType
 import org.vetalguru.moneylog.client.LoanBody
 import org.vetalguru.moneylog.core.Amounts
+import org.vetalguru.moneylog.core.Currency
 import org.vetalguru.moneylog.core.Extra
 import org.vetalguru.moneylog.core.Loan
 import org.vetalguru.moneylog.core.LoanKind
@@ -30,6 +31,7 @@ import org.vetalguru.moneylog.screens.Keypad
 import org.vetalguru.moneylog.screens.LoanView
 import org.vetalguru.moneylog.screens.Loans
 import org.vetalguru.moneylog.screens.ReadyAccount
+import org.vetalguru.moneylog.screens.Source
 
 /** Debts to banks and shops: how much is left and when they end. */
 @Composable
@@ -132,10 +134,13 @@ internal fun LoanSheet(a: Account, onClose: () -> Unit) {
     var payment by remember { mutableStateOf(before?.payment?.let { Entry.typed(it, c) }.orEmpty()) }
     var next by remember { mutableStateOf((v.next ?: LocalDate.now().plusMonths(1)).toString()) }
     var picking by remember { mutableStateOf(false) }
-    val from = Catalog.accounts(ui.books).filter {
-        it.currency == c && it.type != AccountType.LOAN && it.book in listOf(a.book, ui.books.mine)
-    }
-    var source by remember { mutableStateOf(v.planned?.body?.source ?: from.firstOrNull { it.book == a.book }?.id) }
+    // The family's loan too is paid by someone, from an own card, and the family returns it.
+    val from: List<Pair<Source, String>> =
+        Catalog.paying(ui.books).filter { it.currency == c && it.type != AccountType.LOAN }.map { Source.From(it.id) to it.name } +
+            ui.books.people.filter { a.book == ui.books.family && c == Currency.BASE && it.id != ui.books.mine }
+                .map { Source.Someone(it.id) to it.name }
+    val planned = v.planned?.body?.let { b -> b.person?.let { Source.Someone(it) } ?: b.source?.let { Source.From(it) } }
+    var source by remember { mutableStateOf(planned ?: from.firstOrNull()?.first?.takeIf { a.book == ui.books.mine }) }
 
     val sum = Amounts.parse(owed, c)
     val body = body(percent, kind, next, months.takeIf { byTerm }, Amounts.parse(payment, c).takeIf { !byTerm }, Amounts.parse(total, c))
@@ -159,7 +164,7 @@ internal fun LoanSheet(a: Account, onClose: () -> Unit) {
         if (blank) Quiet(w.cardHint)
         SmallButton("${w.nextPayment}: ${w.day(next)}", { picking = true }, Modifier.fillMaxWidth())
         Quiet(w.payFrom)
-        Tiles(from, 2) { x, m -> Choice(x.name, x.id == source, { source = x.id }, m) }
+        Tiles(from, 2) { (s, name), m -> Choice(name, s == source, { source = s }, m) }
         Input(total, { total = it }, "${w.totalAtFirst} (${w.optional.lowercase()})", number = true, suffix = c.sign)
         if (!isNew) PicturePick(a.book, a.id)
         BigButton(w.saveChange, {

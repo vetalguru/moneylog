@@ -45,6 +45,10 @@ import org.vetalguru.moneylog.client.LoanBody
 import org.vetalguru.moneylog.client.Store
 import org.vetalguru.moneylog.core.Claim
 import org.vetalguru.moneylog.core.Currency
+import org.vetalguru.moneylog.core.Facts
+import org.vetalguru.moneylog.core.Part
+import org.vetalguru.moneylog.core.Payer
+import org.vetalguru.moneylog.screens.Accounts
 import org.vetalguru.moneylog.screens.AppModel
 import org.vetalguru.moneylog.screens.Budget
 import org.vetalguru.moneylog.screens.Catalog
@@ -54,6 +58,7 @@ import org.vetalguru.moneylog.screens.Mode
 import org.vetalguru.moneylog.screens.Operations
 import org.vetalguru.moneylog.screens.Prefs
 import org.vetalguru.moneylog.screens.ReadyAccount
+import org.vetalguru.moneylog.screens.Scope
 import org.vetalguru.moneylog.screens.Source
 import org.vetalguru.moneylog.screens.Whose
 import org.vetalguru.moneylog.screens.Words
@@ -148,10 +153,17 @@ class ScreensTest {
         put("32000", "salary", Whose.MINE, card, mode = Mode.INCOME, days = 9)
         put("1450", "car", Whose.MINE, card, "Заправка", days = 2)
         put("630", "health", Whose.SHARED, maria, "Аптека", days = 1)
-        put("742", "groceries", Whose.SHARED, Source.From("common-card"), "Рынок", days = 1)
+        fromCommon(742_00, "groceries", LocalDate.now().minusDays(1), "Рынок")
         put("95", "cafe", Whose.MINE, Source.From("my-cash"), "Кофе")
         put("1240", "groceries", Whose.SPLIT, card, "Супермаркет", own = "380")
         return Ui(model, host)
+    }
+
+    /** Straight from the common card, as versions up to 0.5 recorded it. */
+    private fun fromCommon(sum: Long, category: String, day: LocalDate, party: String = "") {
+        val card = Payer.Common(model.books.account("common-card")!!.ref)
+        val facts = Facts(model.store.newOperationId(), day.toString(), party)
+        model.store.save(model.store.rules().expense(facts, card, listOf(Part(category, sum, shared = true))))
     }
 
     private fun ComposeUiTest.shot(name: String) {
@@ -255,7 +267,7 @@ class ScreensTest {
             put(3_500 + n % 4 * 800, "home")
             put(1_200 + n % 6 * 300, "cafe")
             if (n % 6 == 0L) put(14_000, "travel")
-            put(4_000 + n % 3 * 500, "bills", whose = Whose.SHARED, from = "common-card")
+            fromCommon((4_000 + n % 3 * 500) * 100, "bills", LocalDate.now().minusMonths(n))
         }
         val name = if (months == 0L) "month" else "years"
         for ((theme, width) in listOf("light" to 360, "dark" to 360, "light" to 1280, "dark" to 1280)) {
@@ -304,7 +316,7 @@ class ScreensTest {
         Goals.put(store, bike, 9_500_00, today)
         val laptop = model.guide.make(ReadyAccount("Ноутбук", AccountType.LOAN), store.books.mine!!)
         val terms = LoanBody("18.5", "annuity", today.plusDays(9).toString(), months = 14, total = 48_000_00)
-        model.saveLoan(laptop, 36_000_00, terms, "my-card")
+        model.saveLoan(laptop, 36_000_00, terms, Source.From("my-card"))
         store.setPicture(store.books.mine!!, laptop.id, photo)
     }
 
@@ -403,6 +415,56 @@ class ScreensTest {
         onNodeWithText("Перевод").performClick()
         shot("phone-transfer")
         assertEquals(Mode.TRANSFER, ui.entry.mode)
+    }
+
+    @Test
+    fun `someone pays for the family, not a common account`() = phone { ui ->
+        val common = ui.words.commonCard
+        onNodeWithText("Моя карта").assertExists()
+        onNodeWithText("Maria").assertExists()
+        onNodeWithText(common).assertDoesNotExist()
+        onNodeWithText("Доход").performClick()
+        onNodeWithText(common).assertExists()
+        onNodeWithText("Перевод").performClick()
+        onAllNodesWithText(common).onFirst().performClick()
+        onNodeWithText("Расход").performClick()
+        waitForIdle()
+        assertEquals(Source.From("my-card"), ui.entry.source)
+        // An old purchase from it opens as it was.
+        onNodeWithText("Операции").performClick()
+        onNodeWithText("Рынок").performClick()
+        waitForIdle()
+        onNodeWithText(common).assertExists()
+        shot("phone-old-common")
+    }
+
+    /** My list with what the family gives back, in every language. */
+    @Test
+    fun `family purchases in my list`() {
+        for (language in listOf("ru", "uk", "en")) ScreensTest().returns(language)
+    }
+
+    private fun returns(language: String) {
+        model.language = language
+        started()
+        val w = Words.of(language)
+        val today = LocalDate.now().toString()
+        model.record(Entry(today, amount = "2400", category = "children", whose = Whose.SHARED, source = Source.From("my-card")))
+        for ((theme, width) in listOf("light" to 360, "dark" to 360, "light" to 1280)) {
+            runDesktopComposeUiTest(width = width, height = 900) {
+                model.theme = theme
+                val own = Ui(model, host)
+                own.scope = Scope.MINE
+                own.go(Tab.OPERATIONS)
+                setContent { MoneylogApp(own) }
+                waitForIdle()
+                onNodeWithText(w.willReturn).assertIsDisplayed()
+                shot("mine-$language-$width-$theme")
+                assertEquals(emptyList<String>(), cut().filter { it.startsWith(w.willReturn) })
+                if (theme != "light" || width != 360) return@runDesktopComposeUiTest
+                assertEquals(emptyList<String>(), cut())
+            }
+        }
     }
 
     @Test

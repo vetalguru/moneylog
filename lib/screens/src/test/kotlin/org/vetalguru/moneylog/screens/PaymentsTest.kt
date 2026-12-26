@@ -145,7 +145,7 @@ class PaymentsTest {
 
     @Test
     fun `dollars ask for the rate where none is known`() {
-        val e = desk.type("100", app.newEntry()).copy(source = Source.From("envelope-usd"), category = "gifts", rate = "41,5", date = DAY.plusDays(1).toString())
+        val e = desk.type("100", app.newEntry()).copy(source = desk.dollars(), category = "gifts", rate = "41,5", date = DAY.plusDays(1).toString())
         app.record(e)
         val x = app.coming.payments.next.single()
         assertNull(app.coming.pay(x))

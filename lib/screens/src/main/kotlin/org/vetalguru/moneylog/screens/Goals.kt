@@ -8,6 +8,7 @@ import org.vetalguru.moneylog.client.Goal
 import org.vetalguru.moneylog.client.Saving
 import org.vetalguru.moneylog.client.Store
 import org.vetalguru.moneylog.core.Currency
+import org.vetalguru.moneylog.core.Rate
 
 /** A purchase to save for, and how far it is. Sums are in its own currency. */
 data class GoalView(
@@ -107,13 +108,15 @@ class Goals(private val books: Books, shared: Boolean, private val today: LocalD
         /** The purchase as the entry screen would have it typed: what it costs, whose it is and what for. */
         fun entry(books: Books, goal: Goal, empty: Entry): Entry {
             val b = goal.body
-            val source = Catalog.sources(books).let { all ->
-                all.find { it.currency == b.currency && it.book == goal.book } ?: all.find { it.currency == b.currency }
-            }
+            val mine = Catalog.paying(books)
+            val same = mine.find { it.currency == b.currency }
+            // Without an account in its currency it is paid in hryvnias, at the last known rate.
+            val source = same ?: mine.find { it.currency == Currency.BASE }
+            val price = if (same != null) b.price else Rates(books).of(b.currency)?.let { Rate(b.currency, it.rate).valueOf(b.price) }
             return empty.inMode(Mode.EXPENSE).copy(
-                amount = Entry.typed(b.price, b.currency),
-                source = source?.let { Source.From(it.id) } ?: empty.source,
-                rate = if (b.currency == Currency.BASE) "" else Accounts.lastRate(books, b.currency),
+                amount = price?.let { Entry.typed(it, same?.currency ?: Currency.BASE) }.orEmpty(),
+                source = source?.let { Source.From(it.id) },
+                rate = if (same == null || b.currency == Currency.BASE) "" else Accounts.lastRate(books, b.currency),
                 whose = if (goal.book == books.family) Whose.SHARED else Whose.MINE,
                 party = b.name,
                 fresh = true,
