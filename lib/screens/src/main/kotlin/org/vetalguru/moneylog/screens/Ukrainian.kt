@@ -332,6 +332,8 @@ object Ukrainian : Words {
     override val otherwise = "Інакше"
     override val notNeeded = "Не потрібно"
     override val whatWasIt = "Що це було?"
+    override val refund = "Повернення покупки"
+    override val nothingShared = "Усе лишається тобі"
     override val joined = "Об’єднано"
     override val setAside = "Відкладено"
     override val recorded = "Записано"
@@ -391,6 +393,7 @@ object Ukrainian : Words {
         Missing.LOAN_CURRENCY -> "Кредит платиться у своїй валюті"
         Missing.OTHER_LOAN -> "Твій кредит платиться з твого рахунку"
         Missing.PAYER -> "Обери, хто платив"
+        Missing.SHARE_PASSED -> "Частка вже в сімʼї: спершу видали переказ"
     }
 
     override fun problem(p: FolderProblem) = when (p) {
@@ -568,6 +571,9 @@ object Ukrainian : Words {
     override fun familyReturnsTo(person: String, sum: String) = "Записати, $sum повернути: $person"
     override fun youReturn(sum: String) = "Записати, ти повернеш $sum"
     override fun shareOf(percent: Int, share: String, left: String) = "У сімʼю $percent%: $share, тобі $left"
+    override fun shareFor(percent: Int) = "Частка в сімʼю $percent%"
+    override fun sharedOut(share: String, left: String) = "Сімʼї $share, тобі $left"
+    override fun refundOf(what: String) = "Повернення: $what"
     override fun closesShare(sum: String) = "З них частка з доходу: $sum"
     override fun closesDebt(sum: String) = "Сімʼя поверне тобі $sum"
     override val gift = "Це внесок понад частку з доходу"

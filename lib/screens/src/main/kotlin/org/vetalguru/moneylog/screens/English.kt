@@ -331,6 +331,8 @@ object English : Words {
     override val otherwise = "Change"
     override val notNeeded = "Skip"
     override val whatWasIt = "What was it?"
+    override val refund = "Money back"
+    override val nothingShared = "All of it stays yours"
     override val joined = "Joined"
     override val setAside = "Skipped"
     override val recorded = "Saved"
@@ -390,6 +392,7 @@ object English : Words {
         Missing.LOAN_CURRENCY -> "A loan is paid in its own currency"
         Missing.OTHER_LOAN -> "Your own loan is paid from your account"
         Missing.PAYER -> "Choose who paid"
+        Missing.SHARE_PASSED -> "The family has its share: delete that transfer first"
     }
 
     override fun problem(p: FolderProblem) = when (p) {
@@ -569,6 +572,9 @@ object English : Words {
     override fun familyReturnsTo(person: String, sum: String) = "Save, family owes $person $sum"
     override fun youReturn(sum: String) = "Save, you owe family $sum"
     override fun shareOf(percent: Int, share: String, left: String) = "$percent% to the family: $share, $left to you"
+    override fun shareFor(percent: Int) = "$percent% to the family"
+    override fun sharedOut(share: String, left: String) = "Family $share, you $left"
+    override fun refundOf(what: String) = "Refund: $what"
     override fun closesShare(sum: String) = "Share of income in it: $sum"
     override fun closesDebt(sum: String) = "The family pays you back $sum"
     override val gift = "This is on top of the share of income"

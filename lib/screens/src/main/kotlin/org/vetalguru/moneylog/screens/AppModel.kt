@@ -188,7 +188,8 @@ class AppModel(
     /** Picks a category: who bears it follows the last purchase in it. */
     fun pickCategory(e: Entry, category: String): Entry {
         val next = e.copy(category = category)
-        if (e.mode != Mode.EXPENSE || e.id != null || e.whose == Whose.SPLIT || e.source is Source.Someone) return next
+        val bears = e.mode == Mode.EXPENSE || e.refund
+        if (!bears || e.id != null || e.whose == Whose.SPLIT || e.source is Source.Someone) return next
         val before = prefs[WHOSE + category]?.let { v -> Whose.entries.find { it.name == v } } ?: return next
         return next.copy(whose = before)
     }
@@ -268,7 +269,7 @@ class AppModel(
     }
 
     /** It is to come: recording it makes a plan and no operation. */
-    fun isLater(e: Entry): Boolean = e.id == null && LocalDate.parse(e.date) > today()
+    fun isLater(e: Entry): Boolean = e.id == null && !e.refund && LocalDate.parse(e.date) > today()
 
     // --- What the bank knows ---------------------------------------------
 

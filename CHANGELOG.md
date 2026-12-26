@@ -15,6 +15,12 @@ All notable changes, newest first. The format follows
   not recorded, or it was different at the start. The second one changes the
   opening balance and no spending.
 - Someone else can pay the family's loan.
+- An income has a tick for the family's share. It is on from the start; without
+  it nothing is promised. A planned income remembers it.
+- Money back for a purchase is a refund and no income: it makes the purchase
+  cheaper, mine or the family's. A cancellation from a bank is recognised, with
+  the purchase it belongs to, and an income recorded by mistake can be turned
+  into one.
 - Purchases from a statement in a file: Excel, old Excel or CSV. The app finds
   the columns by their names and shows how it read them; other columns can be
   pointed at. Overlapping statements do not double a purchase, and the whole

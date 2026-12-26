@@ -7,6 +7,8 @@ import androidx.compose.ui.test.ComposeUiTest
 import androidx.compose.ui.test.ExperimentalTestApi
 import androidx.compose.ui.test.SemanticsMatcher
 import androidx.compose.ui.test.assertIsDisplayed
+import androidx.compose.ui.test.assertIsOff
+import androidx.compose.ui.test.assertIsOn
 import androidx.compose.ui.test.captureToImage
 import androidx.compose.ui.test.getBoundsInRoot
 import androidx.compose.ui.test.hasContentDescription
@@ -415,7 +417,7 @@ class ScreensTest {
         onNodeWithText("Доход").performClick()
         onNodeWithText("Зарплата").performClick()
         shot("phone-income")
-        onNodeWithText("В семью 40%: 600\u00A0₴, тебе 900\u00A0₴").assertIsDisplayed()
+        onNodeWithText("Семье 600\u00A0₴, тебе 900\u00A0₴").assertIsDisplayed()
         onNodeWithText("Перевод").performClick()
         shot("phone-transfer")
         assertEquals(Mode.TRANSFER, ui.entry.mode)
@@ -742,6 +744,38 @@ class ScreensTest {
     }
 
     @Test
+    fun `a cancelled purchase and an income that is not shared`() = phone { ui ->
+        model.store.addBank(
+            listOf(line("aa", -5_034_00, "Топливо", 5541), line("b", 1_023_58, "Скасування. Топливо", 5541), line("ccc", 800_00, "Друг", 4829)),
+        )
+        ui.go(Tab.OPERATIONS)
+        ui.sorting = true
+        shot("phone-inbox-refund")
+        val month = LocalDate.now().toString().take(7)
+        val car = Operations.spent(ui.books, Scope.MINE, month, "car")
+        onNodeWithText("Авто, моё").performScrollTo().performClick()
+        onNodeWithText("Возврат: Авто, моё").performScrollTo().performClick()
+        waitForIdle()
+        assertEquals(car + 4_010_42, Operations.spent(ui.books, Scope.MINE, month, "car"))
+        onNodeWithText("Что это было?").performClick()
+        onNodeWithText("Другой").performClick()
+        val before = ui.books.claim(Claim.PLEDGE, ui.books.me)
+        onNodeWithText("Доля в семью 40%").performScrollTo().assertIsOn()
+        shot("phone-income-shared")
+        onNodeWithText("Доля в семью 40%").performClick()
+        onNodeWithText("Доля в семью 40%").assertIsOff()
+        shot("phone-income-mine")
+        onNodeWithText("Записать").performClick()
+        waitForIdle()
+        assertEquals(before, ui.books.claim(Claim.PLEDGE, ui.books.me))
+        assertTrue(ui.inbox.isEmpty())
+        ui.go(Tab.ENTRY)
+        onNodeWithText("Доход").performClick()
+        onNodeWithText("Возврат покупки").performClick()
+        shot("phone-refund")
+    }
+
+    @Test
     fun `purchases from the bank on a computer`() = runDesktopComposeUiTest(width = 1280, height = 820) {
         val ui = started()
         ui.fromBank()
@@ -837,6 +871,10 @@ class ScreensTest {
             fits("phone-$language-split")
             ui.entry = Entry(ui.entry.date, Mode.INCOME, "12345,5", category = "salary", source = Source.From("my-card"))
             fits("phone-$language-income")
+            ui.entry = ui.entry.copy(sharing = false)
+            fits("phone-$language-income-mine")
+            ui.entry = ui.entry.asRefund(true).copy(category = "car")
+            fits("phone-$language-refund")
             ui.entry = Entry(ui.entry.date, Mode.TRANSFER, "4400", source = Source.From("my-card"), target = "envelope-usd", received = "100")
             fits("phone-$language-transfer")
             ui.go(Tab.OPERATIONS)

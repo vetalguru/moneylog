@@ -330,6 +330,8 @@ object Russian : Words {
     override val otherwise = "Иначе"
     override val notNeeded = "Не нужно"
     override val whatWasIt = "Что это было?"
+    override val refund = "Возврат покупки"
+    override val nothingShared = "Всё остаётся тебе"
     override val joined = "Объединено"
     override val setAside = "Отложено"
     override val recorded = "Записано"
@@ -389,6 +391,7 @@ object Russian : Words {
         Missing.LOAN_CURRENCY -> "Кредит платится в своей валюте"
         Missing.OTHER_LOAN -> "Твой кредит платится с твоего счёта"
         Missing.PAYER -> "Выбери, кто платил"
+        Missing.SHARE_PASSED -> "Доля уже в семье: сначала удали перевод"
     }
 
     override fun problem(p: FolderProblem) = when (p) {
@@ -566,6 +569,9 @@ object Russian : Words {
     override fun familyReturnsTo(person: String, sum: String) = "Записать, $sum вернуть: $person"
     override fun youReturn(sum: String) = "Записать, ты вернёшь $sum"
     override fun shareOf(percent: Int, share: String, left: String) = "В семью $percent%: $share, тебе $left"
+    override fun shareFor(percent: Int) = "Доля в семью $percent%"
+    override fun sharedOut(share: String, left: String) = "Семье $share, тебе $left"
+    override fun refundOf(what: String) = "Возврат: $what"
     override fun closesShare(sum: String) = "Из них доля с дохода: $sum"
     override fun closesDebt(sum: String) = "Семья вернёт тебе $sum"
     override val gift = "Это взнос сверх доли с дохода"

@@ -45,11 +45,17 @@ object Operations {
     fun rows(books: Books, scope: Scope = Scope.ALL, month: String? = null, query: String = ""): List<OperationRow> {
         val seen = HashSet<String>()
         val q = query.trim().lowercase()
-        val owed = owed(books)
+        val refunds = refunds(books)
+        val owed = owed(books, refunds)
         return books.operations.asSequence()
             .filter { month == null || it.date.startsWith(month) }
             .filter { inScope(books, it, scope) && seen.add(it.id) }
-            .map { t -> row(books, books.operation(t.id), scope).let { if (it.back > 0) it.copy(returned = it.id !in owed) else it } }
+            .map { t ->
+                row(books, books.operation(t.id), scope).let { r ->
+                    val back = r.back - (refunds[r.id] ?: 0)
+                    if (back > 0) r.copy(back = back, returned = r.id !in owed) else r.copy(back = 0)
+                }
+            }
             .filter { r -> q.isEmpty() || listOf(r.title, r.note, r.category, r.account, r.target, r.someone).any { q in it.lowercase() } }
             .toList()
     }
@@ -89,11 +95,17 @@ object Operations {
         ofBook(books, t, scope) && (scope != Scope.SHARED || t.type != TxType.EXPENSE || t.lines.any { it.acc.isCategory })
 
     /** What the family has not given back yet: it pays for the oldest first, so these are the last ones. */
-    private fun owed(books: Books): Set<String> {
+    private fun owed(books: Books, refunds: Map<String, Long>): Set<String> {
         var left = books.claim(Claim.BACK, books.me)
-        return books.operations(books.mine ?: return emptySet()).asSequence().map { it.id to back(books, it) }.filter { it.second > 0 }
+        return books.operations(books.mine ?: return emptySet()).asSequence().map { it.id to back(books, it) - (refunds[it.id] ?: 0) }
+            .filter { it.second > 0 }
             .takeWhile { (_, sum) -> (left > 0).also { left -= sum } }.map { it.first }.toSet()
     }
+
+    // What a shop gave back for a purchase is not for the family to return.
+    private fun refunds(books: Books): Map<String, Long> =
+        books.operations(books.mine ?: return emptyMap()).filter { it.type == TxType.REFUND && it.settles != null }
+            .groupingBy { it.settles!! }.fold(0L) { sum, t -> sum - back(books, t) }
 
     private fun back(books: Books, t: Tx): Long =
         if (t.book != books.mine) 0 else t.lines.filter { it.acc == Acc.claim(Claim.BACK, books.me) }.sumOf { it.value }

@@ -45,14 +45,18 @@ each one was.
 2. A compensation closes that debt. It is not income.
 3. A set share of any income (a per cent, in the settings; it may be zero)
    is promised to the family the moment the income is recorded. It waits
-   until the transfer is recorded, separately for each income.
+   until the transfer is recorded, separately for each income. Not all that
+   comes in is earned, so an income can be recorded with no share; it can not
+   lose one that was passed on already.
 4. A family does not pay, someone of it does. So a common account is not
    offered for a purchase, a loan's payment or a goal; its money moves
    between the common accounts or goes to the one who paid. Two things stay:
    purchases recorded from a common account before (my own from it is my
    spending, and I owe the sum back), and what a bank says went from it.
 5. A refund for a family purchase first lowers what the family owes me.
-   What is above that I owe to the family.
+   What is above that I owe to the family. Money back for any purchase is a
+   refund and no income: it lowers the spending of its category, and nothing
+   of it is promised.
 6. No more can be given back than is owed.
 7. Debts are in hryvnias, at the value on the day. Later changes of the
    rate do not touch them.

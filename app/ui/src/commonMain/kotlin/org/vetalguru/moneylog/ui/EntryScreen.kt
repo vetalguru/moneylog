@@ -17,8 +17,10 @@ import androidx.compose.foundation.layout.fillMaxHeight
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.widthIn
 import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.selection.toggleable
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.Text
@@ -174,7 +176,7 @@ private fun Head(e: Entry, onChange: (Entry) -> Unit) {
     }
     if (picking) {
         val repeat = { x: Every -> onChange(e.copy(every = x)) }
-        DayPicker(e.date, { picking = false }, e.every, repeat.takeIf { e.id == null && e.lines.isEmpty() }) {
+        DayPicker(e.date, { picking = false }, e.every, repeat.takeIf { e.id == null && e.lines.isEmpty() && !e.refund }) {
             onChange(e.copy(date = it))
             picking = false
         }
@@ -360,7 +362,7 @@ private fun Sources(e: Entry, onChange: (Entry) -> Unit) {
                 onChange(ui.model.pickSource(e, s))
             }, Modifier.widthIn(min = 82.dp, max = 120.dp), if (mine) p.mineText else p.sharedText, if (mine) p.mineSoft else p.sharedSoft)
         }
-        for (person in ui.books.people.filter { it.id != ui.books.mine }) {
+        for (person in ui.books.people.filter { it.id != ui.books.mine && !e.refund }) {
             Someone(person, e, onChange, Modifier.widthIn(min = 82.dp, max = 120.dp))
         }
     }
@@ -383,17 +385,71 @@ private fun ColumnScope.Income(e: Entry, onChange: (Entry) -> Unit, plan: Plan) 
     val w = ui.words
     val p = LocalPalette.current
     Sum(e, onChange)
-    val shared = (plan as? Plan.Ready)?.effect as? Effect.Shared
-    val percent = e.sharePercent ?: ui.books.sharePercent
-    Hint(e, onChange, shared?.let { w.shareOf(percent, w.money(it.toFamily), w.money(it.left)) }.orEmpty())
+    Hint(e, onChange, "")
+    Segments(listOf(false to w.income, true to w.refund), e.refund, { onChange(e.asRefund(it)) })
+    if (e.refund) return Refund(e, onChange)
     val someone = e.source as? Source.Someone
     if (someone == null) Categories(e, income = true, p.mineText, p.mineSoft) { onChange(e.copy(category = it)) }
     Sources(e, onChange)
     if (e.needsRate(ui.books)) RateRow(e, onChange)
+    ShareTick(e, onChange, plan)
     if (someone != null) {
         Quiet(w.commonAccount)
         AccountTiles(hryvnias(ui.books).filter { it.book == ui.books.family }, e.target) { onChange(e.copy(target = it)) }
     }
+}
+
+/** Whether the family gets its share. On from the start: only what was not earned is left out of it. */
+@Composable
+private fun ShareTick(e: Entry, onChange: (Entry) -> Unit, plan: Plan) {
+    val ui = LocalUi.current
+    val w = ui.words
+    val p = LocalPalette.current
+    val percent = e.share(ui.books)
+    if (percent == 0) return
+    val shared = (plan as? Plan.Ready)?.effect as? Effect.Shared
+    val below = when {
+        !e.sharing -> w.nothingShared
+        shared != null -> w.sharedOut(w.money(shared.toFamily), w.money(shared.left))
+        else -> ""
+    }
+    Row(
+        Modifier.fillMaxWidth().clip(RoundedCornerShape(16.dp)).background(p.card)
+            .toggleable(e.sharing, role = Role.Checkbox) { onChange(e.copy(sharing = it)) }
+            .heightIn(min = 52.dp).padding(horizontal = 14.dp, vertical = 8.dp),
+        horizontalArrangement = Arrangement.spacedBy(12.dp),
+        verticalAlignment = Alignment.CenterVertically,
+    ) {
+        Box(
+            Modifier.size(24.dp).clip(RoundedCornerShape(7.dp)).background(if (e.sharing) p.shared else Color.Transparent)
+                .border(2.dp, if (e.sharing) p.shared else p.mute, RoundedCornerShape(7.dp)),
+            contentAlignment = Alignment.Center,
+        ) { if (e.sharing) LineIcon("check", Color.White, size = 18.dp) }
+        Column(Modifier.weight(1f)) {
+            Text(w.shareFor(percent), fontWeight = FontWeight.SemiBold)
+            if (below.isNotEmpty()) Quiet(below)
+        }
+    }
+}
+
+/** A shop gave money back: it lowers what was spent, mine or the family's. */
+@Composable
+private fun Refund(e: Entry, onChange: (Entry) -> Unit) {
+    val ui = LocalUi.current
+    val w = ui.words
+    val p = LocalPalette.current
+    val common = e.sourceAccount(ui.books)?.book == ui.books.family
+    val mine = e.whose == Whose.MINE && !common
+    if (!common) {
+        Segments(listOf(Whose.MINE to w.mine, Whose.SHARED to w.shared), e.whose, { onChange(e.copy(whose = it)) }, color = {
+            if (it == Whose.MINE) p.mine else p.shared
+        })
+    }
+    Categories(e, income = false, if (mine) p.mineText else p.sharedText, if (mine) p.mineSoft else p.sharedSoft) {
+        onChange(ui.model.pickCategory(e, it))
+    }
+    Sources(e, onChange)
+    if (e.needsRate(ui.books)) RateRow(e, onChange)
 }
 
 @Composable
@@ -537,7 +593,7 @@ private fun RecordButton(e: Entry, plan: Plan, button: String?, onRecord: () -> 
         }
     }
     val color = when {
-        e.mode == Mode.EXPENSE && e.whose != Whose.MINE -> p.shared
+        (e.mode == Mode.EXPENSE || e.refund) && e.whose != Whose.MINE -> p.shared
         e.mode == Mode.TRANSFER -> p.ink
         else -> p.mine
     }

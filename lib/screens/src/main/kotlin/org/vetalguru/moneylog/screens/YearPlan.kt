@@ -4,6 +4,7 @@ import java.time.LocalDate
 import java.time.YearMonth
 import org.vetalguru.moneylog.client.Books
 import org.vetalguru.moneylog.client.Category
+import org.vetalguru.moneylog.core.Acc
 
 /** Where the sum of a cell comes from. */
 enum class CellKind { FACT, LIMIT, GUESS }
@@ -45,7 +46,9 @@ class YearPlan(
             val month = maxOf(x.date.toString(), today.toString()).take(MONTH)
             val txs = (plan(Payments(books).entry(x)) as? Plan.Ready)?.operations.orEmpty().flatten().filter { it.book == scope }
             val income = x.planned.body.mode == INCOME
-            txs.flatMap { it.lines }.filter { it.acc.isCategory }.map { l ->
+            // Of a planned income the promised share goes to the family.
+            val given = Acc.given(books.me).takeIf { income && !shared }
+            txs.flatMap { it.lines }.filter { it.acc.isCategory || it.acc == given }.map { l ->
                 if (income) (month to null) to -l.value else (month to l.acc.id) to l.value
             }
         }.groupBy({ it.first }, { it.second }).mapValues { it.value.sum() }
@@ -70,14 +73,11 @@ class YearPlan(
     val totals: List<YearMonthPlan> by lazy {
         months.mapIndexed { i, m ->
             val came = if (m <= now) budget.income(m) else 0
-            val income = if (m < now) came else maxOf(budget.usualIncome, came + kept(planned[m to null] ?: 0))
+            val income = if (m < now) came else maxOf(budget.usualIncome, came + (planned[m to null] ?: 0))
             val spending = rows.sumOf { it.cells[i].sum }
             YearMonthPlan(m, income, spending, over = m >= now && spending > income)
         }
     }
-
-    // Of a planned income the promised share goes to the family.
-    private fun kept(income: Long) = if (shared) income else income - income * books.sharePercent / PERCENT
 
     /**
      * For the first month ahead that costs more than it brings: how much to
@@ -94,7 +94,6 @@ class YearPlan(
         const val MONTHS = 12
         const val LAST_DAY = 31
         const val MONTH = 7
-        const val PERCENT = 100
         const val INCOME = "income"
     }
 }

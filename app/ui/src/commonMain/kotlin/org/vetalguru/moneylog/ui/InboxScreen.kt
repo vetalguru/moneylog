@@ -18,8 +18,10 @@ import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
+import org.vetalguru.moneylog.client.Books
 import org.vetalguru.moneylog.core.Currency
 import org.vetalguru.moneylog.screens.Catalog
+import org.vetalguru.moneylog.screens.Effect
 import org.vetalguru.moneylog.screens.Entry
 import org.vetalguru.moneylog.screens.Guess
 import org.vetalguru.moneylog.screens.InboxItem
@@ -110,9 +112,11 @@ private fun Fresh(item: InboxItem, e: Entry) {
     val ui = LocalUi.current
     val w = ui.words
     val p = LocalPalette.current
-    val ready = ui.model.plan(e) is Plan.Ready
-    if (ready) {
-        val shared = e.mode == Mode.EXPENSE && e.whose == Whose.SHARED
+    val plan = ui.model.plan(e)
+    if (plan is Plan.Ready) {
+        val shared = (e.mode == Mode.EXPENSE || e.refund) && e.whose == Whose.SHARED
+        // One tap records this too, so it says what goes to the family; another way opens the tick.
+        (plan.effect as? Effect.Shared)?.let { Quiet(w.shareOf(e.share(ui.books), w.money(it.toFamily), w.money(it.left))) }
         BigButton(guessText(e, w), { ui.recordFromBank(e) }, color = if (shared) p.shared else p.mine, textColor = Color.White)
         Others(item, e, w.otherwise)
     } else {
@@ -138,7 +142,10 @@ private fun guessText(e: Entry, w: Words): String {
     val from = e.sourceAccount(books)?.name.orEmpty()
     return when (e.mode) {
         Mode.TRANSFER -> "$from → ${e.targetAccount(books)?.name.orEmpty()}"
-        Mode.INCOME -> "${w.income}: ${Catalog.name(books, e.category!!)}"
-        Mode.EXPENSE -> "${Catalog.name(books, e.category!!)}, ${(if (e.whose == Whose.MINE) w.mine else w.shared).lowercase()}"
+        Mode.INCOME -> if (e.refund) w.refundOf(bought(e, books, w)) else "${w.income}: ${Catalog.name(books, e.category!!)}"
+        Mode.EXPENSE -> bought(e, books, w)
     }
 }
+
+private fun bought(e: Entry, books: Books, w: Words) =
+    "${Catalog.name(books, e.category!!)}, ${(if (e.whose == Whose.MINE) w.mine else w.shared).lowercase()}"

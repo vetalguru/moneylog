@@ -76,6 +76,7 @@ class Payments(private val books: Books) {
             own = if (b.own > 0) Entry.typed(b.own, currency) else "",
             category = b.category,
             whose = Whose.entries.find { it.word == b.whose } ?: Whose.MINE,
+            sharing = b.mode != Mode.INCOME.word || b.whose != Whose.MINE.word,
             source = source,
             target = b.target,
             party = b.party,
@@ -99,7 +100,14 @@ class Payments(private val books: Books) {
         person = (e.source as? Source.Someone)?.person,
         target = e.target,
         category = e.category,
-        whose = e.whose.word.takeIf { e.mode == Mode.EXPENSE },
+        whose = when (e.mode) {
+            Mode.EXPENSE -> e.whose.word
+
+            // An income is shared unless it is said to be mine.
+            Mode.INCOME -> Whose.MINE.word.takeIf { !e.sharing }
+
+            Mode.TRANSFER -> null
+        },
         party = e.party,
         note = e.note,
     )

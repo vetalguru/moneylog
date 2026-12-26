@@ -44,13 +44,31 @@ class Inbox(private val books: Books, private val zone: ZoneId = ZoneId.systemDe
     /** Newest first. A transfer that stands in two statements is one item. */
     fun items(): List<InboxItem> {
         val shown = HashSet<String>()
-        return waiting.mapNotNull { l ->
+        val all = waiting.mapNotNull { l ->
             if (l.id in shown) return@mapNotNull null
             val g = guess(l)
             shown += l.id
             (g as? Guess.Transfer)?.other?.let { shown += it.id }
             InboxItem(l, day(l), g.on(l))
         }
+        return afterPurchases(all)
+    }
+
+    // Money that a shop gave back stands under its purchase: once that is recorded, it is known whose it was.
+    private fun afterPurchases(items: List<InboxItem>): List<InboxItem> {
+        val out = items.toMutableList()
+        for (r in items.filter { (it.guess as? Guess.New)?.entry?.refund == true }) {
+            val at = out.indexOf(r)
+            val of = (at + 1 until out.size).firstOrNull { isFor(r.line, out[it].line) } ?: continue
+            out.add(of, out.removeAt(at))
+        }
+        return out
+    }
+
+    private fun isFor(back: BankLine, purchase: BankLine): Boolean {
+        val shop = place(Refunds.shop(back.description))
+        val fits = purchase.account == back.account && -purchase.amount >= back.amount
+        return fits && shop.isNotEmpty() && place(purchase.description) == shop
     }
 
     private fun Guess.on(l: BankLine): Guess = when (this) {
@@ -147,7 +165,53 @@ class Inbox(private val books: Books, private val zone: ZoneId = ZoneId.systemDe
     /** Filled in as a new operation, whatever it looks like. */
     fun fresh(l: BankLine): Entry = (new(l).on(l) as Guess.New).entry
 
-    private fun new(l: BankLine): Guess {
+    private fun new(l: BankLine): Guess = refund(l) ?: earnedOrSpent(l)
+
+    /**
+     * The bank calls it a cancellation, or it came from a shop where money
+     * was only ever spent: a purchase got cheaper, nothing was earned.
+     */
+    private fun refund(l: BankLine): Guess? {
+        if (l.amount <= 0 || Refunds.isTransfer(l.mcc)) return null
+        val shop = Refunds.shop(l.description)
+        val said = shop != l.description
+        val before = last(shop, TxType.EXPENSE)
+        if (!said && (before == null || !Refunds.isShop(l.mcc) || last(shop, TxType.INCOME) != null)) return null
+        val purchase = purchase(l, shop)
+        val row = purchase?.let(::row)
+        val whose = if (row != null) row.whose else before?.second
+        val shared = books.account(l.account)?.book == books.family
+        val base = Entry(
+            date = day(l),
+            mode = Mode.INCOME,
+            refund = true,
+            purchase = purchase?.id,
+            amount = sum(l),
+            source = Source.From(l.account),
+            party = shop.take(PARTY),
+            rate = books.account(l.account)!!.currency.let { if (it == Currency.BASE) "" else Accounts.lastRate(books, it) },
+            whose = whose?.takeIf { it != Whose.SPLIT } ?: if (shared) Whose.SHARED else Whose.MINE,
+        )
+        // Of a split receipt only the person knows which part came back.
+        if (whose == Whose.SPLIT) return Guess.New(base, known = false)
+        val category = purchase?.let(::category) ?: before?.first
+            ?: byShop(l.mcc)?.takeIf { id -> Catalog.categories(books, income = false).any { it.id == id } }
+        return Guess.New(base.copy(category = category), known = before != null)
+    }
+
+    /** What the money came back for: the last purchase there that cost as much, or else more. */
+    private fun purchase(l: BankLine, shop: String): Tx? {
+        val name = place(shop).ifEmpty { return null }
+        val until = day(l)
+        val since = LocalDate.parse(until).minusDays(REFUND_DAYS).toString()
+        val there = books.operations.filter { t ->
+            t.type == TxType.EXPENSE && t.date in since..until && place(t.party) == name &&
+                -(moved(t, l.account) ?: 0) >= l.amount
+        }
+        return there.find { moved(it, l.account) == -l.amount } ?: there.firstOrNull()
+    }
+
+    private fun earnedOrSpent(l: BankLine): Guess {
         val account = books.account(l.account)!!
         val income = l.amount > 0
         val base = Entry(
@@ -159,22 +223,24 @@ class Inbox(private val books: Books, private val zone: ZoneId = ZoneId.systemDe
             rate = if (account.currency == Currency.BASE) "" else Accounts.lastRate(books, account.currency),
             whose = if (account.book == books.family) Whose.SHARED else Whose.MINE,
         )
-        val before = last(l, income)
-        if (before != null) return Guess.New(base.copy(category = before.first, whose = before.second ?: base.whose), known = true)
+        val before = last(l.description, if (income) TxType.INCOME else TxType.EXPENSE)
+        if (before != null) {
+            val whose = before.second?.takeIf { it != Whose.SPLIT } ?: base.whose
+            return Guess.New(base.copy(category = before.first, whose = whose), known = true)
+        }
         val category = if (income) null else byShop(l.mcc)?.takeIf { id -> Catalog.categories(books, income = false).any { it.id == id } }
         return Guess.New(base.copy(category = category), known = false)
     }
 
     /** The category and the bearer of the last operation at the same place. */
-    private fun last(l: BankLine, income: Boolean): Pair<String, Whose?>? {
-        val place = place(l.description)
+    private fun last(description: String, type: TxType): Pair<String, Whose?>? {
+        val place = place(description)
         if (place.isEmpty()) return null
-        val type = if (income) TxType.INCOME else TxType.EXPENSE
         val t = books.operations.find { it.type == type && place(it.party) == place } ?: return null
-        val row = row(t)
-        val category = t.lines.plus(books.operation(t.id).flatMap { it.lines }).find { it.acc.isCategory }?.acc?.id ?: return null
-        return category to row.whose?.takeIf { it != Whose.SPLIT }
+        return (category(t) ?: return null) to row(t).whose
     }
+
+    private fun category(t: Tx): String? = books.operation(t.id).flatMap { it.lines }.find { it.acc.isCategory }?.acc?.id
 
     // The same shop has a number behind its name in every branch.
     private fun place(s: String) =
@@ -189,6 +255,7 @@ class Inbox(private val books: Books, private val zone: ZoneId = ZoneId.systemDe
         private const val PER_CENT = 100
         private const val SAME_TIME = 15 * 60_000L
         private const val PARTY = 200
+        private const val REFUND_DAYS = 180L
         private val CASH_MACHINES = setOf(6010, 6011)
 
         /** A starting category for a merchant category code (ISO 18245), where it is plain. */

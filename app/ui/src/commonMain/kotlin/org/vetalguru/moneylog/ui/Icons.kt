@@ -25,6 +25,7 @@ object Icons {
         "settings" to "M4 7h16M4 12h16M4 17h16",
         "close" to "M6 6l12 12M18 6L6 18",
         "back" to "M15 5l-7 7 7 7",
+        "check" to "M5 12.5l4.5 4.5L19 7.5",
         "forward" to "M9 5l7 7-7 7",
         "erase" to "M9 6h11v12H9l-6-6zM12 9.5l5 5M17 9.5l-5 5",
         "transfer" to "M4 9h13l-3.5-3.5M20 15H7l3.5 3.5",

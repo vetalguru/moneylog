@@ -63,6 +63,9 @@ enum class Missing {
 
     /** A common account does not pay: someone did, and the family returns it. */
     PAYER,
+
+    /** The family has got the share of this income already: that transfer goes first. */
+    SHARE_PASSED,
 }
 
 /** What the button will do. */
@@ -111,6 +114,12 @@ data class Entry(
     val id: String? = null,
     /** The per cent promised when the income was recorded, if it is being changed. */
     val sharePercent: Int? = null,
+    /** Whether the family gets its share of this income. Not all that comes in is earned. */
+    val sharing: Boolean = true,
+    /** Not an income at all: a shop gave money back for a purchase. The category and the bearer are the purchase's. */
+    val refund: Boolean = false,
+    /** The purchase that the money came back for, if it is known. */
+    val purchase: String? = null,
     /** Lines of bank statements that this operation explains. */
     val lines: List<String> = emptyList(),
     /** How often it comes again. */
@@ -145,7 +154,31 @@ data class Entry(
 
     fun inMode(m: Mode): Entry {
         if (m == mode) return this
-        return copy(mode = m, category = null, field = Field.AMOUNT, own = "", received = "", interest = "")
+        return copy(
+            mode = m,
+            category = null,
+            field = Field.AMOUNT,
+            own = "",
+            received = "",
+            interest = "",
+            sharing = true,
+            refund = false,
+            purchase = null,
+        )
+    }
+
+    /** What came in is money back for a purchase, or an income after all. A refund does not repeat. */
+    fun asRefund(on: Boolean): Entry {
+        if (on == refund) return this
+        val bearer = if (whose == Whose.SPLIT) Whose.SHARED else whose
+        val from = source.takeUnless { on && it is Source.Someone }
+        return copy(refund = on, category = null, purchase = null, own = "", whose = bearer, source = from, every = Every.ONCE)
+    }
+
+    /** The per cent of this income that goes to the family; zero where there is nothing to choose. */
+    fun share(books: Books): Int {
+        val mine = mode == Mode.INCOME && !refund && sourceAccount(books)?.book == books.mine
+        return if (mine) sharePercent ?: books.sharePercent else 0
     }
 
     /** Picks who bears it; a split receipt goes on with my part. */
@@ -203,7 +236,7 @@ data class Entry(
         val ready = Planner(this, books, rules, newId)
         when (mode) {
             Mode.EXPENSE -> ready.expense()
-            Mode.INCOME -> ready.income()
+            Mode.INCOME -> if (refund) ready.refund() else ready.income()
             Mode.TRANSFER -> ready.transfer()
         }
     } catch (e: NotYet) {
@@ -239,6 +272,7 @@ data class Entry(
             return when (t.type) {
                 TxType.EXPENSE -> base.expense(halves, books)
                 TxType.INCOME -> base.income(halves, books)
+                TxType.REFUND -> base.refund(halves, books)
                 TxType.TRANSFER -> base.transfer(t, books)
                 else -> null
             }
@@ -282,7 +316,25 @@ data class Entry(
                 amount = typed(got.amount, got.currency),
                 source = Source.From(got.acc.id),
                 rate = rate(got.amount, got.value, got.currency),
-                sharePercent = part(PERCENT.toLong(), kotlin.math.abs(promised), got.value).toInt(),
+                // One that was recorded with no share keeps none, whatever the settings say now.
+                sharePercent = part(PERCENT.toLong(), kotlin.math.abs(promised), got.value).toInt().takeIf { promised != 0L },
+                sharing = promised != 0L,
+            )
+        }
+
+        private fun Entry.refund(halves: List<Tx>, books: Books): Entry? {
+            val lines = halves.flatMap { t -> t.lines.map { t.book to it } }
+            val (book, of) = lines.singleOrNull { it.second.acc.isCategory } ?: return null
+            val got = lines.singleOrNull { it.second.acc.isAccount }?.second ?: return null
+            return copy(
+                mode = Mode.INCOME,
+                refund = true,
+                purchase = halves.first().settles,
+                category = of.acc.id,
+                whose = if (book == books.mine) Whose.MINE else Whose.SHARED,
+                amount = typed(got.amount, got.currency),
+                source = Source.From(got.acc.id),
+                rate = rate(got.amount, got.value, got.currency),
             )
         }
 
@@ -377,12 +429,37 @@ private class Planner(private val e: Entry, private val books: Books, private va
         val to = account((s as Source.From).account)
         val category = e.category ?: not(Missing.CATEGORY)
         if (to.book == books.family) return Plan.Ready(listOf(rules.commonIncome(facts, to, category, amount, rate())))
-        val percent = e.sharePercent ?: books.sharePercent
+        val percent = if (e.sharing) e.share(books) else 0
+        if (!e.sharing) nothingPassed()
         val txs = rules.income(facts, to, category, amount, percent, rate())
         val value = rate().valueOf(amount)
         val promised = txs.flatMap { it.lines }.find { it.acc == Acc.claim(Claim.PLEDGE, books.me) }?.value ?: 0
         val share = kotlin.math.abs(promised)
         return Plan.Ready(listOf(txs), if (share == 0L) Effect.None else Effect.Shared(share, value - share))
+    }
+
+    /** Money back is no income: the purchase costs less, and so does what the family owes for it. */
+    fun refund(): Plan {
+        val amount = e.total(books) ?: not(Missing.AMOUNT)
+        val to = account((e.source as? Source.From ?: not(Missing.SOURCE)).account)
+        val category = e.category ?: not(Missing.CATEGORY)
+        nothingPassed()
+        if (to.book == books.family || e.whose == Whose.MINE) {
+            return Plan.Ready(listOf(rules.refund(facts, to, category, amount, rate(), e.purchase)))
+        }
+        if (to.currency != Currency.BASE) not(Missing.HRYVNIAS_ONLY)
+        // When it is only being changed, what it took off the debt before comes back first.
+        val back = Acc.claim(Claim.BACK, books.me)
+        val before = books.operation(facts.id).filter { it.type == TxType.REFUND && it.book == books.family }
+            .flatMap { it.lines }.filter { it.acc == back }.sumOf { it.value }
+        val owed = books.claim(Claim.BACK, books.me) + before
+        return Plan.Ready(listOf(rules.refundShared(facts, to, category, amount, owed, e.purchase)))
+    }
+
+    // Its share went to the family by a transfer of its own, which would be left with nothing to pay.
+    private fun nothingPassed() {
+        val family = books.family ?: return
+        if (e.id != null && books.operations(family).any { it.type == TxType.PLEDGE && it.settles == e.id }) not(Missing.SHARE_PASSED)
     }
 
     fun transfer(): Plan {
