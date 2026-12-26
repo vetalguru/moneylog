@@ -379,6 +379,21 @@ jobs:
           name: android-apk-debug
           path: app/android/build/outputs/apk/debug/*.apk
           retention-days: 7
+      # What the release does once the permanent key is there, with a key
+      # that is made here and thrown away.
+      - name: The release build, signed
+        env:
+          MONEYLOG_KEYSTORE_PATH: ${{ runner.temp }}/throwaway.keystore
+          MONEYLOG_KEYSTORE_PASSWORD: throwaway
+          MONEYLOG_KEY_ALIAS: moneylog
+        run: |
+          keytool -genkeypair -keystore "$MONEYLOG_KEYSTORE_PATH" -storetype PKCS12 -alias "$MONEYLOG_KEY_ALIAS" \
+            -storepass:env MONEYLOG_KEYSTORE_PASSWORD -keyalg RSA -keysize 4096 -validity 10000 -dname "CN=moneylog"
+          ./gradlew -p app :android:assembleRelease --no-configuration-cache
+          tools=$(ls -d "$ANDROID_HOME"/build-tools/* | sort -V | tail -1)
+          apk=$(ls app/android/build/outputs/apk/release/*-release.apk)
+          "$tools/apksigner" verify --print-certs "$apk" | tee /dev/stderr | grep -q "CN=moneylog"
+          "$tools/aapt2" dump badging "$apk" | tee /dev/stderr | grep -q "name='org.vetalguru.moneylog' "
 
   app-linux:
     name: "Artifact: Linux package, started from it"
