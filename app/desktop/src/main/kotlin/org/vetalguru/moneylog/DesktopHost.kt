@@ -13,7 +13,6 @@ import java.nio.file.StandardCopyOption
 import java.util.Locale
 import javax.imageio.ImageIO
 import javax.swing.JFileChooser
-import org.vetalguru.moneylog.client.Backup
 import org.vetalguru.moneylog.client.BackupFolder
 import org.vetalguru.moneylog.ui.Host
 
@@ -38,13 +37,13 @@ class DesktopHost : Host {
         )
     }
 
-    override fun openFile(done: (String) -> Unit) {
+    override fun openFile(done: (ByteArray) -> Unit) {
         val file = ask(FileDialog.LOAD, null) ?: return
         done(
             try {
-                Backup.text(file.readBytes())
+                file.readBytes()
             } catch (_: IOException) {
-                ""
+                ByteArray(0)
             },
         )
     }

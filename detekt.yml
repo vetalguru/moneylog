@@ -24,7 +24,7 @@ complexity:
   TooManyFunctions:
     # The local store is the one place for each kind of record.
     thresholdInFiles: 20
-    thresholdInClasses: 30
+    thresholdInClasses: 35
     thresholdInInterfaces: 20
     ignorePrivate: true
 style:

@@ -307,6 +307,21 @@ object Russian : Words {
     override val sumUnknown = "нужен курс"
     override val sort = "Разобрать"
     override val sortedAll = "Всё разобрано."
+    override val statement = "Выписка из файла"
+    override val statementText =
+        "Скачай выписку в банке в Excel или CSV и открой её здесь. " +
+            "Покупки будут ждать в «Операциях», без твоего нажатия ничего не записывается."
+    override val statementPdf = "Это PDF, покупки из него пока не читаются. Скачай выписку в Excel или CSV."
+    override val statementUnknown = "В этом файле нет таблицы с покупками. Подойдут Excel и CSV."
+    override val statementEmpty = "Ни одной строки с днём и суммой. Проверь колонки."
+    override val pickFile = "Выбрать файл"
+    override val columnsUnknown = "Названия колонок незнакомые. Покажи, где день, сумма и описание."
+    override val otherColumns = "Прочитано не так"
+    override val oneSum = "Сумма в одной колонке"
+    override val twoSums = "Расход и доход отдельно"
+    override val noSigns = "В файле не видно, траты это или поступления"
+    override val foreignLeft = "Эти в другой валюте, чем счёт. Впиши их вручную."
+    override val takeStatement = "Добавить в «Разобрать»"
     override val monobank = "monobank"
     override val alreadyRecorded = "Похоже, это уже записано:"
     override val whichOne = "Это одна из них?"
@@ -572,6 +587,9 @@ object Russian : Words {
     override fun usually(sum: String) = "обычно $sum"
     override fun leftOn(category: String, left: String, limit: String) = "$category: ещё $left из $limit"
     override fun overOn(category: String, over: String) = "$category: перерасход $over"
+    override fun statementFound(count: Int, from: String, to: String) = plural(count, "строка", "строки", "строк") + ", с $from по $to"
+    override fun statementUnread(count: Int) = "Не прочитано: " + plural(count, "строка", "строки", "строк")
+    override fun statementTaken(fresh: Int, known: Int) = if (known == 0) "Добавлено: $fresh" else "Добавлено: $fresh, уже были: $known"
     override fun toSort(count: Int) = "Разобрать ${plural(count, "покупку", "покупки", "покупок")} из банка"
     override fun loaded(count: Int) = "Загружено: " + plural(count, "запись", "записи", "записей")
 }

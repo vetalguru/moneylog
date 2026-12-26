@@ -29,6 +29,7 @@ fun SettingsScreen(modifier: Modifier = Modifier) {
         SyncCard()
         CopyCard()
         BankCard()
+        StatementCard()
         FamilyCard()
         CategoriesCard()
         if (ui.host.isPhone) RemindersCard()
@@ -145,8 +146,8 @@ private fun AutoCopy() {
 }
 
 /** Asks for a file and takes it in. */
-internal fun loadCopy(ui: Ui) = ui.host.openFile { text ->
-    val n = ui.model.loadCopy(text)
+internal fun loadCopy(ui: Ui) = ui.host.openFile { file ->
+    val n = ui.model.loadCopy(file)
     ui.notice = Notice(if (n == null) ui.words.notACopy else ui.words.loaded(n))
 }
 

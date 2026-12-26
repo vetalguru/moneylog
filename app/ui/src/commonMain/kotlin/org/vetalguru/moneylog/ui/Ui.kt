@@ -33,8 +33,8 @@ interface Host : Folders {
     /** Asks where to put [text] and puts it there. [done] tells whether it did. */
     fun saveFile(name: String, text: String, done: (Boolean) -> Unit)
 
-    /** Asks for a file. [done] gets its text; nothing happens when none is chosen. */
-    fun openFile(done: (String) -> Unit)
+    /** Asks for a file. [done] gets what is in it, nothing when it cannot be read, and is not called when none is chosen. */
+    fun openFile(done: (ByteArray) -> Unit)
 
     /** Puts [text] on the clipboard. It is a secret: the system must not show it. */
     fun copySecret(text: String)

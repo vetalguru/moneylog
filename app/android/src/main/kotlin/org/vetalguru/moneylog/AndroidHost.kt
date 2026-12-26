@@ -19,7 +19,6 @@ import androidx.compose.ui.graphics.asImageBitmap
 import androidx.core.content.FileProvider
 import java.io.File
 import java.io.IOException
-import org.vetalguru.moneylog.client.Backup
 import org.vetalguru.moneylog.client.BackupFolder
 import org.vetalguru.moneylog.ui.Host
 
@@ -38,7 +37,7 @@ class AndroidHost(private val context: Context) : Host {
     private var onPicture: ((ByteArray?) -> Unit)? = null
     private var onPicked: ((String) -> Unit)? = null
     private var toSave: Pair<String, (Boolean) -> Unit>? = null
-    private var onOpened: ((String) -> Unit)? = null
+    private var onOpened: ((ByteArray) -> Unit)? = null
 
     /** Before the activity starts. */
     fun attach(activity: ComponentActivity) {
@@ -50,7 +49,7 @@ class AndroidHost(private val context: Context) : Host {
         open = activity.registerForActivityResult(ActivityResultContracts.OpenDocument()) { uri ->
             val done = onOpened
             onOpened = null
-            // An unreadable file is an empty one: the app says that it is not a copy.
+            // An unreadable file is an empty one: the app says that it is not what it asked for.
             if (uri != null) done?.invoke(read(uri))
         }
         gallery = activity.registerForActivityResult(ActivityResultContracts.PickVisualMedia()) { uri -> if (uri != null) took(uri) }
@@ -74,7 +73,7 @@ class AndroidHost(private val context: Context) : Host {
         create?.launch(name)
     }
 
-    override fun openFile(done: (String) -> Unit) {
+    override fun openFile(done: (ByteArray) -> Unit) {
         onOpened = done
         open?.launch(arrayOf("*/*"))
     }
@@ -144,9 +143,9 @@ class AndroidHost(private val context: Context) : Host {
         false
     }
 
-    private fun read(uri: Uri): String = try {
-        context.contentResolver.openInputStream(uri)?.use { Backup.text(it.readBytes()) }.orEmpty()
+    private fun read(uri: Uri): ByteArray = try {
+        context.contentResolver.openInputStream(uri)?.use { it.readBytes() } ?: ByteArray(0)
     } catch (_: IOException) {
-        ""
+        ByteArray(0)
     }
 }

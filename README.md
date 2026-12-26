@@ -25,10 +25,10 @@ small server at home.
 The people and sums in the pictures are made up; CI draws them from the
 tests on every change of `main`.
 
-Status: purchases, the family's debts, monobank, limits, planned payments
-with reminders, the plan of a year, charts, currencies, coins, deposits,
-goals, loans and a forecast for a year work; it speaks Russian, Ukrainian and
-English. Statements of other banks as files come next. What changed:
+Status: purchases, the family's debts, monobank, statements from a file,
+limits, planned payments with reminders, the plan of a year, charts,
+currencies, coins, deposits, goals, loans and a forecast for a year work; it
+speaks Russian, Ukrainian and English. What changed:
 [`CHANGELOG.md`](CHANGELOG.md).
 
 ## Install
@@ -77,6 +77,20 @@ here each bank account is. The token can read statements and nothing else;
 it stays on the device. The bank answers once a minute and gives a month at a
 time, so three months take a few minutes with the app open. New purchases
 wait under History → Sort; nothing is recorded without a tap.
+
+### Purchases from a file
+
+Settings → A statement from a file takes what a bank lets you download: Excel
+(`.xlsx` and the old `.xls`), CSV, or a web page named `.xls`. The app looks
+for the day, the sum and the description by the names of the columns and shows
+the first rows. If it got them wrong, point at the right columns. The
+purchases then wait like those of monobank, and the same purchase from two
+files that overlap comes once.
+
+- **PrivatBank**: the columns of the Excel file from Privat24's web version are
+  known.
+- **Other banks**: by the usual names, or by pointing.
+- PDF is not read yet.
 
 ## Layout
 

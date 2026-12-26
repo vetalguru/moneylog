@@ -76,6 +76,7 @@ class ScreensTest {
             map[key] = value
         }
     }
+    private var toOpen = "not a copy".toByteArray()
     private val copies = HashMap<String, ByteArray>()
     private var saved: Pair<String, String>? = null
     private var copied: String? = null
@@ -104,7 +105,7 @@ class ScreensTest {
             saved = name to text
             done(true)
         }
-        override fun openFile(done: (String) -> Unit) = done("not a copy")
+        override fun openFile(done: (ByteArray) -> Unit) = done(toOpen)
         override fun copySecret(text: String) {
             copied = text
         }
@@ -479,6 +480,62 @@ class ScreensTest {
                 assertEquals(40_000_00L, model.books.balance(model.books.account("my-card")!!))
                 assertEquals(0, model.books.operations.count { it.type == TxType.ADJUSTMENT })
             }
+        }
+    }
+
+    /** A file of a bank, read and with columns that nobody knows, in every language. */
+    @Test
+    fun `purchases from a file`() {
+        for (language in listOf("ru", "uk", "en")) ScreensTest().statement(language)
+    }
+
+    private fun statement(language: String) {
+        model.language = language
+        started()
+        val w = Words.of(language)
+        val day = LocalDate.now().format(java.time.format.DateTimeFormatter.ofPattern("dd.MM.yyyy"))
+        runDesktopComposeUiTest(width = 360, height = 1500) {
+            val ui = Ui(model, host)
+            ui.go(Tab.SETTINGS)
+            setContent { MoneylogApp(ui) }
+            fun choose(file: String) {
+                toOpen = file.toByteArray()
+                onNodeWithText(w.pickFile).performScrollTo().performClick()
+                waitForIdle()
+            }
+            choose("%PDF-1.7")
+            onNodeWithText(w.statementPdf).performScrollTo().assertIsDisplayed()
+            shot("statement-$language-pdf")
+            choose("Коли;Скільки;Де\n$day;-5;Shop\n")
+            onNodeWithText(w.columnsUnknown).assertIsDisplayed()
+            shot("statement-$language-columns")
+            assertEquals(emptyList<String>(), cut())
+            onAllNodesWithText("Коли")[0].performScrollTo().performClick()
+            onAllNodesWithText("Скільки")[1].performScrollTo().performClick()
+            onAllNodesWithText("Де")[2].performScrollTo().performClick()
+            waitForIdle()
+            onNodeWithText("Shop").assertIsDisplayed()
+            ui.go(Tab.OPERATIONS)
+            waitForIdle()
+            ui.go(Tab.SETTINGS)
+            waitForIdle()
+            choose(
+                "Дата;Картка;Опис операції;Сума в валюті картки;Валюта картки\n" +
+                    "$day 09:12:41;5168 **** **** 1111;Ромашка;-234,56;UAH\n$day 08:00:00;5168 **** **** 1111;Кава;-95,00;UAH\n" +
+                    "$day 07:00:00;5168 **** **** 1111;Alex;2000,00;UAH\n",
+            )
+            onAllNodesWithText(w.myCard).onLast().performScrollTo().performClick()
+            waitForIdle()
+            shot("statement-$language-read")
+            assertEquals(emptyList<String>(), cut())
+            onNodeWithText(w.takeStatement).performScrollTo().performClick()
+            waitForIdle()
+            assertEquals(3, ui.inbox.size)
+            assertTrue(ui.sorting)
+            onNodeWithText("Ромашка").assertIsDisplayed()
+            onNodeWithText(w.undo).performClick()
+            waitForIdle()
+            assertEquals(0, ui.inbox.size)
         }
     }
 

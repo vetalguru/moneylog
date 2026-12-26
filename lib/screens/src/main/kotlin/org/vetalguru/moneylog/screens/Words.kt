@@ -440,6 +440,19 @@ interface Words {
     // monobank
     val sort: String
     val sortedAll: String
+    val statement: String
+    val statementText: String
+    val statementPdf: String
+    val statementUnknown: String
+    val statementEmpty: String
+    val pickFile: String
+    val columnsUnknown: String
+    val otherColumns: String
+    val oneSum: String
+    val twoSums: String
+    val noSigns: String
+    val foreignLeft: String
+    val takeStatement: String
     val monobank: String
     val alreadyRecorded: String
     val whichOne: String
@@ -507,6 +520,9 @@ interface Words {
     fun lastCopy(time: String): String
     fun waiting(count: Int): String
     fun loaded(count: Int): String
+    fun statementFound(count: Int, from: String, to: String): String
+    fun statementUnread(count: Int): String
+    fun statementTaken(fresh: Int, known: Int): String
     fun toSort(count: Int): String
     fun leftOver(sum: String): String
     fun overspent(sum: String): String

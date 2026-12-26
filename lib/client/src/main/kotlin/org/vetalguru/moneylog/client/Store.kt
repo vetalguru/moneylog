@@ -198,13 +198,16 @@ class Store(private val db: Db, private val now: () -> Long = System::currentTim
     fun addBank(lines: List<BankLine>): Int = records.together {
         val before = lines.associate { it.id to records.get(Key(it.book, Kinds.BANK, it.id)) }
         val fresh = lines.distinctBy { it.id }.mapNotNull { l ->
-            val old = before[l.id] ?: return@mapNotNull draft(l)
+            val old = before[l.id]?.takeIf { !it.deleted } ?: return@mapNotNull draft(l)
             val known = old.toItem()?.value as? BankLine ?: return@mapNotNull null
             draft(l.copy(tx = known.tx, skip = known.skip)).takeIf { it.body != old.body }
         }
         records.save(fresh)
-        fresh.count { before[it.id] == null }
+        fresh.count { before[it.id]?.deleted != false }
     }
+
+    /** Lines that came from the wrong file or to the wrong account. They may come again. */
+    fun forgetBank(ids: Collection<String>) = records.save(books.bank.filter { it.id in ids }.map { draft(it).copy(deleted = true) })
 
     /** What the person said about lines of a statement. */
     fun saveBank(lines: List<BankLine>) {

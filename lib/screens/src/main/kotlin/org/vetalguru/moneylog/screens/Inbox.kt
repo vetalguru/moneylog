@@ -124,7 +124,7 @@ class Inbox(private val books: Books, private val zone: ZoneId = ZoneId.systemDe
         val base = Entry(date = day(l), mode = Mode.TRANSFER, amount = sum(l), note = "")
         val here = books.account(l.account) ?: return null
         val other = waiting.find {
-            it.account != l.account && it.amount == -l.amount && abs(it.at - l.at) <= SAME_TIME &&
+            it.account != l.account && it.amount == -l.amount && sameTime(it, l) &&
                 books.account(it.account)?.currency == here.currency
         }
         if (other != null) {
@@ -135,6 +135,11 @@ class Inbox(private val books: Books, private val zone: ZoneId = ZoneId.systemDe
         val cash = Catalog.accounts(books).filter { it.type == AccountType.CASH && it.currency == here.currency }
         val target = cash.firstOrNull { it.book == here.book } ?: cash.firstOrNull() ?: return null
         return Guess.Transfer(base.copy(source = Source.From(l.account), target = target.id), null)
+    }
+
+    private fun sameTime(a: BankLine, b: BankLine): Boolean {
+        val dayAlone = a.isDayAlone || b.isDayAlone
+        return if (dayAlone) day(a) == day(b) else abs(a.at - b.at) <= SAME_TIME
     }
 
     // --- New -------------------------------------------------------------

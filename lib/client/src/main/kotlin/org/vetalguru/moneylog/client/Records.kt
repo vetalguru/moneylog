@@ -144,7 +144,17 @@ data class BankLine(
     val tx: String? = null,
     /** The person said that it needs no operation. */
     val skip: Boolean = false,
-)
+) {
+    /** The bank told the day alone: [at] is its noon. */
+    val isDayAlone: Boolean get() = at % SECOND == DAY_ALONE
+
+    companion object {
+        private const val SECOND = 1000L
+
+        /** Banks count in seconds, so this part of one is free to say it. */
+        const val DAY_ALONE = 1L
+    }
+}
 
 /** How often a planned payment comes. */
 @Serializable

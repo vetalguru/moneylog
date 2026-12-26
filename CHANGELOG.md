@@ -15,6 +15,10 @@ All notable changes, newest first. The format follows
   not recorded, or it was different at the start. The second one changes the
   opening balance and no spending.
 - Someone else can pay the family's loan.
+- Purchases from a statement in a file: Excel, old Excel or CSV. The app finds
+  the columns by their names and shows how it read them; other columns can be
+  pointed at. Overlapping statements do not double a purchase, and the whole
+  file can be taken back.
 
 ### Changed
 

@@ -22,6 +22,7 @@ APP = "org.vetalguru.moneylog.debug"
 SERVER = "http://10.0.2.2:8090"
 # offline-sync/.github/scripts/webdav.sh apache
 FOLDER = "http://10.0.2.2:8088/share/sync"
+STATEMENT = "lib/screens/src/test/resources/statements/privat.xlsx"
 
 
 def adb(*args, check=True):
@@ -175,6 +176,19 @@ def pick_folder():
     time.sleep(3)
 
 
+def pick_file(name):
+    """It opens where the folder was picked, or at the recent files."""
+    time.sleep(3)
+    if not any(said == name for said, _ in nodes()):
+        shot("7-picker")
+        tap("Show roots")
+        tap("Android SDK built for x86_64" if any("built for" in said for said, _ in nodes()) else "sdk_gphone64_x86_64")
+        tap("Documents")
+        tap("copies")
+    tap(name)
+    time.sleep(2)
+
+
 def start():
     adb("shell", "am", "start", "-W", "-n", f"{APP}/org.vetalguru.moneylog.MainActivity")
 
@@ -313,6 +327,21 @@ if int(adb("shell", "getprop", "ro.build.version.sdk")) >= 30:
     made = adb("shell", "ls", "/sdcard/Documents/copies").decode().split()
     if len(made) != 1 or not re.fullmatch(r"moneylog-auto-\w{8}-[\d-]+-n\d+\.json\.gz", made[0]):
         raise SystemExit(f"copies: {made}")
+
+    # A bank's Excel file with made-up purchases: read, put to an account, taken back.
+    adb("push", STATEMENT, "/sdcard/Documents/copies/bank.xlsx")
+    reach("Choose a file")
+    tap("Choose a file")
+    pick_file("bank.xlsx")
+    find("It was read wrong")
+    shot("7-statement")
+    if not any(said.startswith("6 rows") for said, _ in nodes()):
+        raise SystemExit("the statement was read wrong")
+    tap("My card")
+    tap("Add to Sort")
+    tap("Undo")
+    adb("shell", "rm", "-f", "/sdcard/Documents/copies/bank.xlsx")
+
     adb("uninstall", APP)
     adb("install", APK)
     start()

@@ -130,6 +130,8 @@ class AppModel(
 
     val bank = BankModel(store, prefs, background, { changed() }, outside.mono, outside.clock)
 
+    val statements = StatementModel(store, prefs)
+
     @Volatile
     var sync = SyncState()
         private set
@@ -458,7 +460,8 @@ class AppModel(
 
     fun copyText(): String = store.backup().toJson()
 
-    /** How many records came in, or null when [text] is not a copy. */
+    /** How many records came in, or null when [file] is not a copy. */
+    fun loadCopy(file: ByteArray): Int? = Backup.parse(file)?.let(store::load)
     fun loadCopy(text: String): Int? = Backup.parse(text)?.let(store::load)
 
     fun table(w: Words, decimal: Char = DecimalFormatSymbols.getInstance().decimalSeparator): String = Csv.of(books, w, decimal)

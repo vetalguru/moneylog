@@ -66,9 +66,7 @@ private fun InboxCard(item: InboxItem) {
         Row(horizontalArrangement = Arrangement.spacedBy(12.dp)) {
             Column(Modifier.weight(1f)) {
                 Text(
-                    line.description.ifEmpty {
-                        w.monobank
-                    },
+                    line.description.ifEmpty { ui.books.account(line.account)?.name.orEmpty() },
                     fontWeight = FontWeight.SemiBold,
                     maxLines = 2,
                     overflow = TextOverflow.Ellipsis,

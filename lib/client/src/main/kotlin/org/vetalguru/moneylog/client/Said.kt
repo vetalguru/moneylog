@@ -63,7 +63,7 @@ data class Said(
 
         private fun due(books: Books, rules: Rules, a: Account, all: List<Map.Entry<String, Said>>): Map<String, List<Tx>?> {
             val moves = moves(books, a)
-            val times = books.bank.filter { it.account == a.id && it.tx != null }.associate { it.tx to it.at }
+            val times = books.bank.filter { it.account == a.id && it.tx != null && !it.isDayAlone }.associate { it.tx to it.at }
             val out = HashMap<String, List<Tx>?>()
             var made = 0L
             for ((id, said) in all.sortedWith(compareBy({ !it.value.opening }, { it.value.at }, { it.key }))) {
