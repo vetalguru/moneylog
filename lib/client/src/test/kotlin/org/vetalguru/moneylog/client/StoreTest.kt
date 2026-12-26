@@ -13,6 +13,7 @@ import org.junit.rules.TemporaryFolder
 import org.vetalguru.moneylog.core.Claim
 import org.vetalguru.moneylog.core.Facts
 import org.vetalguru.moneylog.core.Line
+import org.vetalguru.offlinesync.Db
 import org.vetalguru.offlinesync.jdbc.JdbcDb
 
 class StoreTest {
@@ -183,6 +184,31 @@ class StoreTest {
         now.restore(copy.records.first { it.kind == Kinds.TX && it.deleted }.id)
         assertEquals(3, now.books.operations.map { it.id }.distinct().size)
         assertEquals("the second start changes nothing", now.backup().records, Store(JdbcDb.open(file)).backup().records)
+    }
+
+    /** Fails instead of its write number [at], as when the phone goes off. */
+    private class Failing(private val db: Db, private val at: Int) : Db by db {
+        private var n = 0
+        override fun exec(sql: String, vararg args: Any?) {
+            check(++n != at) { "cut short" }
+            db.exec(sql, *args)
+        }
+    }
+
+    @Test
+    fun `a move of a database of 0_2_0 that is cut short anywhere loses nothing`() {
+        fun resource(name: String) = javaClass.getResource("/$name")!!.readBytes()
+        val file = dir.newFile("cut.db").apply { writeBytes(resource("moneylog-0.2.0.sqlite")) }
+        val copy = Backup.parse(resource("moneylog-0.2.0.json").decodeToString())!!
+        var cuts = 0
+        while (JdbcDb.open(file).use { db -> runCatching { Store(Failing(db, cuts + 1)) }.isFailure }) {
+            cuts++
+            JdbcDb.open(file).use { db ->
+                assertEquals(copy.records.size.toLong(), db.query("SELECT count(*) FROM records") { it.long(0) }.single())
+            }
+        }
+        assertTrue("$cuts", cuts > copy.records.size)
+        JdbcDb.open(file).use { assertEquals(copy.records.toSet(), Store(it).backup().records.toSet()) }
     }
 
     @Test

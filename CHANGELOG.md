@@ -6,6 +6,13 @@ All notable changes, newest first. The format follows
 
 ## [Unreleased]
 
+### Fixed
+
+- A copy or a database of an older version also brings the mark that the
+  family's half of an operation was given up before the operation's last
+  change. Nothing on the screens was missing without it, but a server that had
+  not heard of it yet refused to sync.
+
 ## [0.5.0] - 2026-12-25
 
 Everything of 0.3 and 0.4 below is new here too: they were not published on

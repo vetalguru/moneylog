@@ -118,6 +118,29 @@ class RealServerTest {
     }
 
     @Test
+    fun `a copy tells the server of a half that was given up long ago`() {
+        val old = Device("old")
+        val id = old.buy(shared = 100, own = 5)
+        old.sync()
+        // With no network: the family's half goes, and then the rest is changed once more.
+        old.buy(shared = 0, own = 9, id = id)
+        old.buy(shared = 0, own = 7, id = id)
+        val copy = old.store.backup()
+
+        val fresh = Device("fresh", start = false)
+        fresh.store.load(Backup.parse(copy.toJson())!!)
+        assertEquals(copy.records, fresh.store.backup().records)
+        fresh.sync()
+        val computer = Device("computer")
+        computer.sync()
+        for (d in listOf(fresh, computer)) {
+            assertEquals(listOf(d.books.me), d.books.operation(id).map { it.book })
+            assertEquals(0L, d.books.claim(Claim.BACK, d.books.me))
+            assertEquals(-7_00L, d.books.balance(d.books.account("my-card")!!))
+        }
+    }
+
+    @Test
     fun `thousands of operations arrive whole`() {
         val phone = Device("phone")
         val parts = listOf(Part("food", 1_00, shared = true))
