@@ -221,8 +221,8 @@ class ShareTest {
 
     @Test
     fun `the words of banks`() {
-        for (s in listOf("Скасування. WOG", "Повернення WOG", "Возврат: WOG", "Refund WOG", "Cancellation of WOG", "Повернення коштів. WOG")) assertEquals(s, "WOG", Refunds.shop(s))
-        for (s in listOf("WOG", "Returnables Ltd", "Employer")) assertEquals(s, Refunds.shop(s))
+        for (s in listOf("Скасування. FUEL", "Повернення FUEL", "Возврат: FUEL", "Refund FUEL", "Cancellation of FUEL", "Повернення коштів. FUEL")) assertEquals(s, "FUEL", Refunds.shop(s))
+        for (s in listOf("FUEL", "Returnables Ltd", "Employer")) assertEquals(s, Refunds.shop(s))
         assertEquals("", Refunds.shop("Скасування"))
     }
 }
