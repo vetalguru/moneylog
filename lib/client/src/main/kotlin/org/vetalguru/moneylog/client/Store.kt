@@ -3,6 +3,9 @@ package org.vetalguru.moneylog.client
 import java.util.Base64
 import kotlinx.serialization.KSerializer
 import kotlinx.serialization.json.JsonObject
+import org.vetalguru.moneylog.client.Said.Companion.text
+import org.vetalguru.moneylog.core.Currency
+import org.vetalguru.moneylog.core.Rate
 import org.vetalguru.moneylog.core.Rules
 import org.vetalguru.moneylog.core.Tx
 import org.vetalguru.moneylog.core.TxCheck
@@ -81,13 +84,43 @@ class Store(private val db: Db, private val now: () -> Long = System::currentTim
         records.save(operations.flatMap { o -> o.map { draft(it.book, Kinds.TX, it.id, TxBody.serializer(), it.body()) } })
     }
 
+    /**
+     * The person says that [sum] is on [account] now. [id] is the opening or
+     * the correction that comes out of it, a new one or, to start over, the
+     * one that is there.
+     */
+    fun say(account: Account, sum: Long, rate: Rate, day: String, opening: Boolean, id: String = newId()) {
+        val hryvnias = rate.hryvnias.toPlainString().takeIf { rate.currency != Currency.BASE }
+        val said = Said(account.id, opening, sum, now(), day, hryvnias, Said.known(books, account, day))
+        records.save(draft(account.book, Kinds.SETTING, Said.PREFIX + id, SettingBody.serializer(), SettingBody(said.text())))
+    }
+
+    // Nothing to do almost always; what it saves comes back here and is right then.
+    private fun recount() {
+        val b = books
+        if (b.family == null || b.mine == null || b.said.isEmpty()) return
+        val due = Said.due(b, rules())
+        if (due.isEmpty()) return
+        records.together {
+            saveAll(due.values.filterNotNull())
+            due.filterValues { it == null }.keys.forEach { markHalves(it, deleted = true) }
+        }
+    }
+
     /** Deletes an operation in both books. [restore] brings it back. */
     fun delete(id: String) = mark(id, deleted = true)
 
     /** Undoes [delete]. Only what was deleted last, not a half given up in an earlier change. */
     fun restore(id: String) = mark(id, deleted = false)
 
-    private fun mark(id: String, deleted: Boolean) {
+    // With an opening goes what was said for it, or it would be back at once.
+    private fun mark(id: String, deleted: Boolean) = records.together {
+        val said = ownBooks().mapNotNull { records.get(Key(it.id, Kinds.SETTING, Said.PREFIX + id)) }.filter { it.deleted != deleted }
+        records.save(said.map { Draft(it.space, it.kind, it.id, it.body, deleted) })
+        markHalves(id, deleted)
+    }
+
+    private fun markHalves(id: String, deleted: Boolean) {
         records.together {
             val halves = ownBooks().mapNotNull { records.get(Key(it.id, Kinds.TX, id)) }.filter { it.deleted != deleted }
             val last = halves.maxOfOrNull { it.stamp }
@@ -247,6 +280,7 @@ class Store(private val db: Db, private val now: () -> Long = System::currentTim
             for (k in keys) records.get(k)?.toItem().let { if (it == null) items.remove(k) else items[k] = it }
             books = Books.of(ownBooks(), items.values)
         }
+        recount()
         listener?.invoke()
     }
 

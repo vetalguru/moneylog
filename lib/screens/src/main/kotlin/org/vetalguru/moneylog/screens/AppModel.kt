@@ -30,7 +30,6 @@ import org.vetalguru.moneylog.client.Settings
 import org.vetalguru.moneylog.client.Store
 import org.vetalguru.moneylog.client.SyncEngine
 import org.vetalguru.moneylog.core.Currency
-import org.vetalguru.moneylog.core.Facts
 import org.vetalguru.moneylog.core.Loan
 import org.vetalguru.moneylog.core.Rate
 import org.vetalguru.moneylog.core.Tx
@@ -215,9 +214,8 @@ class AppModel(
      */
     fun saveLoan(a: Account, owed: Long, terms: LoanBody?, source: Source?) {
         store.save(a)
-        val facts = Facts(store.newOperationId(), today().toString())
         val rate = Rates(books).of(a.currency)?.rate?.let { Rate(a.currency, it) } ?: Rate.BASE.takeIf { a.currency == Currency.BASE }
-        if (rate != null) Accounts.count(books, store.rules(), facts, a, -owed, rate)?.let(store::save)
+        if (rate != null) Accounts.count(store, a, -owed, rate, today().toString())
         if (terms == null) return
         store.save(LoanPlan(a.id, terms))
         val before = books.planned.find { it.body.target == a.id }

@@ -16,7 +16,6 @@ import org.vetalguru.moneylog.client.LoanBody
 import org.vetalguru.moneylog.client.LoanPlan
 import org.vetalguru.moneylog.core.Claim
 import org.vetalguru.moneylog.core.Extra
-import org.vetalguru.moneylog.core.Facts
 import org.vetalguru.moneylog.core.Rate
 import org.vetalguru.moneylog.core.TxType
 
@@ -29,7 +28,7 @@ class LoansTest {
     private fun owe(shared: Boolean = false, body: LoanBody? = LoanBody("12", "annuity", "2027-01-20", months = 12, total = 200_000_00)) {
         val a = Account("loan", if (shared) desk.books.family!! else desk.books.mine!!, "Loan", AccountType.LOAN)
         desk.store.save(a)
-        desk.store.save(Accounts.count(desk.books, desk.store.rules(), Facts("owed", "2027-01-01"), a, -100_000_00, Rate.BASE)!!)
+        Accounts.count(desk.store, a, -100_000_00, Rate.BASE, "2027-01-01")
         if (body != null) desk.store.save(LoanPlan("loan", body))
     }
 

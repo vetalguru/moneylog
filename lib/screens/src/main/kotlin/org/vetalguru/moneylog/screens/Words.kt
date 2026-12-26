@@ -99,6 +99,9 @@ interface Words {
     val balanceNow: String
     val balanceHint: String
     val openingHint: String
+    val startWrong: String
+    val notRecorded: String
+    val startWrongHint: String
     val fillBalances: String
     val fillBalancesText: String
     val otherDay: String

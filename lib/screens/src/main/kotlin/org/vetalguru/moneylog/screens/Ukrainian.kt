@@ -93,6 +93,11 @@ object Ukrainian : Words {
     override val balanceNow = "Скільки там зараз"
     override val balanceHint = "Різниця із записами потрапить в операції"
     override val openingHint = "Різниця запишеться як початковий залишок: це не витрата і не дохід."
+    override val startWrong = "Початковий був іншим"
+    override val notRecorded = "Щось не записано"
+    override val startWrongHint =
+        "Зміниться початковий залишок, витрат це не торкнеться. " +
+            "Підходить, якщо банк уже зняв покупку, а тут її записано пізніше за залишок."
     override val fillBalances = "Впиши, скільки зараз на рахунках"
     override val fillBalancesText = "Натисни на рахунок або конверт і введи суму. Можна будь-якого дня: записані витрати не завадять."
     override val otherDay = "Інший день"

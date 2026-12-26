@@ -46,6 +46,12 @@ class Books private constructor(
 
     fun picture(of: String): Picture? = beside.pictures[of]
 
+    /** What the person said is on the accounts, by the opening or the correction that it made. */
+    val said: Map<String, Said> by lazy {
+        beside.settings.entries.filter { it.key.second.startsWith(Said.PREFIX) }
+            .mapNotNull { (k, v) -> Said.parse(v)?.let { k.second.removePrefix(Said.PREFIX) to it } }.toMap()
+    }
+
     val me: String get() = mine!!
 
     private val inBook = operations.groupBy { it.book }
@@ -165,6 +171,9 @@ object Settings {
     /** In the family book: the per cent of an income that goes to the family. */
     const val SHARE = "share_percent"
     const val MAX_SHARE = 100
+
+    /** The category of what a counted account differs by. */
+    const val CORRECTIONS = "other"
 
     /** The server refuses a longer name. */
     const val MAX_NAME = 64

@@ -11,6 +11,9 @@ All notable changes, newest first. The format follows
 - A family purchase paid from your own account stands in "Mine" too, marked
   "family will repay", and "family repaid" once it did. It still counts as the
   family's spending, not yours.
+- When a balance does not match, the account's screen asks why: something is
+  not recorded, or it was different at the start. The second one changes the
+  opening balance and no spending.
 - Someone else can pay the family's loan.
 
 ### Changed
@@ -22,6 +25,10 @@ All notable changes, newest first. The format follows
 
 ### Fixed
 
+- A purchase from before the balance was typed, brought by the bank or typed
+  later, no longer lowers the balance a second time. This works for balances
+  typed from this version on; for an older one use "It was different at the
+  start" once.
 - A copy or a database of an older version also brings the mark that the
   family's half of an operation was given up before the operation's last
   change. Nothing on the screens was missing without it, but a server that had

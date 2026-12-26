@@ -94,6 +94,11 @@ object English : Words {
     override val balanceNow = "How much is there now"
     override val balanceHint = "The difference from the records will be added to the history"
     override val openingHint = "The difference will be the opening balance: neither an expense nor an income."
+    override val startWrong = "It was different at the start"
+    override val notRecorded = "Something is not recorded"
+    override val startWrongHint =
+        "The opening balance will change, your spending will not. " +
+            "Right when the bank had already taken a purchase that you recorded here after the balance."
     override val fillBalances = "Enter what your accounts hold now"
     override val fillBalancesText = "Tap an account or an envelope and enter the sum. Any day will do: what is already recorded is counted."
     override val otherDay = "Another day"

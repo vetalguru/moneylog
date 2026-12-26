@@ -22,7 +22,6 @@ import org.vetalguru.moneylog.client.Account
 import org.vetalguru.moneylog.client.AccountType
 import org.vetalguru.moneylog.core.Amounts
 import org.vetalguru.moneylog.core.Currency
-import org.vetalguru.moneylog.core.Facts
 import org.vetalguru.moneylog.core.Rate
 import org.vetalguru.moneylog.core.TxType
 import org.vetalguru.moneylog.screens.Accounts
@@ -181,6 +180,9 @@ internal fun AccountSheet(a: Account, onClose: () -> Unit) {
     val counted = if (balance.isBlank()) before else parseSigned(balance, currency)
     val known = if (currency == Currency.BASE) Rate.BASE else Keypad.number(rate)?.takeIf { it.signum() > 0 }?.let { Rate(currency, it) }
     val counts = counted != null && counted != before
+    val opened = remember { Accounts.isOpened(ui.books, a.id) }
+    val again = remember { Accounts.canStartOver(ui.books, a.id) }
+    var over by remember { mutableStateOf(Accounts.startsWrong(ui.books, a.id)) }
     var interest by remember { mutableStateOf(false) }
     if (interest) return InterestSheet(a, onClose)
     // A debt is typed as what is owed, with its terms.
@@ -205,12 +207,15 @@ internal fun AccountSheet(a: Account, onClose: () -> Unit) {
         Quiet(
             if (!used) {
                 w.startHint
-            } else if (Accounts.isOpened(ui.books, a.id)) {
-                w.balanceHint
+            } else if (opened) {
+                if (counts && again && over) w.startWrongHint else w.balanceHint
             } else {
                 w.openingHint
             },
         )
+        if (counts && again) {
+            Tiles(listOf(false to w.notRecorded, true to w.startWrong), 2) { (k, text), m -> Choice(text, k == over, { over = k }, m) }
+        }
         if (currency != Currency.BASE && counts) {
             // A rate that has just come from the market fills an empty field.
             val came = Accounts.lastRate(ui.books, currency)
@@ -226,9 +231,13 @@ internal fun AccountSheet(a: Account, onClose: () -> Unit) {
         }
         BigButton(w.saveChange, {
             val saved = a.copy(name = name, type = type, currency = currency)
-            val facts = Facts(ui.model.store.newOperationId(), LocalDate.now().toString())
             ui.model.store.save(saved)
-            if (counts) Accounts.count(ui.model.books, ui.model.store.rules(), facts, saved, counted!!, known!!)?.let(ui.model.store::save)
+            val today = LocalDate.now().toString()
+            if (counts && again && over) {
+                Accounts.startOver(ui.model.store, saved, counted!!, known!!, today)
+            } else if (counts) {
+                Accounts.count(ui.model.store, saved, counted!!, known!!, today)
+            }
             onClose()
         }, enabled = name.isNotBlank() && counted != null && (!counts || known != null))
         if (Interest.fits(a) && before > 0) SmallButton(w.planInterest, { interest = true })

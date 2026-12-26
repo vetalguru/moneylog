@@ -191,8 +191,7 @@ class RatesTest {
         app.rates.on = true
         val coin = desk.books.account("a-btc")!!
         val known = org.vetalguru.moneylog.core.Rate(Currency.BTC, Rates(desk.books).of(Currency.BTC)!!.rate)
-        val facts = org.vetalguru.moneylog.core.Facts("open", "2027-01-15")
-        desk.store.save(Accounts.count(desk.books, desk.store.rules(), facts, coin, 1_234_567, known)!!)
+        Accounts.count(desk.store, coin, 1_234_567, known, DAY.toString())
         assertEquals("0,01234567 of it", 45_310_22L, Rates(desk.books).total(listOf(coin)).first)
         prices = mapOf("BTCUSDT" to "175308.64000000")
         val before = desk.books.operations

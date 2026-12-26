@@ -102,24 +102,25 @@ class ListsTest {
         d.put(d.type("450").copy(category = "groceries", whose = Whose.MINE, date = "2027-01-10"))
         d.put(d.type("50").copy(category = "cafe", whose = Whose.MINE, date = "2027-01-12"))
         val a = d.books.account("my-card")!!
-        d.store.save(Accounts.count(d.books, d.store.rules(), facts, a, 9_500_00, Rate.BASE)!!)
+        Accounts.count(d.store, a, 9_500_00, Rate.BASE, DAY.toString())
         val opening = d.books.operations.single { it.type == TxType.OPENING }
         assertEquals(10_000_00L, d.books.balance(a) + 500_00)
         assertEquals("before the first purchase", "2027-01-10", opening.date)
         assertEquals("it is no spending and no income", 500_00L, Operations.spent(d.books, Scope.MINE, "2027-01"))
-        assertEquals(TxType.ADJUSTMENT, Accounts.count(d.books, d.store.rules(), facts, a, 9_000_00, Rate.BASE)!!.single().type)
+        Accounts.count(d.store, a, 9_000_00, Rate.BASE, DAY.toString())
+        assertEquals(-500_00L, d.books.operations.single { it.type == TxType.ADJUSTMENT }.lines.first().amount)
     }
 
     @Test
     fun `counting an account opens it, then corrects it`() {
         val a = d.books.account("my-cash")!!
-        fun count(sum: Long) = Accounts.count(d.books, d.store.rules(), facts, a, sum, Rate.BASE)
+        fun count(sum: Long) = Accounts.count(d.store, a, sum, Rate.BASE, DAY.toString())
         assertFalse(Accounts.inUse(d.books, a.id))
-        d.store.save(count(2800_00)!!)
+        assertTrue(count(2800_00))
         assertEquals(TxType.OPENING, d.books.operations.single().type)
         assertEquals(0L, Operations.spent(d.books, Scope.ALL, "2027-01"))
-        assertNull(count(2800_00))
-        d.store.save(count(2700_00)!!)
+        assertFalse(count(2800_00))
+        assertTrue(count(2700_00))
         assertEquals(2700_00L, d.balance("my-cash"))
         assertEquals(100_00L, Operations.spent(d.books, Scope.MINE, "2027-01"))
         assertEquals(listOf(Currency.UAH to 2700_00L), Accounts.totals(d.books, d.books.mine!!))

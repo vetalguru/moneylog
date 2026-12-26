@@ -60,6 +60,12 @@ each one was.
 9. Balances are never stored. They are counted from the operations, so two
    devices cannot disagree about them.
 
+   What the person says is on an account is kept with its time. It stays true
+   whatever is recorded later of the time before it, by a bank or by hand:
+   the opening balance, or the correction it made, is counted again. For the
+   day itself the bank's time decides; a purchase typed by hand counts as made
+   after it.
+
 10. A loan is an account below zero. A payment of it is two records: the
     interest, which is spending, and the rest, a transfer that makes the debt
     smaller. If I or someone else pays a family loan, the family owes us both.

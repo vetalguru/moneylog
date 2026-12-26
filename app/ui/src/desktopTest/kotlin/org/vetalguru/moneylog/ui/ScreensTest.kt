@@ -48,6 +48,8 @@ import org.vetalguru.moneylog.core.Currency
 import org.vetalguru.moneylog.core.Facts
 import org.vetalguru.moneylog.core.Part
 import org.vetalguru.moneylog.core.Payer
+import org.vetalguru.moneylog.core.Rate
+import org.vetalguru.moneylog.core.TxType
 import org.vetalguru.moneylog.screens.Accounts
 import org.vetalguru.moneylog.screens.AppModel
 import org.vetalguru.moneylog.screens.Budget
@@ -438,7 +440,7 @@ class ScreensTest {
         shot("phone-old-common")
     }
 
-    /** My list with what the family gives back, in every language. */
+    /** My list with what the family gives back, and a balance that does not match, in every language. */
     @Test
     fun `family purchases in my list`() {
         for (language in listOf("ru", "uk", "en")) ScreensTest().returns(language)
@@ -449,6 +451,7 @@ class ScreensTest {
         started()
         val w = Words.of(language)
         val today = LocalDate.now().toString()
+        Accounts.count(model.store, model.books.account("my-card")!!, 40_000_00, Rate.BASE, today)
         model.record(Entry(today, amount = "2400", category = "children", whose = Whose.SHARED, source = Source.From("my-card")))
         for ((theme, width) in listOf("light" to 360, "dark" to 360, "light" to 1280)) {
             runDesktopComposeUiTest(width = width, height = 900) {
@@ -463,6 +466,18 @@ class ScreensTest {
                 assertEquals(emptyList<String>(), cut().filter { it.startsWith(w.willReturn) })
                 if (theme != "light" || width != 360) return@runDesktopComposeUiTest
                 assertEquals(emptyList<String>(), cut())
+                own.go(Tab.ACCOUNTS)
+                waitForIdle()
+                onNodeWithText(w.myCard).performClick()
+                onAllNodes(hasSetTextAction()).onLast().performTextReplacement("40000")
+                onNodeWithText(w.startWrong).performScrollTo().performClick()
+                waitForIdle()
+                shot("balance-$language")
+                assertEquals(emptyList<String>(), cut())
+                onNodeWithText(w.saveChange).performScrollTo().performClick()
+                waitForIdle()
+                assertEquals(40_000_00L, model.books.balance(model.books.account("my-card")!!))
+                assertEquals(0, model.books.operations.count { it.type == TxType.ADJUSTMENT })
             }
         }
     }

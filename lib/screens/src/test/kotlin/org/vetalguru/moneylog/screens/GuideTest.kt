@@ -8,7 +8,6 @@ import org.junit.Assert.assertTrue
 import org.junit.Test
 import org.vetalguru.moneylog.client.AccountType
 import org.vetalguru.moneylog.core.Currency
-import org.vetalguru.moneylog.core.Facts
 import org.vetalguru.moneylog.core.Rate
 import org.vetalguru.moneylog.core.TxType
 
@@ -50,9 +49,8 @@ class GuideTest {
         val jar = guide.make(guide.ready(Russian).first { it.currency == Currency.USD }, family)
         assertEquals("after the other accounts", 5, jar.order)
         desk.store.save(jar)
-        val facts = Facts("open", DAY.toString())
         val rate = Rate(Currency.USD, BigDecimal("42"))
-        desk.store.save(Accounts.count(desk.books, desk.store.rules(), facts, jar, 300_00, rate)!!)
+        assertTrue(Accounts.count(desk.store, jar, 300_00, rate, DAY.toString()))
         assertEquals(300_00L, desk.books.balance(desk.books.account(jar.id)!!))
         assertEquals(TxType.OPENING, desk.books.operations.single().type)
         val charts = desk.app.coming.charts(shared = true)
