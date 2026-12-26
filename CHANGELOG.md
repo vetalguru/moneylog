@@ -6,6 +6,18 @@ All notable changes, newest first. The format follows
 
 ## [Unreleased]
 
+## [0.6.0] - 2026-12-26
+
+On Linux and Windows it installs over the old version. On Android see the name
+of the file, and first pick a folder under Settings → Copy in a file and see
+that a copy is there.
+
+- `…-android.apk` has the permanent key. It is installed beside the old app:
+  choose "I have a folder with copies" on its first screen, see that all is
+  there, then remove the old one. Later versions will install over it.
+- `…-android-debug.apk` has a key of its own again: remove the old app, install
+  this one, and choose "I have a folder with copies" on its first screen.
+
 ### Added
 
 - A family purchase paid from your own account stands in "Mine" too, marked
