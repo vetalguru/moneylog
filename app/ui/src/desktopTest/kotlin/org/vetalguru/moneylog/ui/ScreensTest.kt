@@ -8,6 +8,7 @@ import androidx.compose.ui.test.ExperimentalTestApi
 import androidx.compose.ui.test.SemanticsMatcher
 import androidx.compose.ui.test.assertIsDisplayed
 import androidx.compose.ui.test.captureToImage
+import androidx.compose.ui.test.getBoundsInRoot
 import androidx.compose.ui.test.hasContentDescription
 import androidx.compose.ui.test.hasSetTextAction
 import androidx.compose.ui.test.isRoot
@@ -680,12 +681,12 @@ class ScreensTest {
     }
 
     // What the bank would tell: a purchase typed by hand before, a known shop, a new one, a cash machine.
+    private fun line(id: String, amount: Long, words: String, mcc: Int = 0, days: Int = 0): BankLine {
+        val at = System.currentTimeMillis() - days * 86_400_000L - id.length * 1000
+        return BankLine(id, model.books.me, "my-card", at, amount, words, mcc)
+    }
+
     private fun Ui.fromBank() {
-        val now = System.currentTimeMillis()
-        fun line(id: String, amount: Long, words: String, mcc: Int = 0, days: Int = 0): BankLine {
-            val at = now - days * 86_400_000L - id.length
-            return BankLine(id, books.me, "my-card", at, amount, words, mcc)
-        }
         model.store.addBank(
             listOf(
                 line("a", -1_240_00, "Супермаркет 24", 5411),
@@ -708,6 +709,7 @@ class ScreensTest {
         onNodeWithText("Моя карта → Наличные").performScrollTo().performClick()
         waitForIdle()
         assertEquals(1, ui.inbox.size)
+        shot("phone-inbox-recorded")
         assertEquals(29_310_00L - 1_520_00 - 2_000_00, ui.books.balance(ui.books.account("my-card")!!))
         onNodeWithText("Вернуть").performClick()
         waitForIdle()
@@ -720,6 +722,23 @@ class ScreensTest {
         assertEquals(listOf("Банкомат"), ui.inbox.map { it.line.description })
         onNodeWithText("Не нужно").performClick()
         onNodeWithText("Всё разобрано.").assertIsDisplayed()
+    }
+
+    /** On the person's phone it lay over the buttons of the last purchase in sight. */
+    @Test
+    fun `what was recorded is said beside the buttons and not over them`() = phone { ui ->
+        model.store.addBank((1..9).map { line("x$it", -100_00L * it, "Место $it", 5814) })
+        ui.go(Tab.OPERATIONS)
+        ui.sorting = true
+        onAllNodesWithText("Кафе, моё").onFirst().performClick()
+        waitForIdle()
+        shot("phone-notice")
+        val notice = onNodeWithText("Записано").getBoundsInRoot()
+        for (text in listOf("Не нужно", "Иначе", "Кафе, моё")) {
+            val all = onAllNodesWithText(text)
+            for (i in all.fetchSemanticsNodes().indices) assertTrue(text, all[i].getBoundsInRoot().bottom <= notice.top)
+        }
+        assertTrue(onAllNodesWithText("Операции").onLast().getBoundsInRoot().top >= notice.bottom)
     }
 
     @Test

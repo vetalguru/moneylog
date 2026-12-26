@@ -29,6 +29,8 @@ All notable changes, newest first. The format follows
 
 ### Fixed
 
+- "Recorded, undo" stands in a row of its own and no longer hides the buttons
+  under it.
 - A purchase from before the balance was typed, brought by the bank or typed
   later, no longer lowers the balance a second time. This works for balances
   typed from this version on; for an older one use "It was different at the

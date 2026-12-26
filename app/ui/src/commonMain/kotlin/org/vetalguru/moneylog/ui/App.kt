@@ -56,16 +56,23 @@ fun MoneylogApp(ui: Ui) {
         CompositionLocalProvider(LocalUi provides ui) {
             BoxWithConstraints(Modifier.fillMaxSize().background(LocalPalette.current.background).safeDrawingPadding()) {
                 val wide = maxWidth >= WIDE
-                when {
-                    ui.isNew -> WelcomeScreen(Modifier.widthIn(max = 520.dp).align(Alignment.TopCenter))
-                    ui.guide != null -> GuideScreen(ui.guide!!, Modifier.widthIn(max = 520.dp).align(Alignment.TopCenter))
-                    wide -> CompositionLocalProvider(LocalWide provides true) { WideApp() }
-                    else -> PhoneApp()
+                val tabs = !wide && !ui.isNew && ui.guide == null
+                Column(Modifier.fillMaxSize()) {
+                    Box(Modifier.weight(1f).fillMaxWidth()) {
+                        when {
+                            ui.isNew -> WelcomeScreen(Modifier.widthIn(max = 520.dp).align(Alignment.TopCenter))
+                            ui.guide != null -> GuideScreen(ui.guide!!, Modifier.widthIn(max = 520.dp).align(Alignment.TopCenter))
+                            wide -> CompositionLocalProvider(LocalWide provides true) { WideApp() }
+                            else -> PhoneApp()
+                        }
+                    }
+                    // In a row of its own: over the screen it would hide the buttons under it.
+                    NoticeBar(Modifier.align(Alignment.CenterHorizontally))
+                    if (tabs) TabBar()
                 }
                 ui.open?.let { OperationSheet(it) }
                 ui.sortEntry?.let { SortSheet(it) }
                 ui.payment?.let { PaymentSheet(it) }
-                NoticeBar(Modifier.align(Alignment.BottomCenter).padding(bottom = if (wide) 24.dp else 88.dp))
             }
         }
     }
@@ -74,18 +81,13 @@ fun MoneylogApp(ui: Ui) {
 @Composable
 private fun PhoneApp() {
     val ui = LocalUi.current
-    Column(Modifier.fillMaxSize()) {
-        Box(Modifier.weight(1f).fillMaxWidth()) {
-            when (ui.tab) {
-                Tab.ENTRY -> EntryScreen(ui.entry, { ui.entry = it }, Modifier.fillMaxSize()) { ui.record(ui.entry) }
-                Tab.OPERATIONS -> if (ui.sorting) InboxScreen(Modifier.fillMaxSize()) else OperationsScreen(Modifier.fillMaxSize())
-                Tab.BUDGET -> BudgetScreen(Modifier.fillMaxSize())
-                Tab.FAMILY -> FamilyScreen(Modifier.fillMaxSize())
-                Tab.ACCOUNTS -> AccountsScreen(Modifier.fillMaxSize())
-                Tab.SETTINGS -> SettingsScreen(Modifier.fillMaxSize())
-            }
-        }
-        TabBar()
+    when (ui.tab) {
+        Tab.ENTRY -> EntryScreen(ui.entry, { ui.entry = it }, Modifier.fillMaxSize()) { ui.record(ui.entry) }
+        Tab.OPERATIONS -> if (ui.sorting) InboxScreen(Modifier.fillMaxSize()) else OperationsScreen(Modifier.fillMaxSize())
+        Tab.BUDGET -> BudgetScreen(Modifier.fillMaxSize())
+        Tab.FAMILY -> FamilyScreen(Modifier.fillMaxSize())
+        Tab.ACCOUNTS -> AccountsScreen(Modifier.fillMaxSize())
+        Tab.SETTINGS -> SettingsScreen(Modifier.fillMaxSize())
     }
 }
 
@@ -221,7 +223,8 @@ private fun NoticeBar(modifier: Modifier) {
         if (ui.notice === n) ui.notice = null
     }
     Row(
-        modifier.padding(horizontal = 16.dp).clip(RoundedCornerShape(16.dp)).background(p.ink).padding(start = 18.dp, end = 6.dp),
+        modifier.padding(horizontal = 16.dp, vertical = 8.dp).clip(RoundedCornerShape(16.dp)).background(p.ink)
+            .padding(start = 18.dp, end = 6.dp),
         verticalAlignment = Alignment.CenterVertically,
     ) {
         Text(n.text, color = p.onInk, modifier = Modifier.padding(vertical = 14.dp, horizontal = 0.dp).padding(end = 12.dp))
