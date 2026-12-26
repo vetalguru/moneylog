@@ -17,6 +17,9 @@ All notable changes, newest first. The format follows
 - Someone else can pay the family's loan.
 - An income has a tick for the family's share. It is on from the start; without
   it nothing is promised. A planned income remembers it.
+- Money that someone hands over, of the family or not, is no income: the
+  balance grows, and it is in no income, chart, forecast or share. It can
+  come every month, and the bank's next one from the same person is offered so.
 - Money back for a purchase is a refund and no income: it makes the purchase
   cheaper, mine or the family's. A cancellation from a bank is recognised, with
   the purchase it belongs to, and an income recorded by mistake can be turned

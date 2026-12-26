@@ -21,6 +21,17 @@ import org.vetalguru.moneylog.core.TxType
 
 enum class Mode { EXPENSE, INCOME, TRANSFER }
 
+/** What money that came in was. */
+enum class Came {
+    INCOME,
+
+    /** A shop gave it back for a purchase: the category and the bearer are the purchase's. */
+    REFUND,
+
+    /** Handed over by someone, such as another person of the family: there is more on the account, and nothing was earned. */
+    HANDED,
+}
+
 /** Who bears a purchase in the end. */
 enum class Whose { MINE, SHARED, SPLIT }
 
@@ -107,6 +118,7 @@ data class Entry(
     val category: String? = null,
     val whose: Whose = Whose.SHARED,
     val source: Source? = null,
+    /** The account a transfer goes to; of money that was [handed] over, the person it came from. */
     val target: String? = null,
     val party: String = "",
     val note: String = "",
@@ -116,8 +128,7 @@ data class Entry(
     val sharePercent: Int? = null,
     /** Whether the family gets its share of this income. Not all that comes in is earned. */
     val sharing: Boolean = true,
-    /** Not an income at all: a shop gave money back for a purchase. The category and the bearer are the purchase's. */
-    val refund: Boolean = false,
+    val came: Came = Came.INCOME,
     /** The purchase that the money came back for, if it is known. */
     val purchase: String? = null,
     /** Lines of bank statements that this operation explains. */
@@ -127,6 +138,9 @@ data class Entry(
     /** The sum was filled in, not typed: the first digit starts a new one. */
     val fresh: Boolean = false,
 ) {
+    val refund: Boolean get() = came == Came.REFUND
+    val handed: Boolean get() = came == Came.HANDED
+
     /** A key of the keypad: a digit, `00`, `,`, `+`, `=`, [CLEAR] or [BACK]. */
     fun press(key: String): Entry {
         val before = if (fresh && field == Field.AMOUNT && key.first().isDigit()) "" else value(field)
@@ -162,22 +176,30 @@ data class Entry(
             received = "",
             interest = "",
             sharing = true,
-            refund = false,
+            came = Came.INCOME,
+            target = target.takeUnless { handed },
             purchase = null,
         )
     }
 
-    /** What came in is money back for a purchase, or an income after all. A refund does not repeat. */
-    fun asRefund(on: Boolean): Entry {
-        if (on == refund) return this
-        val bearer = if (whose == Whose.SPLIT) Whose.SHARED else whose
-        val from = source.takeUnless { on && it is Source.Someone }
-        return copy(refund = on, category = null, purchase = null, own = "", whose = bearer, source = from, every = Every.ONCE)
+    /** Tells what came in. A refund does not repeat, and only an income comes from a person straight into common money. */
+    fun asCame(c: Came): Entry {
+        if (c == came) return this
+        return copy(
+            came = c,
+            category = null,
+            purchase = null,
+            own = "",
+            whose = if (whose == Whose.SPLIT) Whose.SHARED else whose,
+            source = source.takeUnless { c != Came.INCOME && it is Source.Someone },
+            target = null,
+            every = if (c == Came.REFUND) Every.ONCE else every,
+        )
     }
 
     /** The per cent of this income that goes to the family; zero where there is nothing to choose. */
     fun share(books: Books): Int {
-        val mine = mode == Mode.INCOME && !refund && sourceAccount(books)?.book == books.mine
+        val mine = mode == Mode.INCOME && came == Came.INCOME && sourceAccount(books)?.book == books.mine
         return if (mine) sharePercent ?: books.sharePercent else 0
     }
 
@@ -236,7 +258,11 @@ data class Entry(
         val ready = Planner(this, books, rules, newId)
         when (mode) {
             Mode.EXPENSE -> ready.expense()
-            Mode.INCOME -> if (refund) ready.refund() else ready.income()
+            Mode.INCOME -> when (came) {
+                Came.INCOME -> ready.income()
+                Came.REFUND -> ready.refund()
+                Came.HANDED -> ready.handed()
+            }
             Mode.TRANSFER -> ready.transfer()
         }
     } catch (e: NotYet) {
@@ -248,7 +274,7 @@ data class Entry(
         date = date,
         mode = mode,
         source = source,
-        target = target,
+        target = target.takeUnless { handed },
         whose = if (whose ==
             Whose.SPLIT
         ) {
@@ -264,6 +290,7 @@ data class Entry(
         private const val RATE_DIGITS = 4
         private const val MOST_DIGITS = 8
         private const val PERCENT = 100
+        private const val GIVEN = "s:given:"
 
         /** Opens a recorded operation for a change. Null when only its deletion makes sense. */
         fun of(halves: List<Tx>, books: Books): Entry? {
@@ -328,7 +355,7 @@ data class Entry(
             val got = lines.singleOrNull { it.second.acc.isAccount }?.second ?: return null
             return copy(
                 mode = Mode.INCOME,
-                refund = true,
+                came = Came.REFUND,
                 purchase = halves.first().settles,
                 category = of.acc.id,
                 whose = if (book == books.mine) Whose.MINE else Whose.SHARED,
@@ -340,6 +367,7 @@ data class Entry(
 
         private fun Entry.transfer(t: Tx, books: Books): Entry? {
             if (t.pair != null || t.payer.isNotEmpty()) return repaid(books.operation(t.id), books)
+            giver(t)?.let { return handed(t, it, books) }
             val from = t.lines.singleOrNull { it.amount < 0 } ?: return null
             val to = t.lines.singleOrNull { it.amount > 0 } ?: return null
             if (books.account(from.acc.id) == null || books.account(to.acc.id) == null) return null
@@ -350,6 +378,22 @@ data class Entry(
                 source = Source.From(from.acc.id),
                 target = to.acc.id,
                 rate = rate(from.amount, from.value, from.currency),
+            )
+        }
+
+        /** Who handed this money over; null when it is another operation. */
+        internal fun giver(t: Tx): String? =
+            t.takeIf { it.type == TxType.TRANSFER }?.lines?.find { it.acc.key.startsWith(GIVEN) }?.acc?.key?.removePrefix(GIVEN)
+
+        private fun Entry.handed(t: Tx, giver: String, books: Books): Entry? {
+            val got = t.lines.singleOrNull { it.acc.isAccount } ?: return null
+            return copy(
+                mode = Mode.INCOME,
+                came = Came.HANDED,
+                amount = typed(got.amount, got.currency),
+                source = Source.From(got.acc.id),
+                target = giver.takeIf { books.person(it) != null },
+                rate = rate(got.amount, got.value, got.currency),
             )
         }
 
@@ -454,6 +498,14 @@ private class Planner(private val e: Entry, private val books: Books, private va
             .flatMap { it.lines }.filter { it.acc == back }.sumOf { it.value }
         val owed = books.claim(Claim.BACK, books.me) + before
         return Plan.Ready(listOf(rules.refundShared(facts, to, category, amount, owed, e.purchase)))
+    }
+
+    /** More on the account and nothing else: no income, no share, no debt paid. */
+    fun handed(): Plan {
+        val amount = e.total(books) ?: not(Missing.AMOUNT)
+        val to = account((e.source as? Source.From ?: not(Missing.SOURCE)).account)
+        nothingPassed()
+        return Plan.Ready(listOf(rules.handed(facts, to, amount, e.target ?: Acc.SOMEONE, rate())))
     }
 
     // Its share went to the family by a transfer of its own, which would be left with nothing to pay.

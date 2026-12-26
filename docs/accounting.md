@@ -70,10 +70,13 @@ each one was.
    day itself the bank's time decides; a purchase typed by hand counts as made
    after it.
 
-10. A loan is an account below zero. A payment of it is two records: the
+10. Money that someone hands me, of the family or not, is no income: the account
+    has more, and nothing is shared, owed or paid back by it. A debt of
+    the family is closed only by a transfer from the common money.
+11. A loan is an account below zero. A payment of it is two records: the
     interest, which is spending, and the rest, a transfer that makes the debt
     smaller. If I or someone else pays a family loan, the family owes us both.
-11. Money put aside for a purchase does not move. It is a mark that less of
+12. Money put aside for a purchase does not move. It is a mark that less of
     what is on the accounts is free, and it is gone when the purchase is
     recorded.
 

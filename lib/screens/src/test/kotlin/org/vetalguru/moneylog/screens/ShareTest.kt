@@ -17,7 +17,7 @@ class ShareTest {
     private fun promised() = books.claim(Claim.PLEDGE, books.me)
     private fun owed() = books.claim(Claim.BACK, books.me)
     private fun income(sum: String, category: String? = "salary") = desk.type(sum, desk.app.newEntry().inMode(Mode.INCOME)).copy(category = category)
-    private fun back(sum: String, category: String = "groceries", whose: Whose = Whose.SHARED) = desk.type(sum, desk.app.newEntry().inMode(Mode.INCOME).asRefund(true)).copy(category = category, whose = whose)
+    private fun back(sum: String, category: String = "groceries", whose: Whose = Whose.SHARED) = desk.type(sum, desk.app.newEntry().inMode(Mode.INCOME).asCame(Came.REFUND)).copy(category = category, whose = whose)
     private fun open(id: String) = Entry.of(books.operation(id), books)!!
     private fun spent(scope: Scope) = Operations.spent(books, scope, "2027-01")
 
@@ -70,7 +70,7 @@ class ShareTest {
         val to = Entry(DAY.toString(), Mode.TRANSFER, "400", source = Source.From("my-card"), target = "common-card")
         val transfer = desk.put(to)
         assertEquals(Missing.SHARE_PASSED, desk.missing(open(id).copy(sharing = false)))
-        assertEquals(Missing.SHARE_PASSED, desk.missing(open(id).asRefund(true).copy(category = "car", whose = Whose.MINE)))
+        assertEquals(Missing.SHARE_PASSED, desk.missing(open(id).asCame(Came.REFUND).copy(category = "car", whose = Whose.MINE)))
         desk.app.record(open(id).copy(note = "a word"))
         desk.store.delete(transfer)
         desk.app.record(open(id).copy(sharing = false))
@@ -150,7 +150,7 @@ class ShareTest {
     fun `an income that was a cancellation is made right`() {
         desk.buy("500", Whose.MINE, "car")
         val id = desk.put(income("100", "other-income"))
-        desk.app.record(open(id).asRefund(true).copy(category = "car", whose = Whose.MINE))
+        desk.app.record(open(id).asCame(Came.REFUND).copy(category = "car", whose = Whose.MINE))
         assertEquals(0L, promised())
         assertEquals(400_00L, spent(Scope.MINE))
         assertEquals(1, books.operation(id).size)
@@ -158,7 +158,7 @@ class ShareTest {
 
     @Test
     fun `a refund does not wait for another day and does not repeat`() {
-        val e = income("100").copy(every = Every.MONTH).asRefund(true).copy(category = "car", date = DAY.plusDays(1).toString())
+        val e = income("100").copy(every = Every.MONTH).asCame(Came.REFUND).copy(category = "car", date = DAY.plusDays(1).toString())
         assertFalse(desk.app.isLater(e))
         desk.app.record(e)
         assertTrue(books.planned.isEmpty())

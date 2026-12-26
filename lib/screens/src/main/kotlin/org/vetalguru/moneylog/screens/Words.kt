@@ -465,6 +465,12 @@ interface Words {
     /** Money back for a purchase, beside [income]. */
     val refund: String
     val nothingShared: String
+
+    /** Money that came in and was not earned, beside [income] and [refund]. */
+    val notIncome: String
+    val aboutNotIncome: String
+    val otherGiver: String
+    val fromWhom: String
     val joined: String
     val setAside: String
     val recorded: String
@@ -519,6 +525,7 @@ interface Words {
     fun shareFor(percent: Int): String
     fun sharedOut(share: String, left: String): String
     fun refundOf(what: String): String
+    fun handedBy(person: String): String
     fun closesShare(sum: String): String
     fun closesDebt(sum: String): String
     val gift: String

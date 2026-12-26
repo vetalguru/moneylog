@@ -60,6 +60,7 @@ import org.vetalguru.moneylog.core.Amounts
 import org.vetalguru.moneylog.core.Claim
 import org.vetalguru.moneylog.core.Currency
 import org.vetalguru.moneylog.screens.Budget
+import org.vetalguru.moneylog.screens.Came
 import org.vetalguru.moneylog.screens.Catalog
 import org.vetalguru.moneylog.screens.Effect
 import org.vetalguru.moneylog.screens.Entry
@@ -362,7 +363,7 @@ private fun Sources(e: Entry, onChange: (Entry) -> Unit) {
                 onChange(ui.model.pickSource(e, s))
             }, Modifier.widthIn(min = 82.dp, max = 120.dp), if (mine) p.mineText else p.sharedText, if (mine) p.mineSoft else p.sharedSoft)
         }
-        for (person in ui.books.people.filter { it.id != ui.books.mine && !e.refund }) {
+        for (person in ui.books.people.filter { it.id != ui.books.mine && e.came == Came.INCOME }) {
             Someone(person, e, onChange, Modifier.widthIn(min = 82.dp, max = 120.dp))
         }
     }
@@ -386,8 +387,9 @@ private fun ColumnScope.Income(e: Entry, onChange: (Entry) -> Unit, plan: Plan) 
     val p = LocalPalette.current
     Sum(e, onChange)
     Hint(e, onChange, "")
-    Segments(listOf(false to w.income, true to w.refund), e.refund, { onChange(e.asRefund(it)) })
+    Segments(listOf(Came.INCOME to w.income, Came.REFUND to w.refund, Came.HANDED to w.notIncome), e.came, { onChange(e.asCame(it)) })
     if (e.refund) return Refund(e, onChange)
+    if (e.handed) return Handed(e, onChange)
     val someone = e.source as? Source.Someone
     if (someone == null) Categories(e, income = true, p.mineText, p.mineSoft) { onChange(e.copy(category = it)) }
     Sources(e, onChange)
@@ -450,6 +452,25 @@ private fun Refund(e: Entry, onChange: (Entry) -> Unit) {
     }
     Sources(e, onChange)
     if (e.needsRate(ui.books)) RateRow(e, onChange)
+}
+
+/** Nothing was earned: only which account has more now, and from whom. */
+@Composable
+private fun Handed(e: Entry, onChange: (Entry) -> Unit) {
+    val ui = LocalUi.current
+    val w = ui.words
+    val p = LocalPalette.current
+    Sources(e, onChange)
+    if (e.sourceAccount(ui.books)?.book == ui.books.mine) {
+        Quiet(w.fromWhom)
+        val others: List<Person?> = ui.books.people.filter { it.id != ui.books.mine } + null
+        Tiles(others, 3) { person, m ->
+            val pick = { onChange(e.copy(target = person?.id)) }
+            Choice(person?.name ?: w.otherGiver, e.target == person?.id, pick, m, p.mineText, p.mineSoft)
+        }
+    }
+    if (e.needsRate(ui.books)) RateRow(e, onChange)
+    Quiet(w.aboutNotIncome)
 }
 
 @Composable

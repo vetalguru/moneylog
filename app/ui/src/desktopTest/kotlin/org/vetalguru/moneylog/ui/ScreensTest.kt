@@ -56,6 +56,7 @@ import org.vetalguru.moneylog.core.TxType
 import org.vetalguru.moneylog.screens.Accounts
 import org.vetalguru.moneylog.screens.AppModel
 import org.vetalguru.moneylog.screens.Budget
+import org.vetalguru.moneylog.screens.Came
 import org.vetalguru.moneylog.screens.Catalog
 import org.vetalguru.moneylog.screens.Entry
 import org.vetalguru.moneylog.screens.Goals
@@ -776,6 +777,33 @@ class ScreensTest {
     }
 
     @Test
+    fun `money from someone of the family is no income`() = phone { ui ->
+        model.store.addBank(listOf(line("a", 5_000_00, "Від: Марія", 4829)))
+        val income = Budget(ui.books, false, LocalDate.now().toString().take(7)).usualIncome
+        val card = ui.books.balance(ui.books.account("my-card")!!)
+        ui.go(Tab.OPERATIONS)
+        ui.sorting = true
+        onNodeWithText("Что это было?").performClick()
+        onNodeWithText("Не доход").performClick()
+        onNodeWithText("Доля в семью 40%").assertDoesNotExist()
+        onNodeWithText("Maria").performScrollTo().performClick()
+        shot("phone-handed")
+        onNodeWithText("Записать").performClick()
+        waitForIdle()
+        assertEquals(card + 5_000_00, ui.books.balance(ui.books.account("my-card")!!))
+        assertEquals(income, Budget(ui.books, false, LocalDate.now().toString().take(7)).usualIncome)
+        ui.sorting = false
+        shot("phone-handed-list")
+        onNodeWithText("Не доход, Maria, Моя карта", substring = true).assertIsDisplayed()
+        // The next one from her waits with the answer.
+        model.store.addBank(listOf(line("bb", 700_00, "Від: Марія", 4829)))
+        ui.sorting = true
+        onNodeWithText("Не доход: Maria").performClick()
+        waitForIdle()
+        assertTrue(ui.inbox.isEmpty())
+    }
+
+    @Test
     fun `purchases from the bank on a computer`() = runDesktopComposeUiTest(width = 1280, height = 820) {
         val ui = started()
         ui.fromBank()
@@ -873,8 +901,10 @@ class ScreensTest {
             fits("phone-$language-income")
             ui.entry = ui.entry.copy(sharing = false)
             fits("phone-$language-income-mine")
-            ui.entry = ui.entry.asRefund(true).copy(category = "car")
+            ui.entry = ui.entry.asCame(Came.REFUND).copy(category = "car")
             fits("phone-$language-refund")
+            ui.entry = ui.entry.asCame(Came.HANDED)
+            fits("phone-$language-handed")
             ui.entry = Entry(ui.entry.date, Mode.TRANSFER, "4400", source = Source.From("my-card"), target = "envelope-usd", received = "100")
             fits("phone-$language-transfer")
             ui.go(Tab.OPERATIONS)

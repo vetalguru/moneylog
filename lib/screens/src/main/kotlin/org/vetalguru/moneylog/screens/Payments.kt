@@ -77,6 +77,8 @@ class Payments(private val books: Books) {
             category = b.category,
             whose = Whose.entries.find { it.word == b.whose } ?: Whose.MINE,
             sharing = b.mode != Mode.INCOME.word || b.whose != Whose.MINE.word,
+            // An income into an account always has a category; what is handed over has none.
+            came = if (b.mode == Mode.INCOME.word && b.category == null && b.person == null) Came.HANDED else Came.INCOME,
             source = source,
             target = b.target,
             party = b.party,

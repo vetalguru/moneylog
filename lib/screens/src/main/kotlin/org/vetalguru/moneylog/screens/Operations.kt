@@ -140,7 +140,7 @@ object Operations {
             },
             account = main?.let { books.account(it.acc.id)?.name }.orEmpty(),
             target = to.takeIf { from != null }?.let { books.account(it.acc.id)?.name }.orEmpty(),
-            someone = if (main == null || payer != books.mine) books.person(payer)?.name.orEmpty() else "",
+            someone = if (main == null || payer != books.mine) books.person(Entry.giver(t) ?: payer)?.name.orEmpty() else "",
             amount = if (split && scope != Scope.ALL) kotlin.math.abs(scoped) else main?.let { kotlin.math.abs(it.amount) } ?: bare,
             currency = if (split && scope != Scope.ALL) Currency.BASE else main?.currency ?: Currency.BASE,
             income = from == null && to != null,

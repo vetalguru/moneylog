@@ -13,7 +13,8 @@ package org.vetalguru.moneylog.core
  * - `s:back:<person>`   the family owes the person for purchases;
  * - `s:pledge:<person>` the person has not yet passed on their share of an income;
  * - `s:borrow:<person>` the person spent common money on themselves;
- * - `s:given:<person>`  what the person has put into the family in all.
+ * - `s:given:<person>`  what the person has put into the family in all; with
+ *   someone else's name in a person's own book, what they handed to that person.
  *
  * They are never set off against each other: the history keeps each one.
  */
@@ -38,6 +39,9 @@ value class Acc(val key: String) {
         fun category(id: String) = Acc("c:$id")
         fun claim(kind: Claim, person: String) = Acc("s:${kind.key}:$person")
         fun given(person: String) = Acc("s:given:$person")
+
+        /** Stands for a person in [given] when it is nobody of the family, or was not said. */
+        const val SOMEONE = "someone"
 
         /** The other side of an account's first balance. */
         val OPENING = Acc("s:opening")

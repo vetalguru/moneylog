@@ -5,6 +5,8 @@ import org.vetalguru.moneylog.core.Acc
 import org.vetalguru.moneylog.core.Claim
 import org.vetalguru.moneylog.core.Currency
 import org.vetalguru.moneylog.core.Line
+import org.vetalguru.moneylog.core.Tx
+import org.vetalguru.moneylog.core.TxType
 
 /**
  * All operations as a table for a spreadsheet: one row for each line of
@@ -26,7 +28,7 @@ class Csv private constructor(private val decimal: Char) {
                             t.date,
                             if (t.book == books.mine) w.mine else w.shared,
                             w.type(t.type),
-                            place(books, l, w),
+                            place(books, t, l, w),
                             sum(l.amount, l.currency),
                             l.currency.name,
                             sum(l.value, Currency.BASE),
@@ -44,9 +46,12 @@ class Csv private constructor(private val decimal: Char) {
 
     private fun sum(minor: Long, c: Currency) = Entry.typed(minor, c).replace(',', decimal)
 
-    private fun place(books: Books, l: Line, w: Words): String {
+    private fun place(books: Books, t: Tx, l: Line, w: Words): String {
         if (l.acc.isAccount) return books.account(l.acc.id)?.name ?: l.acc.id
         if (l.acc.isCategory) return Catalog.name(books, l.acc.id)
+        if (t.type == TxType.TRANSFER && !l.acc.key.startsWith("s:back:")) {
+            return w.handedBy(Entry.giver(t)?.let(books::person)?.name.orEmpty())
+        }
         val person = books.people.find { p -> l.acc.key.endsWith(":${p.id}") }?.name.orEmpty()
         return when (l.acc.key.split(':')[1]) {
             Claim.BACK.key -> w.familyOwes(person)

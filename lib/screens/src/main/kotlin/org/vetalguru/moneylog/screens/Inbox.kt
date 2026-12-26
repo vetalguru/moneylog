@@ -165,7 +165,20 @@ class Inbox(private val books: Books, private val zone: ZoneId = ZoneId.systemDe
     /** Filled in as a new operation, whatever it looks like. */
     fun fresh(l: BankLine): Entry = (new(l).on(l) as Guess.New).entry
 
-    private fun new(l: BankLine): Guess = refund(l) ?: earnedOrSpent(l)
+    private fun new(l: BankLine): Guess = handed(l) ?: refund(l) ?: earnedOrSpent(l)
+
+    /** Money under this name was no income the last time it came. */
+    private fun handed(l: BankLine): Guess? {
+        val name = place(l.description).takeIf { l.amount > 0 && it.isNotEmpty() } ?: return null
+        val before = books.operations.find { t ->
+            place(t.party) == name && (t.type == TxType.INCOME || t.type == TxType.REFUND || Entry.giver(t) != null)
+        } ?: return null
+        val e = Entry.of(books.operation(before.id), books)?.takeIf { it.handed } ?: return null
+        val currency = books.account(l.account)!!.currency
+        val rate = if (currency == Currency.BASE) "" else Accounts.lastRate(books, currency)
+        val next = Entry(day(l), Mode.INCOME, sum(l), came = Came.HANDED, target = e.target, source = Source.From(l.account))
+        return Guess.New(next.copy(party = l.description.take(PARTY), rate = rate), known = true)
+    }
 
     /**
      * The bank calls it a cancellation, or it came from a shop where money
@@ -184,7 +197,7 @@ class Inbox(private val books: Books, private val zone: ZoneId = ZoneId.systemDe
         val base = Entry(
             date = day(l),
             mode = Mode.INCOME,
-            refund = true,
+            came = Came.REFUND,
             purchase = purchase?.id,
             amount = sum(l),
             source = Source.From(l.account),

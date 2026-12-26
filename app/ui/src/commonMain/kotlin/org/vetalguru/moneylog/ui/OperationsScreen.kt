@@ -104,7 +104,10 @@ private fun OperationLine(r: OperationRow, onClick: () -> Unit) {
 }
 
 internal fun sum(r: OperationRow, w: Words) = (if (r.income) "+" else "") + w.money(r.amount, r.currency)
-internal fun name(r: OperationRow, w: Words) = r.title.ifEmpty { w.type(r.type) }
+internal fun name(r: OperationRow, w: Words) = r.title.ifEmpty { kind(r, w) }
+
+// Money that was handed over is kept as a transfer with one account.
+internal fun kind(r: OperationRow, w: Words) = if (r.type == TxType.TRANSFER && r.income) w.notIncome else w.type(r.type)
 internal fun whose(r: OperationRow, w: Words) = when (r.whose) {
     Whose.MINE -> w.mine
     Whose.SHARED -> w.shared
@@ -126,7 +129,7 @@ internal fun payer(r: OperationRow) = listOf(r.someone, if (r.target.isEmpty()) 
 }.joinToString(", ")
 
 private fun details(r: OperationRow, w: Words, whose: Boolean = true) = listOf(
-    if (r.type == TxType.EXPENSE || r.title.isEmpty()) "" else w.type(r.type),
+    if (r.type == TxType.EXPENSE || r.title.isEmpty()) "" else kind(r, w),
     r.category.takeIf { it != r.title }.orEmpty(),
     if (whose || r.whose == Whose.SPLIT) whose(r, w) else "",
     payer(r),

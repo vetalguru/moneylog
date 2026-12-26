@@ -205,6 +205,20 @@ class Rules(private val me: String, private val mine: String, private val family
         return listOf(tx(f, from.book, TxType.TRANSFER, lines))
     }
 
+    /**
+     * Money that came in and is no income: from someone else of the
+     * family, a debt that a friend gave back, my own from an account that is
+     * not here.
+     * [giver] is a person of the family or [Acc.SOMEONE]. Nothing that is owed
+     * changes by it.
+     */
+    fun handed(f: Facts, to: AccountRef, amount: Long, giver: String = Acc.SOMEONE, rate: Rate = Rate.BASE): List<Tx> {
+        val value = worth(to, check(amount), rate)
+        val from = if (to.book == family) Acc.SOMEONE else giver
+        val lines = listOf(Line(to.acc, amount, to.currency, value), Line(Acc.given(from), -value))
+        return listOf(tx(f, to.book, TxType.TRANSFER, lines))
+    }
+
     /** I pay off a part of the family's debt to a bank from my own money: the family owes it to me. */
     fun repayShared(f: Facts, from: AccountRef, loan: AccountRef, amount: Long): List<Tx> {
         check(amount)

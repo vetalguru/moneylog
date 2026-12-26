@@ -233,7 +233,7 @@ private fun Table(rows: List<OperationRow>, modifier: Modifier) {
                 TableRow(Modifier.clickable(role = Role.Button) { ui.open = r }.padding(vertical = 11.dp)) {
                     Cell(w.day(r.date), 0.9f)
                     Cell(name(r, w), 2f, bold = true)
-                    Cell(r.category.ifEmpty { w.type(r.type) }, 1.4f)
+                    Cell(r.category.ifEmpty { kind(r, w) }, 1.4f)
                     Cell(
                         returns.ifEmpty { whose(r, w) },
                         1.2f,

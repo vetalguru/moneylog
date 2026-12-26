@@ -20,6 +20,7 @@ import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import org.vetalguru.moneylog.client.Books
 import org.vetalguru.moneylog.core.Currency
+import org.vetalguru.moneylog.screens.Came
 import org.vetalguru.moneylog.screens.Catalog
 import org.vetalguru.moneylog.screens.Effect
 import org.vetalguru.moneylog.screens.Entry
@@ -142,7 +143,11 @@ private fun guessText(e: Entry, w: Words): String {
     val from = e.sourceAccount(books)?.name.orEmpty()
     return when (e.mode) {
         Mode.TRANSFER -> "$from → ${e.targetAccount(books)?.name.orEmpty()}"
-        Mode.INCOME -> if (e.refund) w.refundOf(bought(e, books, w)) else "${w.income}: ${Catalog.name(books, e.category!!)}"
+        Mode.INCOME -> when (e.came) {
+            Came.INCOME -> "${w.income}: ${Catalog.name(books, e.category!!)}"
+            Came.REFUND -> w.refundOf(bought(e, books, w))
+            Came.HANDED -> listOfNotNull(w.notIncome, e.target?.let(books::person)?.name).joinToString(": ")
+        }
         Mode.EXPENSE -> bought(e, books, w)
     }
 }
