@@ -26,6 +26,7 @@ import org.vetalguru.moneylog.core.Extra
 import org.vetalguru.moneylog.core.Loan
 import org.vetalguru.moneylog.core.LoanKind
 import org.vetalguru.moneylog.screens.Catalog
+import org.vetalguru.moneylog.screens.Count
 import org.vetalguru.moneylog.screens.Entry
 import org.vetalguru.moneylog.screens.Keypad
 import org.vetalguru.moneylog.screens.LoanView
@@ -43,6 +44,7 @@ internal fun LoansPart(book: String, tone: Color) {
     Title(w.loans)
     for (v in all) LoanCard(v, tone) { open = v.account }
     SmallButton(w.newLoan, { open = ui.model.guide.make(ReadyAccount("", AccountType.LOAN), book) }, Modifier.fillMaxWidth())
+    SmallButton(w.count.calculators, { ui.counting = Count.LOAN }, Modifier.fillMaxWidth())
     open?.let { a -> LoanSheet(a) { open = null } }
 }
 

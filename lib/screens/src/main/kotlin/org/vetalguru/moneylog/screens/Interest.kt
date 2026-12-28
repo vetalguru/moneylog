@@ -81,7 +81,10 @@ data class Interest(
             Catalog.accounts(books).filter { it.book == a.book && it.currency == a.currency && (it.id == a.id || !fits(it)) }
                 .sortedBy { it.id == a.id }
 
-        /** Of bank interest 18% and 5% go to the state; government bonds are free of it. */
-        fun usualTax(a: Account): String = if (a.type == AccountType.DEPOSIT) "23" else "0"
+        /** Of bank interest 18% of income tax and 5% of the military levy go to the state. */
+        const val BANK_TAX = "23"
+
+        /** Government bonds are free of both. */
+        fun usualTax(a: Account): String = if (a.type == AccountType.DEPOSIT) BANK_TAX else "0"
     }
 }

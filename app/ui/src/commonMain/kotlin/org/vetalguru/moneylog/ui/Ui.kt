@@ -10,11 +10,15 @@ import java.time.YearMonth
 import org.vetalguru.moneylog.client.Books
 import org.vetalguru.moneylog.client.Goal
 import org.vetalguru.moneylog.screens.AppModel
+import org.vetalguru.moneylog.screens.BondDraft
+import org.vetalguru.moneylog.screens.Count
+import org.vetalguru.moneylog.screens.DepositDraft
 import org.vetalguru.moneylog.screens.Entry
 import org.vetalguru.moneylog.screens.Folders
 import org.vetalguru.moneylog.screens.Goals
 import org.vetalguru.moneylog.screens.Inbox
 import org.vetalguru.moneylog.screens.InboxItem
+import org.vetalguru.moneylog.screens.LoanDraft
 import org.vetalguru.moneylog.screens.OperationRow
 import org.vetalguru.moneylog.screens.Payment
 import org.vetalguru.moneylog.screens.Scope
@@ -133,6 +137,14 @@ class Ui(val model: AppModel, val host: Host) {
 
     /** A goal that is being bought. */
     var buying: Goal? by mutableStateOf(null)
+
+    /** The calculators are open, at this one. */
+    var counting: Count? by mutableStateOf(null)
+
+    /** What is typed there, kept until the app is closed. */
+    var loanDraft by mutableStateOf(LoanDraft())
+    var depositDraft by mutableStateOf(DepositDraft())
+    var bondDraft by mutableStateOf(BondDraft())
 
     /** The list of what the bank knows is open. */
     var sorting by mutableStateOf(false)
@@ -270,6 +282,7 @@ class Ui(val model: AppModel, val host: Host) {
 
     /** One step back inside the app. False when there is nowhere to go. */
     fun back(): Boolean = when {
+        counting != null -> true.also { counting = null }
         payment != null -> true.also { payment = null }
         buying != null -> true.also { buying = null }
         guide != null -> model.guide.back() || true.also { model.guide.close() }

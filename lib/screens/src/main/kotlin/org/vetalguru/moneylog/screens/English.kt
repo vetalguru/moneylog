@@ -517,6 +517,7 @@ object English : Words {
     override fun interestLeft(sum: String) = "Interest still to pay: $sum"
     override fun whatIfSooner(day: String, saved: String) = "Paid off by $day, and you save $saved"
     override fun whatIfSmaller(sum: String, saved: String) = "The payment becomes $sum, and you save $saved"
+    override val count: CountWords = EnglishCount
     override fun percentYear(percent: String) = "$percent% a year"
     override fun purchaseThen(name: String, day: String) = "$name by $day"
 

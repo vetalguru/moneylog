@@ -6,6 +6,18 @@ All notable changes, newest first. The format follows
 
 ## [Unreleased]
 
+### Added
+
+- Calculators, under Accounts and beside the loans. They only count: nothing
+  goes into the records.
+  - A loan: the payment, what it costs in all, and the real yearly rate with
+    the fees and the insurance.
+  - A deposit: what is left after tax when the interest is paid at the end,
+    every month, or added to the deposit, with money added every month too.
+  - Bonds: what is paid now and what comes back, the coupon inside the price,
+    and the yield to maturity. Ukrainian government bonds are counted without
+    tax, others with it.
+
 ## [0.6.0] - 2026-12-26
 
 On Linux and Windows it installs over the old version. On Android see the name

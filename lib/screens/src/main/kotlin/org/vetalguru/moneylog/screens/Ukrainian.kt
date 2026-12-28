@@ -516,6 +516,7 @@ object Ukrainian : Words {
     override fun interestLeft(sum: String) = "На відсотки ще піде $sum"
     override fun whatIfSooner(day: String, saved: String) = "Погасиш до $day і заощадиш $saved"
     override fun whatIfSmaller(sum: String, saved: String) = "Платіж стане $sum, заощадиш $saved"
+    override val count: CountWords = UkrainianCount
     override fun percentYear(percent: String) = "$percent% річних"
     override fun purchaseThen(name: String, day: String) = "$name до $day"
 

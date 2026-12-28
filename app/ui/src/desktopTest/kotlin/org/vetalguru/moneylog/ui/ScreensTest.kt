@@ -35,6 +35,7 @@ import java.time.YearMonth
 import javax.imageio.ImageIO
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
+import org.junit.Assert.assertSame
 import org.junit.Assert.assertTrue
 import org.junit.Test
 import org.vetalguru.moneylog.client.Account
@@ -58,6 +59,7 @@ import org.vetalguru.moneylog.screens.AppModel
 import org.vetalguru.moneylog.screens.Budget
 import org.vetalguru.moneylog.screens.Came
 import org.vetalguru.moneylog.screens.Catalog
+import org.vetalguru.moneylog.screens.Count
 import org.vetalguru.moneylog.screens.Entry
 import org.vetalguru.moneylog.screens.Goals
 import org.vetalguru.moneylog.screens.Mode
@@ -370,6 +372,72 @@ class ScreensTest {
                 assertEquals(1, Goals(model.books, false, today).bought.size)
             }
         }
+    }
+
+    @Test
+    fun `the calculators count and record nothing`() {
+        for (language in listOf("ru", "uk", "en")) for (width in listOf(360, 1280)) ScreensTest().calculators(language, width)
+    }
+
+    private fun calculators(language: String, width: Int) = runDesktopComposeUiTest(width = width, height = 1900) {
+        model.language = language
+        started()
+        val w = Words.of(language)
+        val before = model.books
+        val today = LocalDate.now()
+        val ui = Ui(model, host)
+        setContent { MoneylogApp(ui) }
+        fun type(label: String, text: String) = onNodeWithContentDescription(label).performScrollTo().performTextReplacement(text)
+        fun shows(text: String) = onNodeWithText(text, substring = true).performScrollTo().assertIsDisplayed()
+        ui.go(Tab.ACCOUNTS)
+        onNodeWithText(w.count.calculators).performScrollTo().performClick()
+        waitForIdle()
+        type(w.count.putSum, "100000")
+        type(w.percentAYear, "14")
+        onNodeWithText(w.count.payoutAdded).performScrollTo().performClick()
+        type(w.count.topUpMonthly, "5000")
+        whole("count-$language-$width-deposit")
+        val deposit = ui.depositDraft.offer(today)!!
+        shows(w.money(deposit.total))
+        shows(w.count.taxOfIt(w.money(deposit.taxed)))
+
+        onNodeWithText(w.count.loanWord).performScrollTo().performClick()
+        type(w.count.loanSum, "50000")
+        type(w.percentAYear, "0")
+        type(w.count.feeMonthly, "2")
+        whole("count-$language-$width-loan")
+        assertEquals(12_000_00L, ui.loanDraft.offer(today)!!.cost)
+        shows(w.count.feesOfIt(w.money(12_000_00)))
+        onNodeWithText(w.equalParts).performScrollTo().performClick()
+        type(w.percentAYear, "30")
+        onNodeWithText(w.allPayments).performScrollTo().performClick()
+        whole("count-$language-$width-loan-payments")
+
+        onNodeWithText(w.type(AccountType.BOND)).performScrollTo().performClick()
+        type(w.count.bondPrice, "1024")
+        type(w.count.howMany, "10")
+        type(w.count.couponRate, "16")
+        onNodeWithText(w.count.pickDay).performScrollTo().performClick()
+        onNodeWithText("${today.year + 2}").performClick()
+        whole("count-$language-$width-day")
+        onNodeWithText("15").performClick()
+        waitForIdle()
+        val bond = ui.bondDraft.offer(today)!!
+        assertEquals(today.year + 2 to 15, bond.end.year to bond.end.dayOfMonth)
+        shows(w.count.earned(w.money(bond.gain)))
+        onNodeWithText(w.allPayments).performScrollTo().performClick()
+        whole("count-$language-$width-bonds")
+        onNodeWithText(w.count.otherBonds).performScrollTo().performClick()
+        shows(w.count.otherBondsText)
+        assertTrue(ui.bondDraft.offer(today)!!.gain < bond.gain)
+
+        assertSame("nothing goes into the books", before, model.books)
+        assertTrue(ui.back())
+        waitForIdle()
+        assertEquals(null, ui.counting)
+        ui.counting = Count.BONDS
+        waitForIdle()
+        shows(w.money(ui.bondDraft.offer(today)!!.paid))
     }
 
     @Test
@@ -851,6 +919,20 @@ class ScreensTest {
                 val high = t.multiParagraph.didExceedMaxLines || t.multiParagraph.height > t.size.height + 1
                 t.layoutInput.text.text.takeIf { wide || high }
             }
+    }
+
+    /** [fits], and no word goes on in the next line. */
+    private fun ComposeUiTest.whole(name: String) {
+        fits(name)
+        val broken = onAllNodes(SemanticsMatcher.keyIsDefined(SemanticsActions.GetTextLayoutResult), useUnmergedTree = true)
+            .fetchSemanticsNodes().mapNotNull { n ->
+                val found = mutableListOf<TextLayoutResult>()
+                n.config[SemanticsActions.GetTextLayoutResult].action?.invoke(found)
+                val t = found.firstOrNull() ?: return@mapNotNull null
+                val text = t.layoutInput.text.text
+                text.takeIf { (0 until t.lineCount - 1).any { line -> t.getLineEnd(line).let { text[it - 1].isLetter() && text[it].isLetter() } } }
+            }
+        assertEquals("$name: broken", emptyList<String>(), broken)
     }
 
     private fun ComposeUiTest.fits(name: String) {

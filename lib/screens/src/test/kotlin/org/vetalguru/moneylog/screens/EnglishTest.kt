@@ -34,9 +34,11 @@ class EnglishTest {
 
     @Test
     fun `no language lacks a word or borrows one`() {
-        fun texts(w: Words) = Words::class.java.methods.filter { it.parameterCount == 0 && it.returnType == String::class.java }
+        fun texts(c: Class<*>, w: Any) = c.methods.filter { it.parameterCount == 0 && it.returnType == String::class.java }
             .associate { it.name to it.invoke(w) as String }
-        val all = Words.languages.associate { (code, _) -> code to texts(Words.of(code)) }
+        val all = Words.languages.associate { (code, _) ->
+            code to texts(Words::class.java, Words.of(code)) + texts(CountWords::class.java, Words.of(code).count)
+        }
         for ((code, t) in all) assertTrue(code, t.values.none { it.isBlank() })
         assertTrue(all.getValue("en").values.none { s -> s.any { it in '\u0400'..'\u04FF' } })
         assertTrue(all.getValue("ru").values.none { s -> s.any { it in "іїєґ" } })

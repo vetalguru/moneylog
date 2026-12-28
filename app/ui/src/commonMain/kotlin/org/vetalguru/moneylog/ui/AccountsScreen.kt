@@ -3,6 +3,7 @@ package org.vetalguru.moneylog.ui
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
@@ -25,6 +26,7 @@ import org.vetalguru.moneylog.core.Currency
 import org.vetalguru.moneylog.core.Rate
 import org.vetalguru.moneylog.core.TxType
 import org.vetalguru.moneylog.screens.Accounts
+import org.vetalguru.moneylog.screens.Count
 import org.vetalguru.moneylog.screens.Entry
 import org.vetalguru.moneylog.screens.Interest
 import org.vetalguru.moneylog.screens.Keypad
@@ -50,6 +52,7 @@ fun AccountsScreen(modifier: Modifier = Modifier) {
             if (book != null) BookCard(book, name, tone) { open = it }
         }
         RatesCard()
+        SmallButton(w.count.calculators, { ui.counting = Count.DEPOSIT }, Modifier.fillMaxWidth())
         val closed = ui.books.accounts.filter { it.closed }
         if (closed.isNotEmpty()) {
             Card {

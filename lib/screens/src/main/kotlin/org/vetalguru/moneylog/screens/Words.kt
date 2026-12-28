@@ -404,6 +404,9 @@ interface Words {
     /** What an account of this kind is for. */
     fun about(t: AccountType): String
 
+    /** What the calculators say. */
+    val count: CountWords
+
     // The year
     val year: String
     val onlyThisMonth: String

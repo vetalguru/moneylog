@@ -31,10 +31,12 @@ import java.time.format.TextStyle
 import org.vetalguru.moneylog.client.Every
 
 private const val WEEK = 7
+private const val YEARS = 5
 
 /**
  * A month of days; the week starts on Monday. With [onRepeat] it also asks
- * how often it comes again; a tap on a day ends it.
+ * how often it comes again; a tap on a day ends it. With [years] a day
+ * years ahead is a few taps away.
  */
 @Composable
 fun DayPicker(
@@ -42,6 +44,7 @@ fun DayPicker(
     onClose: () -> Unit,
     every: Every = Every.ONCE,
     onRepeat: ((Every) -> Unit)? = null,
+    years: Boolean = false,
     onPick: (String) -> Unit,
 ) {
     val ui = LocalUi.current
@@ -53,6 +56,10 @@ fun DayPicker(
         if (onRepeat != null) {
             Heading(w.repeat)
             Tiles(Every.entries, 2) { x, m -> Choice(w.every(x).replaceFirstChar { it.uppercase() }, x == every, { onRepeat(x) }, m) }
+        }
+        if (years) {
+            val now = YearMonth.now().year
+            Tiles((now until now + YEARS).toList(), YEARS) { y, m -> Choice("$y", y == month.year, { month = month.withYear(y) }, m) }
         }
         Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
             Arrow("back", "‹") { month = month.minusMonths(1) }

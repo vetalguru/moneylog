@@ -27,8 +27,9 @@ tests on every change of `main`.
 
 Status: purchases, the family's debts, monobank, statements from a file,
 limits, planned payments with reminders, the plan of a year, charts,
-currencies, coins, deposits, goals, loans and a forecast for a year work; it
-speaks Russian, Ukrainian and English. What changed:
+currencies, coins, deposits, goals, loans, a forecast for a year and
+calculators of loans, deposits and bonds work; it speaks Russian, Ukrainian
+and English. What changed:
 [`CHANGELOG.md`](CHANGELOG.md).
 
 ## Install

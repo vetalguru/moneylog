@@ -73,6 +73,7 @@ fun MoneylogApp(ui: Ui) {
                 ui.open?.let { OperationSheet(it) }
                 ui.sortEntry?.let { SortSheet(it) }
                 ui.payment?.let { PaymentSheet(it) }
+                ui.counting?.let { CountSheet(it) }
             }
         }
     }

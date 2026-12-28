@@ -80,6 +80,24 @@ each one was.
     what is on the accounts is free, and it is gone when the purchase is
     recorded.
 
+## Calculators
+
+They only count; nothing they show is recorded.
+
+- **Yearly rate**: the one compounded rate at which all that goes away equals
+  all that comes, by days of a 365-day year. It is the equation of the annual
+  percentage rate in the EU's consumer credit rules, on which the National
+  Bank's method for the real rate of a loan is based.
+- **A loan** is counted by months, a twelfth of the yearly rate each. The real
+  rate takes in the fee at once, the monthly one and the insurance.
+- **A deposit** brings interest from the day after the money comes to the day
+  before it is given back (Civil Code, article 1061), by days of a 365-day
+  year. Tax is 18% and the military levy 5%, kept by the bank; the field can
+  be changed when the law does.
+- **Government bonds** are free of both, their coupons come every 182 days (or
+  91, 364), and a coupon is the yearly rate divided by the number of coupons in
+  a year. Others pay by months, and their coupons and discount are taxed.
+
 ## Amounts
 
 Whole numbers of the smallest unit (kopecks, cents, satoshi). Each line has

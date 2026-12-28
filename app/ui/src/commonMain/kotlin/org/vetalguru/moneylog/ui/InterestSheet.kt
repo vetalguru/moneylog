@@ -54,16 +54,21 @@ fun InterestSheet(a: Account, onClose: () -> Unit) {
     }
 }
 
+/** A day to be picked; none yet when [date] is null. [years] offers the years to come at once. */
 @Composable
-private fun Day(name: String, date: LocalDate, onPick: (LocalDate) -> Unit) {
+internal fun Day(name: String, date: LocalDate?, years: Boolean = false, onPick: (LocalDate) -> Unit) {
     var picking by remember { mutableStateOf(false) }
     Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
         Quiet(name)
         Spacer(Modifier.weight(1f))
-        DayButton(date.toString()) { picking = true }
+        if (date == null) {
+            SmallButton(LocalUi.current.words.count.pickDay, { picking = true })
+        } else {
+            DayButton(date.toString()) { picking = true }
+        }
     }
     if (picking) {
-        DayPicker(date.toString(), { picking = false }) {
+        DayPicker((date ?: LocalDate.now()).toString(), { picking = false }, years = years) {
             onPick(LocalDate.parse(it))
             picking = false
         }
