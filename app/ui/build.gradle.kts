@@ -40,5 +40,8 @@ tasks.withType<Test>().configureEach {
         events("failed")
     }
     // Pictures of the screens, for a look at them: CI keeps them.
-    systemProperty("moneylog.screenshots", layout.buildDirectory.dir("screenshots").get().asFile.path)
+    val pictures = layout.buildDirectory.dir("screenshots")
+    systemProperty("moneylog.screenshots", pictures.get().asFile.path)
+    // So a run that Gradle takes from its cache has them too.
+    outputs.dir(pictures).withPropertyName("pictures")
 }
