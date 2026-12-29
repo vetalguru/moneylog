@@ -467,10 +467,16 @@ jobs:
         run: |
           ./gradlew -p app :android:assembleDebug
           ./gradlew -p lib :screens:testClasses
-      - name: The released 0.2.0, whose records have to move here
+      - name: The released versions, whose records have to move here
         run: |
-          curl -fsSL -o /tmp/old.apk https://github.com/vetalguru/moneylog/releases/download/v0.2.0/moneylog-0.2.0-android-debug.apk
-          echo "c3e2e6f306c65672fab6693cc69d27de43edb74fcb4b0b7f69e3ea321476fad4  /tmp/old.apk" | sha256sum -c
+          for v in 0.2.0 0.5.0 0.6.0; do
+            curl -fsSL -o "/tmp/$v.apk" "https://github.com/vetalguru/moneylog/releases/download/v$v/moneylog-$v-android-debug.apk"
+          done
+          sha256sum -c <<'E'
+          c3e2e6f306c65672fab6693cc69d27de43edb74fcb4b0b7f69e3ea321476fad4  /tmp/0.2.0.apk
+          a52826c74d26beb7615598f9308927140b4f6b9f5083a0961f51b8cb886ef53d  /tmp/0.5.0.apk
+          325e16c52b4e56268c6db1ccfdd36777bd570d83c70e22cf1a4246ae68b69621  /tmp/0.6.0.apk
+          E
       - name: A person with a phone
         uses: reactivecircus/android-emulator-runner@v2
         with:
@@ -480,7 +486,7 @@ jobs:
           profile: pixel_6
           emulator-options: -no-window -no-audio -no-boot-anim -no-snapshot -gpu swiftshader_indirect
           disable-animations: true
-          script: python3 .github/scripts/e2e-phone.py "$(ls app/android/build/outputs/apk/debug/*.apk)" /tmp/phone /tmp/old.apk
+          script: python3 .github/scripts/e2e-phone.py "$(ls app/android/build/outputs/apk/debug/*.apk)" /tmp/phone /tmp/0.2.0.apk /tmp/0.5.0.apk /tmp/0.6.0.apk
       - name: Put the pictures on a branch
         if: always() && github.event_name == 'push'
         env:

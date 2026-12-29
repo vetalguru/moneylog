@@ -1,0 +1,72 @@
+account my-card | Моя карта | CARD UAH closed=false | 17540132
+account common-card | Общая карта | CARD UAH closed=false | 460000
+account envelope-uah | Конверт ₴ | CASH UAH closed=false | 0
+account my-cash | Наличные | CASH UAH closed=false | 500000
+account envelope-usd | Конверт $ | CASH USD closed=false | 10000
+account envelope-eur | Конверт € | CASH EUR closed=false | 0
+account savings | Savings | DEPOSIT UAH closed=false | 1000000
+account bonds | Bonds | BOND UAH closed=false | 0
+account btc | Bitcoin | CRYPTO BTC closed=false | 0
+account gone | Old card | CARD UAH closed=true | 0
+account loan0 | Loan 0 | LOAN UAH closed=false | -3600000
+account loan1 | Loan 1 | LOAN UAH closed=false | -3600000
+person Alex back 121450 pledge 5600000 open {old-7=1600000, old-9=1600000, old-11=1600000, old-13=800000}
+person Maria back 30000 pledge 0 open {}
+share 40
+operation 2027-01-15 TRANSFER Maria |  | a:my-card 500000 UAH 500000, s:given:someone -500000 UAH -500000
+operation 2027-01-15 REFUND  |  | a:my-card 9500 UAH 9500, s:back:old-2 -9500 UAH -9500
+operation 2027-01-15 REFUND  |  | c:cafe -9500 UAH -9500, s:back:old-2 9500 UAH 9500
+operation 2027-01-15 INCOME  |  | a:my-card 70000 UAH 70000, c:salary -70000 UAH -70000
+operation 2027-01-15 OPENING  |  | a:loan1 -3600000 UAH -3600000, s:opening 3600000 UAH 3600000
+operation 2027-01-15 OPENING  |  | a:loan0 -3600000 UAH -3600000, s:opening 3600000 UAH 3600000
+operation 2027-01-15 TRANSFER  |  | a:my-card -1000000 UAH -1000000, a:savings 1000000 UAH 1000000
+operation 2027-01-15 TRANSFER  |  | a:common-card -440000 UAH -440000, a:envelope-usd 10000 USD 440000
+operation 2027-01-15 TRANSFER  |  | a:my-card -500000 UAH -500000, a:my-cash 500000 UAH 500000
+operation 2027-01-15 EXPENSE  |  | a:my-card -124000 UAH -124000, c:groceries 38050 UAH 38050, s:back:old-2 85950 UAH 85950
+operation 2027-01-15 EXPENSE  |  | c:groceries 85950 UAH 85950, s:back:old-2 -85950 UAH -85950
+operation 2027-01-15 EXPENSE Market |  | c:groceries 30000 UAH 30000, s:back:old-4 -30000 UAH -30000
+operation 2027-01-15 EXPENSE  |  | a:my-card -45000 UAH -45000, s:back:old-2 45000 UAH 45000
+operation 2027-01-15 EXPENSE  |  | c:groceries 45000 UAH 45000, s:back:old-2 -45000 UAH -45000
+operation 2027-01-15 INCOME  |  | a:my-card 2000000 UAH 2000000, c:salary -2000000 UAH -2000000, s:pledge:old-2 -800000 UAH -800000, s:given:old-2 800000 UAH 800000
+operation 2027-01-15 INCOME  |  | s:pledge:old-2 800000 UAH 800000, s:given:old-2 -800000 UAH -800000
+operation 2026-12-10 EXPENSE Крамниця «Ромашка» | note 2026-12 | a:my-card -123456 UAH -123456, c:groceries 123456 UAH 123456
+operation 2026-12-02 INCOME  |  | a:my-card 4000000 UAH 4000000, c:salary -4000000 UAH -4000000, s:pledge:old-2 -1600000 UAH -1600000, s:given:old-2 1600000 UAH 1600000
+operation 2026-12-02 INCOME  |  | s:pledge:old-2 1600000 UAH 1600000, s:given:old-2 -1600000 UAH -1600000
+operation 2026-11-10 EXPENSE Крамниця «Ромашка» | note 2026-11 | a:my-card -123456 UAH -123456, c:groceries 123456 UAH 123456
+operation 2026-11-02 INCOME  |  | a:my-card 4000000 UAH 4000000, c:salary -4000000 UAH -4000000, s:pledge:old-2 -1600000 UAH -1600000, s:given:old-2 1600000 UAH 1600000
+operation 2026-11-02 INCOME  |  | s:pledge:old-2 1600000 UAH 1600000, s:given:old-2 -1600000 UAH -1600000
+operation 2026-10-10 EXPENSE Крамниця «Ромашка» | note 2026-10 | a:my-card -123456 UAH -123456, c:groceries 123456 UAH 123456
+operation 2026-10-02 INCOME  |  | a:my-card 4000000 UAH 4000000, c:salary -4000000 UAH -4000000, s:pledge:old-2 -1600000 UAH -1600000, s:given:old-2 1600000 UAH 1600000
+operation 2026-10-02 INCOME  |  | s:pledge:old-2 1600000 UAH 1600000, s:given:old-2 -1600000 UAH -1600000
+operation 2026-10-01 OPENING  |  | a:common-card 900000 UAH 900000, s:opening -900000 UAH -900000
+operation 2026-10-01 OPENING  |  | a:my-card 5000000 UAH 5000000, s:opening -5000000 UAH -5000000
+spent 2026-10 MINE {groceries=123456}
+spent 2026-10 SHARED {}
+budget 2026-10 false limit null carried 0
+budget 2026-10 true limit null carried 0
+spent 2026-11 MINE {groceries=123456}
+spent 2026-11 SHARED {}
+budget 2026-11 false limit null carried 0
+budget 2026-11 true limit null carried 0
+spent 2026-12 MINE {groceries=123456}
+spent 2026-12 SHARED {}
+budget 2026-12 false limit null carried 0
+budget 2026-12 true limit null carried 0
+spent 2027-01 MINE {groceries=38050}
+spent 2027-01 SHARED {cafe=-9500, groceries=160950}
+budget 2027-01 false limit 800000 carried 0
+budget 2027-01 true limit 1200000 carried 0
+payment 2027-01-18 expense 29900 Internet
+payment 2027-01-24 transfer 287860 
+payment 2027-01-24 transfer 312643 
+loan Loan 0 owed 3600000 of 4800000 ends 2028-02-24 interest 430036
+loan Loan 1 owed 3600000 of 4800000 ends 2028-02-24 interest 416250
+goal GoalBody(name=Bike, price=2800000, currency=UAH, by=2027-05-01, monthly=300000, order=0, link=, bought=null) saved 150000 picture /9j/AQID
+bank file-9164618169d3c076fdb89c4b11bb5ddb 1800004361000 -123456 Магазин «Ромашка» skip=false sorted=false
+bank m2 1799991000000 70000 Alex skip=true sorted=false
+bank m1 1799990000000 -9500 Coffee skip=false sorted=false
+bank file-1dd793ddd8d3c019922bdf8b66251876 1799949903000 -9500 Кав'ярня & Ко skip=false sorted=false
+bank file-55882edfdacc229e0b1d3c059fe4a50c 1799949903000 -9500 Кав'ярня & Ко skip=false sorted=false
+bank file-a8621127ca3ebf879f9a344bb5c16c75 1799834400000 -43210 Online shop skip=false sorted=false
+to sort 5
+dollar RateOn(rate=41.5, date=2027-01-15)

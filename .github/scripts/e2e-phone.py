@@ -5,9 +5,9 @@ A made-up person starts with no server, records a purchase, connects a
 server, records another with no network, and sees what "a computer" (the
 same model the desktop app runs, lib/screens ComputerSideTest) recorded.
 Then the same with a WebDAV folder in place of the server. At the end the
-records of the released 0.2.0 move to this version by its folder of copies.
+records of the released versions move to this one by their folder of copies.
 
-  e2e-phone.py <the .apk> <folder for pictures> <the .apk of 0.2.0>
+  e2e-phone.py <the .apk> <folder for pictures> <the .apk of 0.2.0> <later released .apk>...
 """
 import os
 import re
@@ -16,7 +16,7 @@ import sys
 import time
 import xml.etree.ElementTree as ET
 
-APK, SHOTS, OLD = sys.argv[1:4]
+APK, SHOTS, OLD, *LATER = sys.argv[1:]
 APP = "org.vetalguru.moneylog.debug"
 # The machine that runs the emulator, as the emulator sees it.
 SERVER = "http://10.0.2.2:8090"
@@ -351,6 +351,43 @@ if int(adb("shell", "getprop", "ro.build.version.sdk")) >= 30:
     for sum in ("₴450", "₴95", "₴120"):
         find(sum)
     shot("8-from-the-copy")
+
+    # Later releases, in English: a copy, the old app away, this one in its place.
+    for n, later in enumerate(LATER):
+        adb("uninstall", APP)
+        adb("shell", "rm", "-rf", "/sdcard/Documents/copies")
+        adb("shell", "mkdir", "-p", "/sdcard/Documents/copies")
+        adb("install", later)
+        start()
+        find("Let's start", wait=60)
+        write("Your name", "Alex")
+        tap("Start")
+        find("What an account is")
+        for button in ("Next", "Next", "Start using the app"):
+            reach(button)
+            tap(button)
+            time.sleep(1)
+        find("Enter the amount")
+        buy("450", "Groceries", "Family", "Save, family owes you ₴450")
+        buy("95", "Eating out", "Mine", "Save")
+        tap("History")
+        tap("Settings")
+        reach("Choose a folder")
+        tap("Choose a folder")
+        pick_folder()
+        find("Documents/copies")
+        shot(f"10-release-{n}")
+        adb("uninstall", APP)
+        adb("install", APK)
+        start()
+        tap("I have a folder with copies", wait=60)
+        pick_folder()
+        tap("History")
+        find("₴450")
+        find("₴95")
+        tap("Family", last=True)
+        find("Family owes Alex")
+        shot(f"10-from-release-{n}")
 
     # The released 0.2.0 spoke Russian on such a phone. Its key is another
     # one, so it is removed first, as a person has to do.
