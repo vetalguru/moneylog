@@ -20,6 +20,9 @@ All notable changes, newest first. The format follows
   sorted or were skipped, another sum, an operation that the bank does not
   have, a balance that was typed wrong. It only looks; the balance changes
   when it is typed.
+- Sort can go from the oldest purchase on. When months are brought at once,
+  that is the order in which the family's share and what it repays come out
+  right.
 
 ### Changed
 

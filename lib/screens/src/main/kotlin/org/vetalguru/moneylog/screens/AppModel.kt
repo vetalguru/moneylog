@@ -271,6 +271,13 @@ class AppModel(
     /** It is to come: recording it makes a plan and no operation. */
     fun isLater(e: Entry): Boolean = e.id == null && !e.refund && LocalDate.parse(e.date) > today()
 
+    /** The bank's lines are sorted as they happened, not from the newest back. */
+    var oldestFirst: Boolean
+        get() = prefs[OLDEST_FIRST] != null
+        set(on) {
+            prefs[OLDEST_FIRST] = if (on) "1" else null
+        }
+
     // --- What the bank knows ---------------------------------------------
 
     /**
@@ -514,6 +521,7 @@ class AppModel(
         const val LANGUAGE = "language"
         const val THEME = "theme"
         const val LAST_SOURCE = "last_source"
+        const val OLDEST_FIRST = "oldest_first"
         const val WHOSE = "whose_"
         const val COPY_FOLDER = "copy_folder"
         const val COPY_AT = "copy_at"

@@ -461,6 +461,9 @@ interface Words {
     val alreadyRecorded: String
     val sureText: String
     val sortLater: String
+    val newestFirst: String
+    val oldestFirst: String
+    val oldestFirstText: String
     val whichOne: String
     val thisOne: String
     val anotherOne: String

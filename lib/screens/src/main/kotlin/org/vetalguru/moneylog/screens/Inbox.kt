@@ -46,8 +46,12 @@ class Inbox(private val books: Books, private val zone: ZoneId = ZoneId.systemDe
     private val matches by lazy { Matches(books, waiting.filter { operation(it) == null }) { LocalDate.parse(day(it)) } }
     private val transfers by lazy { transfers() }
 
-    /** Newest first. A transfer that stands in two statements is one item. */
-    fun items(): List<InboxItem> {
+    /**
+     * Newest first, or as it happened with [oldestFirst]: then an income is
+     * there before its share is passed on, and a family purchase before the
+     * money for it. A transfer that stands in two statements is one item.
+     */
+    fun items(oldestFirst: Boolean = false): List<InboxItem> {
         val shown = HashSet<String>()
         val all = waiting.mapNotNull { l ->
             if (l.id in shown) return@mapNotNull null
@@ -56,7 +60,7 @@ class Inbox(private val books: Books, private val zone: ZoneId = ZoneId.systemDe
             g.other()?.let { shown += it.id }
             InboxItem(l, day(l), g.on(l))
         }
-        return afterPurchases(all)
+        return if (oldestFirst) all.asReversed().sortedBy { it.line.at } else afterPurchases(all)
     }
 
     // Money that a shop gave back stands under its purchase: once that is recorded, it is known whose it was.

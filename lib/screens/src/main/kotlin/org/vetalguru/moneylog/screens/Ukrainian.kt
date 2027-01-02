@@ -329,6 +329,10 @@ object Ukrainian : Words {
     override val sureText = "Сума й день збіглися з уже записаним: це ті самі операції у виписці банку."
     override val sortLater =
         "Ще завантажуються старі покупки. Перекази між своїми рахунками краще розбирати, коли завантажаться обидва."
+    override val newestFirst = "Спершу нові"
+    override val oldestFirst = "Спершу старі"
+    override val oldestFirstText =
+        "Якщо назбиралося багато, почни зі старих: тоді частка в сім’ю й повернення порахуються правильно."
     override val whichOne = "Це одна з них?"
     override val thisOne = "Це вона"
     override val anotherOne = "Інша, записати"

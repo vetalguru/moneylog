@@ -34,6 +34,9 @@ import org.vetalguru.moneylog.screens.Plan
 import org.vetalguru.moneylog.screens.Whose
 import org.vetalguru.moneylog.screens.Words
 
+/** Fewer than these are sorted in any order. */
+private const val FEW = 10
+
 /** What the bank knows and the books do not: each line is recorded, joined or set aside with a tap. */
 @Composable
 fun InboxScreen(modifier: Modifier = Modifier) {
@@ -43,6 +46,10 @@ fun InboxScreen(modifier: Modifier = Modifier) {
         item { Title(w.sort) }
         if (ui.inbox.isEmpty()) item { Quiet(w.sortedAll) }
         if (ui.inbox.isNotEmpty() && ui.bank.links.any { it.isLoading }) item { Quiet(w.sortLater) }
+        if (ui.inbox.size > FEW) {
+            item { Segments(listOf(false to w.newestFirst, true to w.oldestFirst), ui.oldestFirst, ui::sortFrom) }
+            if (!ui.oldestFirst) item { Quiet(w.oldestFirstText) }
+        }
         val sure = Inbox.sure(ui.inbox)
         if (sure.size > 1) {
             item {

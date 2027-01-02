@@ -328,6 +328,10 @@ object English : Words {
     override val sureText = "The sum and the day are those of what is saved already: the same in the bank's statement."
     override val sortLater =
         "Older purchases are still loading. Sort transfers between your own accounts when both are here."
+    override val newestFirst = "Newest first"
+    override val oldestFirst = "Oldest first"
+    override val oldestFirstText =
+        "When there are many, start with the oldest: then the family's share and what it repays come out right."
     override val whichOne = "Is it one of these?"
     override val thisOne = "This one"
     override val anotherOne = "Another one, save it"

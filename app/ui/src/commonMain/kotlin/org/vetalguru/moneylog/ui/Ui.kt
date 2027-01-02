@@ -103,7 +103,9 @@ class Ui(val model: AppModel, val host: Host) {
         private set
     var guide by mutableStateOf(model.guide.step)
         private set
-    var inbox: List<InboxItem> by mutableStateOf(Inbox(model.books).items())
+    var inbox: List<InboxItem> by mutableStateOf(Inbox(model.books).items(model.oldestFirst))
+        private set
+    var oldestFirst by mutableStateOf(model.oldestFirst)
         private set
     var isNew by mutableStateOf(model.isNew)
         private set
@@ -159,6 +161,15 @@ class Ui(val model: AppModel, val host: Host) {
         model.changed = ::refresh
     }
 
+    private fun sorted() = Inbox(model.books).items(model.oldestFirst)
+
+    /** The order in which the bank's lines are sorted. */
+    fun sortFrom(oldest: Boolean) {
+        model.oldestFirst = oldest
+        oldestFirst = oldest
+        inbox = sorted()
+    }
+
     // From any thread: the screens see all of it at once.
     private fun refresh() = Snapshot.withMutableSnapshot {
         val started = isNew && !model.isNew
@@ -174,7 +185,7 @@ class Ui(val model: AppModel, val host: Host) {
         // An account of the entry may have been put away in the guide.
         if (guide != null && model.guide.step == null && !isNew) entry = model.newEntry()
         guide = model.guide.step
-        if (books !== before) inbox = Inbox(books).items()
+        if (books !== before) inbox = sorted()
         isNew = model.isNew
         words = words()
         language = model.language
