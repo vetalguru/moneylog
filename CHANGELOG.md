@@ -27,6 +27,10 @@ All notable changes, newest first. The format follows
   the account but started again from the first of this month, so purchases of
   the days when the app was closed could be missed.
 - A day or an account chosen while the bank was answering could be lost.
+- "Is it one of these?" came several times for one transfer between two cards
+  of one's own, when the statement of the second card was read later. Each
+  line of a bank now gets one operation, by the time of the transfer, the day
+  and the sum, and what is beyond doubt is joined with one button.
 
 ## [0.7.0] - 2026-12-29
 

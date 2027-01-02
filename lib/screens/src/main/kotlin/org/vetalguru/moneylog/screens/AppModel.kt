@@ -276,17 +276,27 @@ class AppModel(
     /**
      * The line is [operation], recorded by hand before. The bank knows the
      * exact sum and the place, so they fill in what was rounded or left
-     * out. Returns how to take it back.
+     * out. [other] is the same transfer in the other account's statement.
+     * Returns how to take it back.
      */
-    fun join(line: BankLine, operation: String): () -> Unit {
+    fun join(line: BankLine, operation: String, other: BankLine? = null): () -> Unit {
+        val lines = listOfNotNull(line, other)
         val before = books.operation(operation)
         val after = exact(line, before).map { if (it.party.isEmpty()) it.copy(party = line.description) else it }
         if (after != before) store.save(after)
-        store.saveBank(listOf(line.copy(tx = operation, skip = false)))
+        store.saveBank(lines.map { it.copy(tx = operation, skip = false) })
         return {
-            store.saveBank(listOf(line))
+            store.saveBank(lines)
             if (after != before) store.save(before)
         }
+    }
+
+    /** All that are recorded already beyond doubt. Returns how to take all of it back. */
+    fun joinSure(items: List<InboxItem>): () -> Unit {
+        val back = store.records.together {
+            Inbox.sure(items).map { (i, g) -> join(i.line, g.operation.id, g.other) }
+        }
+        return { store.records.together { back.asReversed().forEach { it() } } }
     }
 
     private fun exact(line: BankLine, halves: List<Tx>): List<Tx> {

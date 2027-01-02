@@ -135,9 +135,9 @@ class BankTest {
     }
 
     @Test
-    fun `two equal purchases are not guessed between`() {
+    fun `two equal purchases that differ are not guessed between`() {
         val a = desk.buy("95")
-        val b = desk.buy("95")
+        val b = desk.buy("95", category = "cafe")
         mono.line("uah", "a", NOON - 100, -95_00, "Coffee")
         mono.line("uah", "b", NOON, -95_00, "Coffee")
         connect()
@@ -147,6 +147,20 @@ class BankTest {
         assertEquals("one is taken, so the other is it", b, (one().guess as Guess.Recorded).operation.id)
         desk.app.join(second.line, b)
         assertTrue(items().isEmpty())
+    }
+
+    @Test
+    fun `those with nothing to tell them apart go to the lines one to one`() {
+        val all = setOf(desk.buy("95"), desk.buy("95"))
+        mono.line("uah", "a", NOON - 100, -95_00, "Coffee")
+        mono.line("uah", "b", NOON, -95_00, "Coffee")
+        mono.line("uah", "c", NOON + 100, -95_00, "Coffee")
+        time += 200
+        connect()
+        val (third, second, first) = items()
+        assertEquals(all, listOf(first, second).map { (it.guess as Guess.Recorded).operation.id }.toSet())
+        assertTrue("one more than was recorded", third.guess is Guess.New)
+        assertTrue("so it is for the person to see which", Inbox.sure(items()).isEmpty())
     }
 
     @Test

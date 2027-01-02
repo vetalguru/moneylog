@@ -325,6 +325,9 @@ object English : Words {
     override val takeStatement = "Add to Sort"
     override val monobank = "monobank"
     override val alreadyRecorded = "This seems to be recorded already:"
+    override val sureText = "The sum and the day are those of what is saved already: the same in the bank's statement."
+    override val sortLater =
+        "Older purchases are still loading. Sort transfers between your own accounts when both are here."
     override val whichOne = "Is it one of these?"
     override val thisOne = "This one"
     override val anotherOne = "Another one, save it"
@@ -609,6 +612,8 @@ object English : Words {
     override fun sinceDay(day: String) = "since $day"
     override fun bankLoading(from: String, to: String, minutes: Int) = "Loaded back to $from, going on to $to. At least $minutes min more."
     override fun bankTakes(minutes: Int) = "Loading takes at least $minutes min: the bank answers once a minute. Keep the app open."
+    override fun joinAll(count: Int) = "Join all: $count"
+    override fun joinedAll(count: Int) = "Joined: $count"
     override fun statementFound(count: Int, from: String, to: String) = (if (count == 1) "1 row" else "$count rows") + ", $from to $to"
     override fun statementUnread(count: Int) = if (count == 1) "1 row was not read" else "$count rows were not read"
     override fun statementTaken(fresh: Int, known: Int) = if (known == 0) "Added: $fresh" else "Added: $fresh, already here: $known"

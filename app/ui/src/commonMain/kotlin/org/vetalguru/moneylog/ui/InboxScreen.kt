@@ -18,6 +18,7 @@ import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
+import org.vetalguru.moneylog.client.BankLine
 import org.vetalguru.moneylog.client.Books
 import org.vetalguru.moneylog.core.Currency
 import org.vetalguru.moneylog.screens.Came
@@ -25,6 +26,7 @@ import org.vetalguru.moneylog.screens.Catalog
 import org.vetalguru.moneylog.screens.Effect
 import org.vetalguru.moneylog.screens.Entry
 import org.vetalguru.moneylog.screens.Guess
+import org.vetalguru.moneylog.screens.Inbox
 import org.vetalguru.moneylog.screens.InboxItem
 import org.vetalguru.moneylog.screens.Mode
 import org.vetalguru.moneylog.screens.OperationRow
@@ -40,6 +42,22 @@ fun InboxScreen(modifier: Modifier = Modifier) {
     LazyColumn(modifier, contentPadding = PaddingValues(16.dp), verticalArrangement = Arrangement.spacedBy(12.dp)) {
         item { Title(w.sort) }
         if (ui.inbox.isEmpty()) item { Quiet(w.sortedAll) }
+        if (ui.inbox.isNotEmpty() && ui.bank.links.any { it.isLoading }) item { Quiet(w.sortLater) }
+        val sure = Inbox.sure(ui.inbox)
+        if (sure.size > 1) {
+            item {
+                val p = LocalPalette.current
+                Card(color = p.mineSoft) {
+                    Quiet(w.sureText, color = p.ink)
+                    BigButton(
+                        w.joinAll(sure.size),
+                        { ui.took(w.joinedAll(sure.size), ui.model.joinSure(ui.inbox)) },
+                        color = p.mine,
+                        textColor = Color.White,
+                    )
+                }
+            }
+        }
         items(ui.inbox, key = { it.line.id }) { InboxCard(it) }
     }
 }
@@ -79,7 +97,7 @@ private fun InboxCard(item: InboxItem) {
             Text(sum, fontWeight = FontWeight.Bold)
         }
         when (val g = item.guess) {
-            is Guess.Recorded -> Known(item, listOf(g.operation), w.alreadyRecorded)
+            is Guess.Recorded -> Known(item, listOf(g.operation), w.alreadyRecorded, g.other)
             is Guess.Similar -> Known(item, g.operations, w.whichOne)
             is Guess.Transfer -> Fresh(item, g.entry)
             is Guess.New -> Fresh(item, g.entry)
@@ -89,7 +107,7 @@ private fun InboxCard(item: InboxItem) {
 
 /** It looks like something recorded by hand. */
 @Composable
-private fun Known(item: InboxItem, operations: List<OperationRow>, question: String) {
+private fun Known(item: InboxItem, operations: List<OperationRow>, question: String, other: BankLine? = null) {
     val ui = LocalUi.current
     val w = ui.words
     val p = LocalPalette.current
@@ -101,7 +119,7 @@ private fun Known(item: InboxItem, operations: List<OperationRow>, question: Str
                 Text(sum(r, w), fontWeight = FontWeight.SemiBold)
                 Quiet(text)
             }
-            SmallButton(w.thisOne, { ui.took(w.joined, ui.model.join(item.line, r.id)) }, color = p.mine, textColor = Color.White)
+            SmallButton(w.thisOne, { ui.took(w.joined, ui.model.join(item.line, r.id, other)) }, color = p.mine, textColor = Color.White)
         }
     }
     Others(item, ui.model.freshEntry(item), w.anotherOne)

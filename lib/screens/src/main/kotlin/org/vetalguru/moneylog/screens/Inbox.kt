@@ -14,7 +14,13 @@ import org.vetalguru.moneylog.core.TxType
 /** What a line of a bank's statement most likely is. */
 sealed interface Guess {
     /** It is recorded already. One tap joins the two, and the bank's sum goes into the operation if they differ. */
-    data class Recorded(val operation: OperationRow) : Guess
+    data class Recorded(
+        val operation: OperationRow,
+        /** Nothing else comes near: many of these can be joined with one tap. */
+        val sure: Boolean = false,
+        /** The same transfer in the other account's statement, which waits too. */
+        val other: BankLine? = null,
+    ) : Guess
 
     /** Several operations look the same, or the sum is close but not equal: the person tells which. */
     data class Similar(val operations: List<OperationRow>) : Guess
@@ -35,11 +41,10 @@ data class InboxItem(val line: BankLine, val date: String, val guess: Guess)
 class Inbox(private val books: Books, private val zone: ZoneId = ZoneId.systemDefault()) {
     private val waiting = books.bank.filter { waits(it) }
 
-    // One operation moves an account once, so one line of its statement is enough for it.
-    private val taken = books.bank.mapNotNull { l -> l.tx?.let { it to l.account } }.toSet()
     private val payments = Payments(books)
     private val coming by lazy { payments.next }
-    private val byDay = books.operations.groupBy { it.date }
+    private val matches by lazy { Matches(books, waiting.filter { operation(it) == null }) { LocalDate.parse(day(it)) } }
+    private val transfers by lazy { transfers() }
 
     /** Newest first. A transfer that stands in two statements is one item. */
     fun items(): List<InboxItem> {
@@ -48,7 +53,7 @@ class Inbox(private val books: Books, private val zone: ZoneId = ZoneId.systemDe
             if (l.id in shown) return@mapNotNull null
             val g = guess(l)
             shown += l.id
-            (g as? Guess.Transfer)?.other?.let { shown += it.id }
+            g.other()?.let { shown += it.id }
             InboxItem(l, day(l), g.on(l))
         }
         return afterPurchases(all)
@@ -69,6 +74,12 @@ class Inbox(private val books: Books, private val zone: ZoneId = ZoneId.systemDe
         val shop = place(Refunds.shop(back.description))
         val fits = purchase.account == back.account && -purchase.amount >= back.amount
         return fits && shop.isNotEmpty() && place(purchase.description) == shop
+    }
+
+    private fun Guess.other(): BankLine? = when (this) {
+        is Guess.Recorded -> other
+        is Guess.Transfer -> other
+        else -> null
     }
 
     private fun Guess.on(l: BankLine): Guess = when (this) {
@@ -96,23 +107,10 @@ class Inbox(private val books: Books, private val zone: ZoneId = ZoneId.systemDe
     // --- Recorded already ------------------------------------------------
 
     private fun recorded(l: BankLine): Guess? {
-        val d = LocalDate.parse(day(l))
-        val near = (-DAYS..DAYS).asSequence()
-            .flatMap { byDay[d.plusDays(it).toString()].orEmpty() }
-            .filter { (it.id to l.account) !in taken }
-            .mapNotNull { t -> moved(t, l.account)?.let { t to it } }
-            .filter { (t, sum) ->
-                sum > 0 == l.amount > 0 && (abs(sum - l.amount) <= slack(l) || (paid(t) && ComingModel.near(sum, l.amount)))
-            }
-            .toList()
-        val exact = near.filter { it.second == l.amount }
-        if (exact.size == 1) return Guess.Recorded(row(exact[0].first))
-        val list = exact.ifEmpty { near }
-        return if (list.isEmpty()) null else Guess.Similar(list.sortedBy { distance(it.first, l) }.take(MOST).map { row(it.first) })
+        val m = matches.of(l) ?: return matches.among(l).ifEmpty { null }?.let { all -> Guess.Similar(all.map(::row)) }
+        val other = waiting.find { it.id != l.id && it.account != l.account && matches.of(it)?.tx?.id == m.tx.id }
+        return Guess.Recorded(row(m.tx), m.sure && other?.let { matches.of(it)!!.sure } != false, other)
     }
-
-    // Confirmed by hand on a reminder, perhaps not to the kopeck.
-    private fun paid(t: Tx) = t.id.startsWith(ComingModel.PLANNED)
 
     /** The bank brought a planned payment before it was confirmed: recording the line pays it. */
     private fun planned(l: BankLine): Guess? {
@@ -126,14 +124,6 @@ class Inbox(private val books: Books, private val zone: ZoneId = ZoneId.systemDe
         return Guess.New(e.copy(date = day(l), amount = sum(l), party = e.party.ifEmpty { l.description.take(PARTY) }), known = true)
     }
 
-    private fun moved(t: Tx, account: String): Long? =
-        t.lines.filter { it.acc.isAccount && it.acc.id == account }.sumOf { it.amount }.takeIf { it != 0L }
-
-    private fun distance(t: Tx, l: BankLine) = abs(LocalDate.parse(t.date).toEpochDay() - LocalDate.parse(day(l)).toEpochDay())
-
-    // People round what they type: 450 for 449,80.
-    private fun slack(l: BankLine) = maxOf(ROUNDED, abs(l.amount) / PER_CENT)
-
     private fun row(t: Tx) = Operations.row(books, books.operation(t.id), Scope.ALL)
 
     // --- Between one's own accounts --------------------------------------
@@ -141,10 +131,7 @@ class Inbox(private val books: Books, private val zone: ZoneId = ZoneId.systemDe
     private fun transfer(l: BankLine): Guess? {
         val base = Entry(date = day(l), mode = Mode.TRANSFER, amount = sum(l), note = "")
         val here = books.account(l.account) ?: return null
-        val other = waiting.find {
-            it.account != l.account && it.amount == -l.amount && sameTime(it, l) &&
-                books.account(it.account)?.currency == here.currency
-        }
+        val other = transfers[l.id]
         if (other != null) {
             val (from, to) = if (l.amount < 0) l to other else other to l
             return Guess.Transfer(base.copy(source = Source.From(from.account), target = to.account), other)
@@ -155,9 +142,22 @@ class Inbox(private val books: Books, private val zone: ZoneId = ZoneId.systemDe
         return Guess.Transfer(base.copy(source = Source.From(l.account), target = target.id), null)
     }
 
-    private fun sameTime(a: BankLine, b: BankLine): Boolean {
-        val dayAlone = a.isDayAlone || b.isDayAlone
-        return if (dayAlone) day(a) == day(b) else abs(a.at - b.at) <= SAME_TIME
+    /** Two waiting lines that are the sides of one transfer, each way. The closest in time go together, and each line once. */
+    private fun transfers(): Map<String, BankLine> {
+        val free = waiting.filter { operation(it) == null && matches.of(it) == null && matches.among(it).isEmpty() }
+        val came = free.filter { it.amount > 0 }.groupBy { it.amount }
+        val out = HashMap<String, BankLine>()
+        free.filter { it.amount < 0 }.flatMap { a -> came[-a.amount].orEmpty().map { a to it } }
+            .filter { (a, b) -> a.account != b.account && Matches.sameTime(a, b) { LocalDate.parse(day(it)) } }
+            .filter { (a, b) -> books.account(a.account)?.currency == books.account(b.account)?.currency }
+            .sortedBy { (a, b) -> abs(a.at - b.at) }
+            .forEach { (a, b) ->
+                if (a.id !in out && b.id !in out) {
+                    out[a.id] = b
+                    out[b.id] = a
+                }
+            }
+        return out
     }
 
     // --- New -------------------------------------------------------------
@@ -219,9 +219,9 @@ class Inbox(private val books: Books, private val zone: ZoneId = ZoneId.systemDe
         val since = LocalDate.parse(until).minusDays(REFUND_DAYS).toString()
         val there = books.operations.filter { t ->
             t.type == TxType.EXPENSE && t.date in since..until && place(t.party) == name &&
-                -(moved(t, l.account) ?: 0) >= l.amount
+                -(Matches.moved(t, l.account) ?: 0) >= l.amount
         }
-        return there.find { moved(it, l.account) == -l.amount } ?: there.firstOrNull()
+        return there.find { Matches.moved(it, l.account) == -l.amount } ?: there.firstOrNull()
     }
 
     private fun earnedOrSpent(l: BankLine): Guess {
@@ -255,18 +255,17 @@ class Inbox(private val books: Books, private val zone: ZoneId = ZoneId.systemDe
 
     private fun category(t: Tx): String? = books.operation(t.id).flatMap { it.lines }.find { it.acc.isCategory }?.acc?.id
 
-    // The same shop has a number behind its name in every branch.
-    private fun place(s: String) =
-        s.lowercase().filter { it.isLetter() || it == ' ' }.split(' ').filter { it.isNotEmpty() }.joinToString(" ")
-
     private fun sum(l: BankLine) = Entry.typed(abs(l.amount), books.account(l.account)?.currency ?: Currency.BASE)
 
     companion object {
-        private const val DAYS = 3L
-        private const val MOST = 4
-        private const val ROUNDED = 100L
-        private const val PER_CENT = 100
-        private const val SAME_TIME = 15 * 60_000L
+        /** Those that one tap may join all at once. */
+        fun sure(items: List<InboxItem>): List<Pair<InboxItem, Guess.Recorded>> =
+            items.mapNotNull { i -> (i.guess as? Guess.Recorded)?.takeIf { it.sure }?.let { i to it } }
+
+        // The same shop has a number behind its name in every branch.
+        internal fun place(s: String) =
+            s.lowercase().filter { it.isLetter() || it == ' ' }.split(' ').filter { it.isNotEmpty() }.joinToString(" ")
+
         private const val PARTY = 200
         private const val REFUND_DAYS = 180L
         private val CASH_MACHINES = setOf(6010, 6011)
