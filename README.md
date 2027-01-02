@@ -84,6 +84,10 @@ The day can be changed later. An earlier one brings what is missing and
 leaves alone what you have sorted or skipped, and the balance that you typed;
 a later one takes nothing away.
 
+A jar can be an account here too, yours or the family's: what the card puts
+into it or takes out is then offered as a transfer. The bank tells only a
+jar's balance, so interest and what others put in show when you compare.
+
 "Compare with monobank" on an account tells whether the balance here agrees
 with the bank's, and if not, by how much, since when and why. The credit limit
 is left out of it. It only looks: the balance changes when you type it.

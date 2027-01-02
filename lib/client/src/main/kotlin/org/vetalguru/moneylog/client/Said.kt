@@ -74,8 +74,11 @@ data class Said(
             return bare.copy(sum = line.amount + before.sumOf { it.second })
         }
 
-        private fun times(books: Books, a: Account) =
-            books.bank.filter { it.account == a.id && it.tx != null && !it.isDayAlone }.associate { it.tx to it.at }
+        // A transfer to cash or to savings stands only in the statement of the card: that tells when it was here too.
+        private fun times(books: Books, a: Account): Map<String?, Long> {
+            val (here, there) = books.bank.filter { it.tx != null && !it.isDayAlone }.partition { it.account == a.id }
+            return there.associate { it.tx to it.at } + here.associate { it.tx to it.at }
+        }
 
         private fun moves(books: Books, a: Account): List<Pair<Tx, Long>> = books.operations(a.book)
             .filter { books.said[it.id]?.account != a.id }

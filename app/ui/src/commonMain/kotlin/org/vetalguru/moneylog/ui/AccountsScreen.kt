@@ -247,7 +247,7 @@ internal fun AccountSheet(a: Account, onClose: () -> Unit) {
             }
             onClose()
         }, enabled = name.isNotBlank() && counted != null && (!counts || known != null))
-        if (ui.bank.links.any { it.account == a.id }) SmallButton(w.check.compare, { checking = true })
+        if (ui.model.check(a) != null || ui.bank.links.any { it.account == a.id }) SmallButton(w.check.compare, { checking = true })
         if (Interest.fits(a) && before > 0) SmallButton(w.planInterest, { interest = true })
         if (ui.books.account(a.id) != null) {
             SmallButton(if (a.closed) w.reopenAccount else w.closeAccount, {

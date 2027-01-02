@@ -339,7 +339,10 @@ class AppModel(
     }
 
     /** A new operation for a line that looks like a recorded one but is not. */
-    fun freshEntry(item: InboxItem): Entry = Inbox(books).fresh(item.line)
+    fun freshEntry(item: InboxItem): Entry = inbox().fresh(item.line)
+
+    /** What waits to be sorted, with the jars that are linked. */
+    fun inbox(): Inbox = Inbox(books, jars = bank.state.jarLinks)
 
     /** Nothing to record: another bank's fee that came back, a card check. Returns how to take it back. */
     fun skip(line: BankLine): () -> Unit {
@@ -349,6 +352,7 @@ class AppModel(
 
     /** An account beside the one at the bank that fills it; null when there is none, or the bank has not said a balance. */
     fun check(a: Account): BankCheck? {
+        Jars(books, bank.state.jarLinks).check(a, bank.state.jars)?.let { return it }
         val link = bank.state.links.singleOrNull { it.account == a.id } ?: return null
         val mono = bank.state.accounts.find { it.id == link.mono } ?: return null
         return BankCheck.of(books, a, mono, link, store.bankBalances())

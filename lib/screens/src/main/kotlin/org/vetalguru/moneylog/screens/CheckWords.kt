@@ -46,12 +46,14 @@ internal object RussianCheck : CheckWords {
         Why.NOT_IN_BANK -> "Записаны, а в выписке их нет"
         Why.GAP -> "Остаток банка изменился без операции в выписке"
         Why.START -> "Разница была уже в этот день"
+        Why.JAR -> "Остальное"
     }
 
     override fun hint(w: Why) = when (w) {
         Why.NOT_IN_BANK -> "Возможно, записано дважды или не на тот счёт."
         Why.GAP -> "Так бывает, если банк отменил платёж или прислал не всё."
         Why.START -> "Остаток ввели с ошибкой, или раньше что-то не записано. Поправить его можно в счёте."
+        Why.JAR -> "О банке monobank сообщает только остаток: проценты, пополнения от других людей и прежние суммы сюда не приходят."
         else -> ""
     }
 }
@@ -80,12 +82,14 @@ internal object UkrainianCheck : CheckWords {
         Why.NOT_IN_BANK -> "Записані, а у виписці їх немає"
         Why.GAP -> "Залишок банку змінився без операції у виписці"
         Why.START -> "Різниця була вже цього дня"
+        Why.JAR -> "Решта"
     }
 
     override fun hint(w: Why) = when (w) {
         Why.NOT_IN_BANK -> "Можливо, записано двічі або не на той рахунок."
         Why.GAP -> "Так буває, якщо банк скасував платіж або надіслав не все."
         Why.START -> "Залишок ввели з помилкою, або раніше щось не записано. Виправити його можна в рахунку."
+        Why.JAR -> "Про банку monobank повідомляє лише залишок: відсотки, поповнення від інших людей і попередні суми сюди не надходять."
         else -> ""
     }
 }
@@ -114,12 +118,14 @@ internal object EnglishCheck : CheckWords {
         Why.NOT_IN_BANK -> "Saved, but not in the statement"
         Why.GAP -> "The bank's balance moved with nothing in the statement"
         Why.START -> "They differed on that day already"
+        Why.JAR -> "The rest"
     }
 
     override fun hint(w: Why) = when (w) {
         Why.NOT_IN_BANK -> "Perhaps saved twice or to another account."
         Why.GAP -> "It happens when the bank cancels a payment or has not sent everything."
         Why.START -> "The balance was typed wrong, or something before it is missing. You can correct it in the account."
+        Why.JAR -> "Of a jar monobank tells only the balance: interest, what others put in and earlier sums do not come here."
         else -> ""
     }
 }

@@ -38,7 +38,8 @@ data class InboxItem(val line: BankLine, val date: String, val guess: Guess)
  * What the bank knows and the books do not. A guess only fills in the
  * form: nothing is recorded, joined or thrown away until the person says so.
  */
-class Inbox(private val books: Books, private val zone: ZoneId = ZoneId.systemDefault()) {
+class Inbox(private val books: Books, private val zone: ZoneId = ZoneId.systemDefault(), jars: List<JarLink> = emptyList()) {
+    private val jars = Jars(books, jars)
     private val waiting = books.bank.filter { waits(it) }
 
     private val payments = Payments(books)
@@ -140,6 +141,10 @@ class Inbox(private val books: Books, private val zone: ZoneId = ZoneId.systemDe
             val (from, to) = if (l.amount < 0) l to other else other to l
             return Guess.Transfer(base.copy(source = Source.From(from.account), target = to.account), other)
         }
+        jars.account(l)?.let { jar ->
+            val (from, to) = if (l.amount < 0) here to jar else jar to here
+            return Guess.Transfer(base.copy(source = Source.From(from.id), target = to.id), null)
+        }
         if (l.mcc !in CASH_MACHINES || l.amount > 0) return null
         val cash = Catalog.accounts(books).filter { it.type == AccountType.CASH && it.currency == here.currency }
         val target = cash.firstOrNull { it.book == here.book } ?: cash.firstOrNull() ?: return null
@@ -148,7 +153,7 @@ class Inbox(private val books: Books, private val zone: ZoneId = ZoneId.systemDe
 
     /** Two waiting lines that are the sides of one transfer, each way. The closest in time go together, and each line once. */
     private fun transfers(): Map<String, BankLine> {
-        val free = waiting.filter { operation(it) == null && matches.of(it) == null && matches.among(it).isEmpty() }
+        val free = waiting.filter { jars.account(it) == null && operation(it) == null && matches.of(it) == null && matches.among(it).isEmpty() }
         val came = free.filter { it.amount > 0 }.groupBy { it.amount }
         val out = HashMap<String, BankLine>()
         free.filter { it.amount < 0 }.flatMap { a -> came[-a.amount].orEmpty().map { a to it } }

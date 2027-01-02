@@ -33,7 +33,7 @@ internal fun CheckSheet(a: Account, onClose: () -> Unit) {
         if (check.limit > 0) Quiet(c.lent(w.money(check.limit, a.currency)))
         for (why in Why.entries) Reasons(a, check, why)
         if (check.held > 0) Quiet(c.held(check.held))
-        Quiet(c.from(w.day(check.from.toString())))
+        check.from?.let { Quiet(c.from(w.day(it.toString()))) }
         if (check.of(Why.WAITING).isNotEmpty()) {
             BigButton(c.sort, {
                 onClose()
@@ -67,7 +67,7 @@ private fun Reason(a: Account, d: Difference) {
     val text = when {
         d.why == Why.SUM && line != null -> "$day, ${w.check.other(money(line.amount), money(line.amount + d.sum))}"
 
-        d.why == Why.START || d.why == Why.GAP -> day
+        d.why == Why.START || d.why == Why.JAR || d.why == Why.GAP -> day
 
         else -> listOf(day, d.operation?.let { name(it, w) } ?: line?.description.orEmpty(), money(own))
             .filter { it.isNotEmpty() }.joinToString(", ")

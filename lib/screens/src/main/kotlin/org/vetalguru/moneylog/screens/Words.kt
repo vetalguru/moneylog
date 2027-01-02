@@ -408,6 +408,7 @@ interface Words {
     val count: CountWords
     val check: CheckWords
     val between: BetweenWords
+    val jar: JarWords
 
     // The year
     val year: String

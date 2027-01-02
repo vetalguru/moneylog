@@ -5,6 +5,7 @@ import java.util.concurrent.Executor
 import org.vetalguru.moneylog.client.Mono
 import org.vetalguru.moneylog.client.MonoAccount
 import org.vetalguru.moneylog.client.MonoFeed
+import org.vetalguru.moneylog.client.MonoJar
 import org.vetalguru.moneylog.client.MonoLink
 import org.vetalguru.moneylog.client.MonoTokenException
 import org.vetalguru.moneylog.client.MonoTooSoonException
@@ -17,6 +18,8 @@ data class BankState(
     val connected: Boolean = false,
     val accounts: List<MonoAccount> = emptyList(),
     val links: List<MonoLink> = emptyList(),
+    val jars: List<MonoJar> = emptyList(),
+    val jarLinks: List<JarLink> = emptyList(),
     val running: Boolean = false,
     /** Older purchases are still on their way: one request a minute. */
     val behind: Boolean = false,
@@ -56,14 +59,39 @@ class BankModel(
 
     private fun readAccounts(key: String) {
         val time = now()
-        prefs[ACCOUNTS] = bank(key).accounts().filter { it.currency != null }.joinToString("\n") {
+        val client = bank(key).client()
+        prefs[ACCOUNTS] = client.accounts.filter { it.currency != null }.joinToString("\n") {
             listOf(it.id, it.currency!!.name, it.type, it.card, it.balance ?: "", it.limit, time).joinToString("\t")
+        }
+        val jars = client.jars.filter { it.currency != null }.map { it.copy(title = it.title.replace(blank, " ").trim(), at = time) }
+        prefs[JARS] = jars.joinToString("\n") { listOf(it.id, it.currency!!.name, it.title, it.balance, it.at).joinToString("\t") }
+        synchronized(reading) {
+            // Renamed there: the older lines of a card still have the older name.
+            write(jarLinks().map { l -> jars.find { it.id == l.jar }?.let { l.copy(titles = l.titles + it.title) } ?: l })
         }
     }
 
+    /** What goes into this jar and out of it is a transfer to [account] and from it; null stops it. */
+    fun linkJar(jar: String, account: String?) {
+        synchronized(reading) {
+            val title = state.jars.find { it.id == jar }?.title
+            val before = jarLinks().find { it.jar == jar }
+            val others = jarLinks().filter { it.jar != jar }
+            write(if (account == null) others else others + JarLink(jar, account, before?.titles.orEmpty() + listOfNotNull(title)))
+        }
+        refresh { it }
+    }
+
+    @JvmName("writeJars")
+    private fun write(links: List<JarLink>) {
+        prefs[JAR_LINKS] = links.joinToString("\n") { (listOf(it.jar, it.account) + it.titles).joinToString("\t") }
+    }
+
+    private fun jarLinks() = rows(JAR_LINKS).map { JarLink(it[0], it[1], it.drop(2).toSet()) }
+
     /** Forgets the token. What has come from the bank stays. */
     fun disconnect() {
-        listOf(TOKEN, ACCOUNTS, LINKS).forEach { prefs[it] = null }
+        listOf(TOKEN, ACCOUNTS, LINKS, JARS, JAR_LINKS).forEach { prefs[it] = null }
         refresh { it.copy(problem = null) }
     }
 
@@ -93,18 +121,26 @@ class BankModel(
     fun tick() {
         val token = prefs[TOKEN] ?: return
         val time = now()
-        if (!behind(state.links) || state.running || time - asked in 0 until (if (state.problem == null) PAUSE else MonoFeed.FRESH)) return
+        if (!(behind(state.links) || isOld()) || state.running || time - asked in 0 until (if (state.problem == null) PAUSE else MonoFeed.FRESH)) return
         asked = time
         ask { step(token) }
     }
 
     // The person may choose another day or account while the bank is answering: then the answer counts for nothing, and it is asked again.
     private fun step(token: String) {
-        // The limit may change, and up to 0.7 it was not kept: a look a day, in place of a statement.
-        if (state.accounts.any { a -> state.links.any { it.mono == a.id } && now() - a.at > DAY }) return readAccounts(token)
+        if (isOld()) return readAccounts(token)
         val asked = state.links
         val read = MonoFeed(store, bank(token), now).step(asked)
         synchronized(reading) { if (kept() == asked) write(read) }
+    }
+
+    // A limit may change, and up to 0.7 neither it nor the jars were kept: a look a day, in place of a
+    // statement. A jar has no statement, so its balance is asked for more often.
+    private fun isOld(): Boolean {
+        val time = now()
+        val used = state.jars.filter { j -> state.jarLinks.any { it.jar == j.id } }
+        return prefs[JARS] == null || used.any { time - it.at > QUARTER } ||
+            state.accounts.any { a -> state.links.any { it.mono == a.id } && time - a.at > DAY }
     }
 
     private fun ask(block: () -> Unit) {
@@ -140,6 +176,8 @@ class BankModel(
                 if (f.hasNext()) a.copy(balance = f.next().toLongOrNull(), limit = f.next().toLong(), at = f.next().toLong()) else a
             },
             links = links,
+            jars = rows(JARS).map { (id, currency, title, sum, at) -> MonoJar(id, title, Currency.of(currency), sum.toLong(), at.toLong()) },
+            jarLinks = jarLinks(),
             behind = behind(links),
         )
     }
@@ -166,8 +204,12 @@ class BankModel(
         const val TOKEN = "mono_token"
         const val ACCOUNTS = "mono_accounts"
         const val LINKS = "mono_links"
+        const val JARS = "mono_jars"
+        const val JAR_LINKS = "mono_jar_links"
+        val blank = Regex("\\s+")
         const val MS = 1000L
         const val PAUSE = 60L
         const val DAY = 86_400L
+        const val QUARTER = 21_600L
     }
 }

@@ -32,6 +32,10 @@ All notable changes, newest first. The format follows
 - A transfer to the family that was recorded before the income it is the share
   of counted as a gift for good. The family screen shows it, and one tap makes
   it the share, so months of statements may be sorted in any order.
+- monobank's jars. Link a jar to an account of yours or of the family, or make
+  a new one with what is in it; what the card puts in and takes out is then
+  offered as a transfer. A renamed jar is still known. The jar's balance can
+  be compared too: interest and what others put in show there.
 
 ### Changed
 
@@ -49,6 +53,8 @@ All notable changes, newest first. The format follows
   of one's own, when the statement of the second card was read later. Each
   line of a bank now gets one operation, by the time of the transfer, the day
   and the sum, and what is beyond doubt is joined with one button.
+- A transfer from a card to cash or to savings on the day when the balance was
+  typed, but before it, was added to that balance once more.
 
 ## [0.7.0] - 2026-12-29
 

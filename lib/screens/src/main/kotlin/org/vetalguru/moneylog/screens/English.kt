@@ -530,6 +530,7 @@ object English : Words {
     override val count: CountWords = EnglishCount
     override val check: CheckWords = EnglishCheck
     override val between: BetweenWords = EnglishBetween
+    override val jar: JarWords = EnglishJars
     override fun percentYear(percent: String) = "$percent% a year"
     override fun purchaseThen(name: String, day: String) = "$name by $day"
 

@@ -24,6 +24,20 @@ data class MonoAccount(
     val at: Long = 0,
 )
 
+/** Savings at monobank that cards fill: the bank tells their balance and no lines. */
+data class MonoJar(
+    val id: String,
+    val title: String,
+    /** Null for a currency the books do not hold. */
+    val currency: Currency?,
+    /** What was in it at [at], in seconds. */
+    val balance: Long,
+    val at: Long = 0,
+)
+
+/** What a token opens. */
+data class MonoClient(val accounts: List<MonoAccount>, val jars: List<MonoJar>)
+
 /** monobank refused the token. */
 class MonoTokenException : IOException("monobank does not know this token")
 
@@ -35,8 +49,13 @@ class MonoTooSoonException : IOException("monobank asks to wait a minute")
  * a personal token cannot move money. Blocks: call it off the screen's thread.
  */
 class Mono(private val token: String, private val baseUrl: String = "https://api.monobank.ua", private val timeoutMs: Int = 20_000) {
-    fun accounts(): List<MonoAccount> = decode(get("/personal/client-info"), ClientInfo.serializer()).accounts.map { a ->
-        MonoAccount(a.id, codes[a.currencyCode], a.type, a.maskedPan.firstOrNull()?.takeLast(CARD_DIGITS).orEmpty(), a.balance, a.creditLimit)
+    fun client(): MonoClient {
+        val info = decode(get("/personal/client-info"), ClientInfo.serializer())
+        val accounts = info.accounts.map { a ->
+            val card = a.maskedPan.firstOrNull()?.takeLast(CARD_DIGITS).orEmpty()
+            MonoAccount(a.id, codes[a.currencyCode], a.type, card, a.balance, a.creditLimit)
+        }
+        return MonoClient(accounts, info.jars.orEmpty().map { MonoJar(it.id, it.title, codes[it.currencyCode], it.balance ?: 0) })
     }
 
     /**
@@ -93,7 +112,10 @@ class Mono(private val token: String, private val baseUrl: String = "https://api
 }
 
 @Serializable
-private data class ClientInfo(val accounts: List<AccountInfo> = emptyList())
+private data class ClientInfo(val accounts: List<AccountInfo> = emptyList(), val jars: List<JarInfo>? = null)
+
+@Serializable
+private data class JarInfo(val id: String, val title: String = "", val currencyCode: Int, val balance: Long? = null)
 
 @Serializable
 private data class AccountInfo(

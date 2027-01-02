@@ -991,6 +991,51 @@ class ScreensTest {
         }
     }
 
+    /** Jars of savings: one becomes a new account of the family, and what the card puts in is a transfer to it. */
+    @Test
+    fun `the bank's jars`() {
+        for (language in listOf("ru", "uk", "en")) ScreensTest().jars(language)
+    }
+
+    private fun jars(language: String) {
+        val jars = """[{"id":"j1","title":"На отпуск","currencyCode":980,"balance":1250000,"goal":5000000},
+            {"id":"j2","title":"Ремонт","currencyCode":980,"balance":830050}]"""
+        val lines = listOf(Told(20, -500_00, "Поповнення «Ремонт»", 4829), Told(5, 900_00, "Часткове зняття банки «Ремонт»", 4829))
+        madeUpBank(lines, opening = 30_000_00, jars = jars) { jars(Words.of(language).also { model.language = language }, language) }
+    }
+
+    private fun jars(w: Words, language: String) = runDesktopComposeUiTest(width = 360, height = 1900) {
+        model.start(w, "Alex", 40, "Maria")
+        model.guide.close()
+        model.bank.connect("made up")
+        model.bank.link("a", "my-card", System.currentTimeMillis() / 1000 - 70 * 3600)
+        val ui = Ui(model, host)
+        setContent { MoneylogApp(ui) }
+        ui.go(Tab.SETTINGS)
+        onNodeWithText(w.jar.holds(w.money(8300_50, Currency.BASE))).performScrollTo().assertIsDisplayed()
+        onAllNodesWithText(w.pickAccount).onLast().performScrollTo().performClick()
+        fits("bank-$language-jar")
+        onNodeWithText(w.jar.ofFamily).performScrollTo().performClick()
+        waitForIdle()
+        val made = model.books.accounts.single { it.name == "Ремонт" }
+        assertEquals(model.books.family to 8300_50L, made.book to model.books.balance(made))
+        onNodeWithText(w.jar.isHere("Ремонт", w.money(8300_50, Currency.BASE))).performScrollTo().assertIsDisplayed()
+        fits("bank-$language-jars")
+        ui.go(Tab.OPERATIONS)
+        ui.sorting = true
+        // More than the family owes: it stays its money, and the card says so.
+        onNodeWithText("Ремонт → ${w.myCard}").assertIsDisplayed()
+        onNodeWithText(w.between.handedOver(null, w.money(900_00, Currency.BASE))).assertIsDisplayed()
+        onNodeWithText("${w.myCard} → Ремонт").assertIsDisplayed()
+        fits("bank-$language-jar-sort")
+        onNodeWithText("Ремонт → ${w.myCard}").performClick()
+        waitForIdle()
+        assertEquals(900_00L, model.books.claim(Claim.BORROW, model.books.me))
+        assertEquals("they were in that sum", 8300_50L, model.books.balance(made))
+        ui.go(Tab.FAMILY)
+        fits("bank-$language-held")
+    }
+
     /** What is here and what is at the bank, and where the difference comes from. */
     @Test
     fun `a balance beside the bank's`() {
@@ -1061,9 +1106,11 @@ class ScreensTest {
 
         // Another day for an account that is connected: months back in the calendar.
         onNodeWithText(w.change).performScrollTo().performClick()
+        fun near() = onAllNodesWithText(w.yesterday).fetchSemanticsNodes().size + onAllNodesWithText(w.today).fetchSemanticsNodes().size
+        val near = near()
         onNodeWithText(w.nearDay(today.withDayOfMonth(1).toString())).performScrollTo().performClick()
         // A statement begins on any day: yesterday is no likelier than another.
-        onNodeWithText(w.yesterday).assertDoesNotExist()
+        assertEquals(near, near())
         repeat(5) { onNodeWithContentDescription("‹").performClick() }
         fits("bank-$language-day")
         onNodeWithText("20").performClick()

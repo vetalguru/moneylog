@@ -30,6 +30,9 @@ enum class Why {
 
     /** The sums were different on the first day already. */
     START,
+
+    /** A jar, of which the bank tells no more than what is in it. */
+    JAR,
 }
 
 /** One thing that makes the books say more, or less when [sum] is below zero, than the bank. */
@@ -43,8 +46,8 @@ data class BankCheck(
     val limit: Long,
     /** The day of the bank's sum. */
     val day: LocalDate,
-    /** From this day on everything is compared. */
-    val from: LocalDate,
+    /** From this day on everything is compared; null for a jar, of which the bank tells only a sum. */
+    val from: LocalDate?,
     val differences: List<Difference>,
     /** Payments whose sum may still change. */
     val held: Int,

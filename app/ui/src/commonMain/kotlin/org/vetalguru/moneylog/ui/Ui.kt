@@ -16,7 +16,6 @@ import org.vetalguru.moneylog.screens.DepositDraft
 import org.vetalguru.moneylog.screens.Entry
 import org.vetalguru.moneylog.screens.Folders
 import org.vetalguru.moneylog.screens.Goals
-import org.vetalguru.moneylog.screens.Inbox
 import org.vetalguru.moneylog.screens.InboxItem
 import org.vetalguru.moneylog.screens.LoanDraft
 import org.vetalguru.moneylog.screens.OperationRow
@@ -103,7 +102,7 @@ class Ui(val model: AppModel, val host: Host) {
         private set
     var guide by mutableStateOf(model.guide.step)
         private set
-    var inbox: List<InboxItem> by mutableStateOf(Inbox(model.books).items(model.oldestFirst))
+    var inbox: List<InboxItem> by mutableStateOf(model.inbox().items(model.oldestFirst))
         private set
     var oldestFirst by mutableStateOf(model.oldestFirst)
         private set
@@ -161,7 +160,7 @@ class Ui(val model: AppModel, val host: Host) {
         model.changed = ::refresh
     }
 
-    private fun sorted() = Inbox(model.books).items(model.oldestFirst)
+    private fun sorted() = model.inbox().items(model.oldestFirst)
 
     /** The order in which the bank's lines are sorted. */
     fun sortFrom(oldest: Boolean) {
@@ -173,7 +172,7 @@ class Ui(val model: AppModel, val host: Host) {
     // From any thread: the screens see all of it at once.
     private fun refresh() = Snapshot.withMutableSnapshot {
         val started = isNew && !model.isNew
-        val before = books
+        val before = books to bank.jarLinks
         books = model.books
         sync = model.sync
         folder = model.folder.state
@@ -185,7 +184,7 @@ class Ui(val model: AppModel, val host: Host) {
         // An account of the entry may have been put away in the guide.
         if (guide != null && model.guide.step == null && !isNew) entry = model.newEntry()
         guide = model.guide.step
-        if (books !== before) inbox = sorted()
+        if (books !== before.first || bank.jarLinks != before.second) inbox = sorted()
         isNew = model.isNew
         words = words()
         language = model.language

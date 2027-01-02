@@ -48,6 +48,7 @@ fun BankCard() {
                 Quiet(w.bankLoading(w.day(dayOf(link.have).toString()), since, link.requests))
             }
         }
+        if (b.jars.isNotEmpty()) JarRows()
         if (b.problem == BankProblem.BAD_TOKEN) TokenForm()
         SmallButton(w.disconnect, { ui.model.bank.disconnect() })
     }
