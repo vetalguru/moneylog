@@ -409,6 +409,7 @@ interface Words {
     val check: CheckWords
     val between: BetweenWords
     val jar: JarWords
+    val clear: ClearWords
 
     // The year
     val year: String
@@ -461,7 +462,6 @@ interface Words {
     val takeStatement: String
     val monobank: String
     val alreadyRecorded: String
-    val sureText: String
     val sortLater: String
     val newestFirst: String
     val oldestFirst: String
@@ -552,8 +552,6 @@ interface Words {
     fun sinceDay(day: String): String
     fun bankLoading(from: String, to: String, minutes: Int): String
     fun bankTakes(minutes: Int): String
-    fun joinAll(count: Int): String
-    fun joinedAll(count: Int): String
     fun statementFound(count: Int, from: String, to: String): String
     fun statementUnread(count: Int): String
     fun statementTaken(fresh: Int, known: Int): String

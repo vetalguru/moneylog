@@ -324,7 +324,6 @@ object Russian : Words {
     override val takeStatement = "Добавить в «Разобрать»"
     override val monobank = "monobank"
     override val alreadyRecorded = "Похоже, это уже записано:"
-    override val sureText = "Сумма и день совпали с уже записанным: это те же операции в выписке банка."
     override val sortLater =
         "Ещё загружаются старые покупки. Переводы между своими счетами лучше разбирать, когда загрузятся оба счёта."
     override val newestFirst = "Сначала новые"
@@ -528,6 +527,7 @@ object Russian : Words {
     override val check: CheckWords = RussianCheck
     override val between: BetweenWords = RussianBetween
     override val jar: JarWords = RussianJars
+    override val clear: ClearWords = RussianClear
     override fun percentYear(percent: String) = "$percent% годовых"
     override fun purchaseThen(name: String, day: String) = "$name к $day"
 
@@ -617,8 +617,6 @@ object Russian : Words {
         "Загружены покупки с $from, дальше до $to. Ещё минимум " + plural(minutes, "минута", "минуты", "минут") + "."
     override fun bankTakes(minutes: Int) = "Загрузка займёт минимум " + plural(minutes, "минуту", "минуты", "минут") +
         ": банк отвечает раз в минуту. Приложение должно быть открыто."
-    override fun joinAll(count: Int) = "Объединить: $count"
-    override fun joinedAll(count: Int) = "Объединено: $count"
     override fun statementFound(count: Int, from: String, to: String) = plural(count, "строка", "строки", "строк") + ", с $from по $to"
     override fun statementUnread(count: Int) = "Не прочитано: " + plural(count, "строка", "строки", "строк")
     override fun statementTaken(fresh: Int, known: Int) = if (known == 0) "Добавлено: $fresh" else "Добавлено: $fresh, уже были: $known"

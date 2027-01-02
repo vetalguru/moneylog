@@ -188,7 +188,8 @@ private class Checking(
         return books.operations(a.book).filter { it.type != TxType.OPENING && it.id !in told && it.id !in books.said && !isBefore(it) }
             .mapNotNull { t ->
                 val sum = Matches.moved(t, a.id) ?: return@mapNotNull null
-                Difference(Why.NOT_IN_BANK, sum, LocalDate.parse(t.date), operation = Operations.row(books, books.operation(t.id), Scope.ALL))
+                val row = Operations.row(books, books.operation(t.id), Scope.ALL)
+                Difference(Why.NOT_IN_BANK, sum, LocalDate.parse(t.date), operation = row)
             }
     }
 

@@ -91,7 +91,8 @@ class FakeMono : ExternalResource() {
         return lines[parts[0]].orEmpty().filter { it.time in from..to }.sortedByDescending { it.time }.take(Mono.PAGE)
             .joinToString(",", "[", "]") {
                 """{"id":"${it.id}","time":${it.time},"description":"${it.description}","mcc":${it.mcc},"originalMcc":${it.mcc},""" +
-                    """"hold":${it.hold},"amount":${it.amount},"operationAmount":${it.amount},"currencyCode":980,"balance":${after[it.id]}}"""
+                    """"hold":${it.hold},"amount":${it.amount},""" +
+                    """"operationAmount":${it.amount},"currencyCode":980,"balance":${after[it.id]}}"""
             }
     }
 

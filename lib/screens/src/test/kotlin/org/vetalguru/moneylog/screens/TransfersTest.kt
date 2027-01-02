@@ -45,9 +45,9 @@ class TransfersTest {
         val left = items()
         assertEquals(3, left.size)
         for (i in left) assertEquals(of(i.line.id.replace("out", "in")), i.operation())
-        assertEquals(3, Inbox.sure(left).size)
+        assertEquals(3, desk.app.clear(left).size)
 
-        val undo = desk.app.joinSure(left)
+        val undo = desk.app.recordAll(desk.app.clear(left))
         assertTrue(items().isEmpty())
         assertEquals(3, books.operations.count { it.type == TxType.TRANSFER })
         assertEquals(-2100_00L to 2100_00L, desk.balance("white") to desk.balance("my-card"))
@@ -100,7 +100,7 @@ class TransfersTest {
         bring(line("out", "white", at(0, 9), -700_00))
         val g = items().single().guess as Guess.Recorded
         assertFalse(g.sure)
-        desk.app.joinSure(items())
+        desk.app.recordAll(desk.app.clear(items()))
         assertEquals(1, items().size)
     }
 }

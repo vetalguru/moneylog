@@ -80,6 +80,11 @@ once a minute and gives a month at a time, so a year takes a quarter of an
 hour with the app open; if it is closed, it goes on from there. New purchases
 wait under History → Sort; nothing is recorded without a tap.
 
+When many wait, "Clear ones" shows those that leave nothing to ask: transfers
+between your accounts, purchases where the last ones were all alike, and what
+is recorded already. Untick what is wrong, and one button records the rest;
+it can be taken back.
+
 The day can be changed later. An earlier one brings what is missing and
 leaves alone what you have sorted or skipped, and the balance that you typed;
 a later one takes nothing away.

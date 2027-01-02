@@ -36,6 +36,11 @@ All notable changes, newest first. The format follows
   a new one with what is in it; what the card puts in and takes out is then
   offered as a transfer. A renamed jar is still known. The jar's balance can
   be compared too: interest and what others put in show there.
+- Sort in one go: a button shows all lines that leave nothing to ask, that is
+  transfers between accounts of one book, purchases at a place where the last
+  ones were all alike, and what is recorded already. Each can be unticked; the
+  rest is recorded with one tap and can be taken back. Income, its share and
+  debts within the family stay to be looked at.
 
 ### Changed
 

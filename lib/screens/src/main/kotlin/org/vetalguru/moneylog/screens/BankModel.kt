@@ -121,7 +121,8 @@ class BankModel(
     fun tick() {
         val token = prefs[TOKEN] ?: return
         val time = now()
-        if (!(behind(state.links) || isOld()) || state.running || time - asked in 0 until (if (state.problem == null) PAUSE else MonoFeed.FRESH)) return
+        if (state.running || !(behind(state.links) || isOld())) return
+        if (time - asked in 0 until (if (state.problem == null) PAUSE else MonoFeed.FRESH)) return
         asked = time
         ask { step(token) }
     }
@@ -176,7 +177,9 @@ class BankModel(
                 if (f.hasNext()) a.copy(balance = f.next().toLongOrNull(), limit = f.next().toLong(), at = f.next().toLong()) else a
             },
             links = links,
-            jars = rows(JARS).map { (id, currency, title, sum, at) -> MonoJar(id, title, Currency.of(currency), sum.toLong(), at.toLong()) },
+            jars = rows(JARS).map { (id, currency, title, sum, at) ->
+                MonoJar(id, title, Currency.of(currency), sum.toLong(), at.toLong())
+            },
             jarLinks = jarLinks(),
             behind = behind(links),
         )

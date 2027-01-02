@@ -11,6 +11,7 @@ import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.remember
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
@@ -26,7 +27,6 @@ import org.vetalguru.moneylog.screens.Catalog
 import org.vetalguru.moneylog.screens.Effect
 import org.vetalguru.moneylog.screens.Entry
 import org.vetalguru.moneylog.screens.Guess
-import org.vetalguru.moneylog.screens.Inbox
 import org.vetalguru.moneylog.screens.InboxItem
 import org.vetalguru.moneylog.screens.Mode
 import org.vetalguru.moneylog.screens.OperationRow
@@ -42,6 +42,8 @@ private const val FEW = 10
 fun InboxScreen(modifier: Modifier = Modifier) {
     val ui = LocalUi.current
     val w = ui.words
+    val clear = remember(ui.inbox) { ui.model.clear(ui.inbox) }
+    if (ui.clearing) return ClearScreen(clear, modifier)
     LazyColumn(modifier, contentPadding = PaddingValues(16.dp), verticalArrangement = Arrangement.spacedBy(12.dp)) {
         item { Title(w.sort) }
         if (ui.inbox.isEmpty()) item { Quiet(w.sortedAll) }
@@ -50,18 +52,13 @@ fun InboxScreen(modifier: Modifier = Modifier) {
             item { Segments(listOf(false to w.newestFirst, true to w.oldestFirst), ui.oldestFirst, ui::sortFrom) }
             if (!ui.oldestFirst) item { Quiet(w.oldestFirstText) }
         }
-        val sure = Inbox.sure(ui.inbox)
-        if (sure.size > 1) {
+        if (clear.size > 1) {
             item {
                 val p = LocalPalette.current
                 Card(color = p.mineSoft) {
-                    Quiet(w.sureText, color = p.ink)
-                    BigButton(
-                        w.joinAll(sure.size),
-                        { ui.took(w.joinedAll(sure.size), ui.model.joinSure(ui.inbox)) },
-                        color = p.mine,
-                        textColor = Color.White,
-                    )
+                    Heading(w.clear.count(clear.size), color = p.mineText)
+                    Quiet(w.clear.about, color = p.ink)
+                    BigButton(w.clear.show, { ui.clearing = true }, color = p.mine, textColor = Color.White)
                 }
             }
         }
@@ -164,7 +161,7 @@ private fun Others(item: InboxItem, e: Entry?, text: String) {
 
 /** What one tap would record: "Groceries, shared" or "My card → Cash". */
 @Composable
-private fun guessText(e: Entry, w: Words): String {
+internal fun guessText(e: Entry, w: Words): String {
     val books = LocalUi.current.books
     val from = e.sourceAccount(books)?.name.orEmpty()
     return when (e.mode) {

@@ -36,7 +36,7 @@ internal object UkrainianJars : JarWords {
 internal object EnglishJars : JarWords {
     override val jars = "Jars"
     override val about =
-        "Link a jar to an account here, and what goes into it and out of it will be offered as a transfer. The account may be yours or the family's."
+        "Link a jar to an account here: what goes into it or out will be offered as a transfer. The account may be the family's."
     override val makeNew = "Make a new account with what is in the jar:"
     override val ofMine = "Mine"
     override val ofFamily = "The family's"

@@ -323,12 +323,25 @@ class AppModel(
         }
     }
 
-    /** All that are recorded already beyond doubt. Returns how to take all of it back. */
-    fun joinSure(items: List<InboxItem>): () -> Unit {
-        val back = store.records.together {
-            Inbox.sure(items).map { (i, g) -> join(i.line, g.operation.id, g.other) }
-        }
+    /** Those of [items] that may be recorded with one tap. */
+    fun clear(items: List<InboxItem>): List<Clear> = Clear.of(items, books) { e -> if (isLater(e)) Plan.Not(Missing.AMOUNT) else plan(e) }
+
+    /** Records them all. Returns how to take all of it back. */
+    fun recordAll(all: List<Clear>): () -> Unit {
+        fun take(c: Clear) = c.recorded?.let { join(c.item.line, it.operation.id, it.other) } ?: add(c.entry!!)
+        val back = store.records.together { all.map(::take) }
         return { store.records.together { back.asReversed().forEach { it() } } }
+    }
+
+    private fun add(e: Entry): () -> Unit {
+        val lines = books.bank.filter { it.id in e.lines }
+        val made = (plan(e) as? Plan.Ready)?.operations ?: return {}
+        store.saveAll(made)
+        store.saveBank(lines.map { it.copy(tx = made.first().first().id, skip = false) })
+        return {
+            store.saveBank(lines)
+            made.forEach { store.delete(it.first().id) }
+        }
     }
 
     private fun exact(line: BankLine, halves: List<Tx>): List<Tx> {

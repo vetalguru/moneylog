@@ -52,7 +52,8 @@ private fun JarSheet(j: MonoJar, close: () -> Unit) {
 
     // The bank's sum is what the person sees in the jar, so it is the balance of the new account from now on.
     fun make(book: String) {
-        val a = ui.model.guide.make(ReadyAccount(j.title.take(MOST_NAME).trim().ifEmpty { w.jar.jars }, AccountType.DEPOSIT, j.currency!!), book)
+        val name = j.title.take(MOST_NAME).trim().ifEmpty { w.jar.jars }
+        val a = ui.model.guide.make(ReadyAccount(name, AccountType.DEPOSIT, j.currency!!), book)
         ui.model.store.save(a)
         val rate = Accounts.lastRate(ui.books, a.currency).replace(',', '.').toBigDecimalOrNull()?.let { Rate(a.currency, it) }
         (if (a.currency == Currency.BASE) Rate.BASE else rate)?.let {

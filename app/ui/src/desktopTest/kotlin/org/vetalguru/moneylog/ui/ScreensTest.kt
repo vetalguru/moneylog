@@ -991,6 +991,48 @@ class ScreensTest {
         }
     }
 
+    /** Clear lines are shown first, one is left out, the rest is recorded with one button and can be taken back. */
+    @Test
+    fun `clear lines all at once`() {
+        for (language in listOf("ru", "uk", "en")) ScreensTest().clear(language)
+    }
+
+    private fun clear(language: String) {
+        val lines = (1..6).map { Told(it * 20, -(300_00L + it * 1234), "Супермаркет") } +
+            listOf(Told(30, -95_00, "Кофейня", 5814), Told(55, -12_000_00, "Ноутбуки", 5732), Told(9, 20_000_00, "Зарплата", 4829))
+        madeUpBank(lines, opening = 90_000_00) { clear(Words.of(language).also { model.language = language }, language) }
+    }
+
+    private fun clear(w: Words, language: String) = runDesktopComposeUiTest(width = 360, height = 1900) {
+        started()
+        // Of a split receipt nobody knows; the last ones there were shared.
+        for (sum in listOf("410", "385", "502")) {
+            val e = Entry(LocalDate.now().toString(), Mode.EXPENSE, sum, category = "groceries", whose = Whose.SHARED, source = Source.From("my-card"))
+            checkNotNull(model.record(e.copy(party = "Супермаркет")))
+        }
+        model.bank.connect("made up")
+        model.bank.link("a", "my-card", System.currentTimeMillis() / 1000 - 200 * 3600)
+        val ui = Ui(model, host)
+        setContent { MoneylogApp(ui) }
+        ui.go(Tab.OPERATIONS)
+        ui.sorting = true
+        assertEquals(9, ui.inbox.size)
+        onNodeWithText(w.clear.count(6)).assertIsDisplayed()
+        fits("bank-$language-clear")
+        onNodeWithText(w.clear.show).performClick()
+        onNodeWithText(w.clear.record(6)).assertIsDisplayed()
+        fits("bank-$language-clear-list")
+        onAllNodesWithText("Супермаркет").onFirst().performClick()
+        val before = model.books.operations.size
+        onNodeWithText(w.clear.record(5)).performClick()
+        waitForIdle()
+        assertEquals(4, ui.inbox.size)
+        onNodeWithText(w.clear.recorded(5)).assertIsDisplayed()
+        onNodeWithText(w.undo).performClick()
+        waitForIdle()
+        assertEquals(9 to before, ui.inbox.size to model.books.operations.size)
+    }
+
     /** Jars of savings: one becomes a new account of the family, and what the card puts in is a transfer to it. */
     @Test
     fun `the bank's jars`() {

@@ -25,11 +25,19 @@ sealed interface Guess {
     /** Several operations look the same, or the sum is close but not equal: the person tells which. */
     data class Similar(val operations: List<OperationRow>) : Guess
 
-    /** Money between two accounts of one's own. [other] is the same transfer in the other account's statement. */
-    data class Transfer(val entry: Entry, val other: BankLine?) : Guess
+    /**
+     * Money between two accounts of one's own. [other] is the same transfer in
+     * the other account's statement. Not [sure] when the account was only chosen from several.
+     */
+    data class Transfer(val entry: Entry, val other: BankLine?, val sure: Boolean = true) : Guess
 
     /** A new one, filled in from the last purchase at this place or from the kind of shop. */
-    data class New(val entry: Entry, val known: Boolean) : Guess
+    data class New(
+        val entry: Entry,
+        val known: Boolean,
+        /** What was bought there before was always of this category and borne by the same. */
+        val always: Boolean = false,
+    ) : Guess
 }
 
 data class InboxItem(val line: BankLine, val date: String, val guess: Guess)
@@ -147,13 +155,16 @@ class Inbox(private val books: Books, private val zone: ZoneId = ZoneId.systemDe
         }
         if (l.mcc !in CASH_MACHINES || l.amount > 0) return null
         val cash = Catalog.accounts(books).filter { it.type == AccountType.CASH && it.currency == here.currency }
-        val target = cash.firstOrNull { it.book == here.book } ?: cash.firstOrNull() ?: return null
-        return Guess.Transfer(base.copy(source = Source.From(l.account), target = target.id), null)
+        val near = cash.filter { it.book == here.book }
+        val target = near.firstOrNull() ?: cash.firstOrNull() ?: return null
+        return Guess.Transfer(base.copy(source = Source.From(l.account), target = target.id), null, sure = near.size == 1)
     }
 
     /** Two waiting lines that are the sides of one transfer, each way. The closest in time go together, and each line once. */
     private fun transfers(): Map<String, BankLine> {
-        val free = waiting.filter { jars.account(it) == null && operation(it) == null && matches.of(it) == null && matches.among(it).isEmpty() }
+        val free = waiting.filter {
+            jars.account(it) == null && operation(it) == null && matches.of(it) == null && matches.among(it).isEmpty()
+        }
         val came = free.filter { it.amount > 0 }.groupBy { it.amount }
         val out = HashMap<String, BankLine>()
         free.filter { it.amount < 0 }.flatMap { a -> came[-a.amount].orEmpty().map { a to it } }
@@ -248,7 +259,8 @@ class Inbox(private val books: Books, private val zone: ZoneId = ZoneId.systemDe
         val before = last(l.description, if (income) TxType.INCOME else TxType.EXPENSE)
         if (before != null) {
             val whose = before.second?.takeIf { it != Whose.SPLIT } ?: base.whose
-            return Guess.New(base.copy(category = before.first, whose = whose), known = true)
+            val always = !income && before.second != Whose.SPLIT && lasting(l.description, before)
+            return Guess.New(base.copy(category = before.first, whose = whose), known = true, always)
         }
         val category = if (income) null else byShop(l.mcc)?.takeIf { id -> Catalog.categories(books, income = false).any { it.id == id } }
         return Guess.New(base.copy(category = category), known = false)
@@ -262,20 +274,24 @@ class Inbox(private val books: Books, private val zone: ZoneId = ZoneId.systemDe
         return (category(t) ?: return null) to row(t).whose
     }
 
+    /** The last few purchases there were all the same. */
+    private fun lasting(description: String, like: Pair<String, Whose?>): Boolean {
+        val place = place(description)
+        return books.operations.asSequence().filter { it.type == TxType.EXPENSE && place(it.party) == place }.distinctBy { it.id }.take(FEW)
+            .all { category(it) == like.first && row(it).whose == like.second }
+    }
+
     private fun category(t: Tx): String? = books.operation(t.id).flatMap { it.lines }.find { it.acc.isCategory }?.acc?.id
 
     private fun sum(l: BankLine) = Entry.typed(abs(l.amount), books.account(l.account)?.currency ?: Currency.BASE)
 
     companion object {
-        /** Those that one tap may join all at once. */
-        fun sure(items: List<InboxItem>): List<Pair<InboxItem, Guess.Recorded>> =
-            items.mapNotNull { i -> (i.guess as? Guess.Recorded)?.takeIf { it.sure }?.let { i to it } }
-
         // The same shop has a number behind its name in every branch.
         internal fun place(s: String) =
             s.lowercase().filter { it.isLetter() || it == ' ' }.split(' ').filter { it.isNotEmpty() }.joinToString(" ")
 
         private const val PARTY = 200
+        private const val FEW = 3
         private const val REFUND_DAYS = 180L
         private val CASH_MACHINES = setOf(6010, 6011)
 

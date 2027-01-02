@@ -160,7 +160,7 @@ class BankTest {
         val (third, second, first) = items()
         assertEquals(all, listOf(first, second).map { (it.guess as Guess.Recorded).operation.id }.toSet())
         assertTrue("one more than was recorded", third.guess is Guess.New)
-        assertTrue("so it is for the person to see which", Inbox.sure(items()).isEmpty())
+        assertTrue("so it is for the person to see which", desk.app.clear(items()).isEmpty())
     }
 
     @Test

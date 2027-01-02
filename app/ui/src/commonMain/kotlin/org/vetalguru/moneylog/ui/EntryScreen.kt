@@ -428,11 +428,7 @@ private fun ShareTick(e: Entry, onChange: (Entry) -> Unit, plan: Plan) {
         horizontalArrangement = Arrangement.spacedBy(12.dp),
         verticalAlignment = Alignment.CenterVertically,
     ) {
-        Box(
-            Modifier.size(24.dp).clip(RoundedCornerShape(7.dp)).background(if (e.sharing) p.shared else Color.Transparent)
-                .border(2.dp, if (e.sharing) p.shared else p.mute, RoundedCornerShape(7.dp)),
-            contentAlignment = Alignment.Center,
-        ) { if (e.sharing) LineIcon("check", Color.White, size = 18.dp) }
+        TickBox(e.sharing, p.shared)
         Column(Modifier.weight(1f)) {
             Text(w.shareFor(percent), fontWeight = FontWeight.SemiBold)
             if (below.isNotEmpty()) Quiet(below)

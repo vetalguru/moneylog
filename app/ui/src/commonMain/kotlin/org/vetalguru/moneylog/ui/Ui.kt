@@ -150,6 +150,9 @@ class Ui(val model: AppModel, val host: Host) {
     /** The list of what the bank knows is open. */
     var sorting by mutableStateOf(false)
 
+    /** Those of them that are clear are looked over, to be recorded all at once. */
+    var clearing by mutableStateOf(false)
+
     /** One line of it is being filled in by hand. */
     var sortEntry: Entry? by mutableStateOf(null)
 
@@ -264,6 +267,7 @@ class Ui(val model: AppModel, val host: Host) {
     fun go(t: Tab) {
         tab = t
         sorting = false
+        clearing = false
     }
 
     /** An empty entry; what was typed and not recorded stays unless a category is asked for. */
@@ -298,6 +302,7 @@ class Ui(val model: AppModel, val host: Host) {
         guide != null -> model.guide.back() || true.also { model.guide.close() }
         sortEntry != null -> true.also { sortEntry = null }
         open != null -> true.also { open = null }
+        clearing -> true.also { clearing = false }
         sorting -> true.also { sorting = false }
         tab != Tab.ENTRY -> true.also { tab = Tab.ENTRY }
         else -> false

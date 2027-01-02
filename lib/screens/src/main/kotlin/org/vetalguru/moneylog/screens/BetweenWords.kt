@@ -36,7 +36,8 @@ internal object RussianBetween : BetweenWords {
         "Семья вернёт тебе $settled. Ещё $held останутся деньгами семьи у тебя"
     }
 
-    override fun returned(sum: String, share: String?) = if (share == null) "Вернёшь семье $sum" else "Вернёшь семье $sum, и ещё доля с дохода: $share"
+    override fun returned(sum: String, share: String?) =
+        if (share == null) "Вернёшь семье $sum" else "Вернёшь семье $sum, и ещё доля с дохода: $share"
     override fun setOff(sum: String) = "Зачесть $sum"
 }
 
@@ -57,7 +58,8 @@ internal object UkrainianBetween : BetweenWords {
         "Сім’я поверне тобі $settled. Ще $held залишаться грошима сім’ї в тебе"
     }
 
-    override fun returned(sum: String, share: String?) = if (share == null) "Повернеш сім’ї $sum" else "Повернеш сім’ї $sum, і ще частка з доходу: $share"
+    override fun returned(sum: String, share: String?) =
+        if (share == null) "Повернеш сім’ї $sum" else "Повернеш сім’ї $sum, і ще частка з доходу: $share"
     override fun setOff(sum: String) = "Зарахувати $sum"
 }
 
@@ -78,6 +80,7 @@ internal object EnglishBetween : BetweenWords {
         "The family pays you back $settled. Another $held stays its money in your hands"
     }
 
-    override fun returned(sum: String, share: String?) = if (share == null) "You return $sum to the family" else "You return $sum to the family, and the share of an income: $share"
+    override fun returned(sum: String, share: String?) =
+        if (share == null) "You return $sum to the family" else "You return $sum to the family, and the share of an income: $share"
     override fun setOff(sum: String) = "Set off $sum"
 }

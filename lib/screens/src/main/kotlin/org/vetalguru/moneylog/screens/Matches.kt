@@ -93,7 +93,8 @@ internal class Matches(private val books: Books, private val lines: List<BankLin
         for ((l, t) in here.zip(found)) take(group.first { it.line.id == l.id && it.tx.id == t.id }, sure)
     }
 
-    private fun looks(t: Tx): Any = books.operation(t.id).map { listOf(it.book, it.type, it.date, it.lines, it.party, it.note, it.payer) }.toSet()
+    private fun looks(t: Tx): Any = books.operation(t.id)
+        .map { listOf(it.book, it.type, it.date, it.lines, it.party, it.note, it.payer) }.toSet()
 
     // Confirmed by hand on a reminder, perhaps not to the kopeck.
     private fun paid(t: Tx) = t.id.startsWith(ComingModel.PLANNED)

@@ -342,6 +342,17 @@ fun Line(left: String, right: String, modifier: Modifier = Modifier, below: Stri
     }
 }
 
+/** A box of a line that is ticked as a whole. */
+@Composable
+internal fun TickBox(on: Boolean, color: Color) {
+    val shape = RoundedCornerShape(7.dp)
+    Box(
+        Modifier.size(24.dp).clip(shape).background(if (on) color else Color.Transparent)
+            .border(2.dp, if (on) color else LocalPalette.current.mute, shape),
+        contentAlignment = Alignment.Center,
+    ) { if (on) LineIcon("check", Color.White, size = 18.dp) }
+}
+
 /** A column that scrolls, with the screens' margins. */
 @Composable
 fun Page(
