@@ -25,13 +25,16 @@ import androidx.compose.ui.test.performTextInput
 import androidx.compose.ui.test.performTextReplacement
 import androidx.compose.ui.test.runDesktopComposeUiTest
 import androidx.compose.ui.text.TextLayoutResult
+import com.sun.net.httpserver.HttpServer
 import java.awt.Color
 import java.awt.image.BufferedImage
 import java.io.ByteArrayOutputStream
 import java.io.File
+import java.net.InetSocketAddress
 import java.nio.file.Files
 import java.time.LocalDate
 import java.time.YearMonth
+import java.time.ZoneId
 import javax.imageio.ImageIO
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
@@ -46,6 +49,7 @@ import org.vetalguru.moneylog.client.Every
 import org.vetalguru.moneylog.client.Goal
 import org.vetalguru.moneylog.client.GoalBody
 import org.vetalguru.moneylog.client.LoanBody
+import org.vetalguru.moneylog.client.Mono
 import org.vetalguru.moneylog.client.Store
 import org.vetalguru.moneylog.core.Claim
 import org.vetalguru.moneylog.core.Currency
@@ -64,6 +68,7 @@ import org.vetalguru.moneylog.screens.Entry
 import org.vetalguru.moneylog.screens.Goals
 import org.vetalguru.moneylog.screens.Mode
 import org.vetalguru.moneylog.screens.Operations
+import org.vetalguru.moneylog.screens.Outside
 import org.vetalguru.moneylog.screens.Prefs
 import org.vetalguru.moneylog.screens.ReadyAccount
 import org.vetalguru.moneylog.screens.Scope
@@ -129,7 +134,11 @@ class ScreensTest {
             }
         }
     }
-    private val model = AppModel(Store(JdbcDb.inMemory()), prefs, background = { it.run() }, folders = host)
+
+    // Nobody is there until a test puts a made-up bank here.
+    private var bank = "http://127.0.0.1:9"
+    private val model =
+        AppModel(Store(JdbcDb.inMemory()), prefs, background = { it.run() }, folders = host, outside = Outside(mono = { Mono(it, bank) }))
 
     private fun started(): Ui {
         model.start(Words.of(model.language ?: "ru"), "Alex", 40, "Maria")
@@ -160,7 +169,8 @@ class ScreensTest {
         val card = Source.From("my-card")
         val maria = Source.Someone(model.books.people.single { it.name == "Maria" }.id)
         put("32000", "salary", Whose.MINE, card, mode = Mode.INCOME, days = 9)
-        put("1450", "car", Whose.MINE, card, "Заправка", days = 2)
+        // Of this month on its first days too: a limit counts it.
+        put("1450", "car", Whose.MINE, card, "Заправка", days = minOf(2, LocalDate.now().dayOfMonth - 1L))
         put("630", "health", Whose.SHARED, maria, "Аптека", days = 1)
         fromCommon(742_00, "groceries", LocalDate.now().minusDays(1), "Рынок")
         put("95", "cafe", Whose.MINE, Source.From("my-cash"), "Кофе")
@@ -933,6 +943,78 @@ class ScreensTest {
                 text.takeIf { (0 until t.lineCount - 1).any { line -> t.getLineEnd(line).let { text[it - 1].isLetter() && text[it].isLetter() } } }
             }
         assertEquals("$name: broken", emptyList<String>(), broken)
+    }
+
+    /** The first day of monobank's purchases: any day, now and later, in every language. */
+    @Test
+    fun `monobank from a chosen day`() {
+        for (language in listOf("ru", "uk", "en")) ScreensTest().bankSince(language)
+    }
+
+    private fun bankSince(language: String) {
+        val http = HttpServer.create(InetSocketAddress("127.0.0.1", 0), 0)
+        http.createContext("/personal/") { x ->
+            val text = if ("client-info" in x.requestURI.path) {
+                """{"accounts":[{"id":"a","type":"black","currencyCode":980,"maskedPan":["444111******1234"]}]}"""
+            } else {
+                "[]"
+            }
+            x.sendResponseHeaders(200, text.length.toLong())
+            x.responseBody.use { it.write(text.toByteArray()) }
+        }
+        http.start()
+        try {
+            bank = "http://127.0.0.1:${http.address.port}"
+            bankSince(Words.of(language).also { model.language = language }, language)
+        } finally {
+            http.stop(0)
+        }
+    }
+
+    private fun bankSince(w: Words, language: String) = runDesktopComposeUiTest(width = 360, height = 1900) {
+        started()
+        Accounts.count(model.store, model.books.account("my-card")!!, 30_000_00, Rate.BASE, LocalDate.now().toString())
+        model.bank.connect("made up")
+        val ui = Ui(model, host)
+        setContent { MoneylogApp(ui) }
+        ui.go(Tab.SETTINGS)
+        val today = LocalDate.now()
+        fun first() = java.time.Instant.ofEpochSecond(model.bank.state.links.single().since).atZone(ZoneId.systemDefault()).toLocalDate()
+        onNodeWithText(w.pickAccount).performScrollTo().performClick()
+        onAllNodesWithText(w.myCard).onLast().performScrollTo().performClick()
+        fits("bank-$language-new")
+        onNodeWithText(w.done).performScrollTo().performClick()
+        waitForIdle()
+        assertEquals(today.withDayOfMonth(1), first())
+
+        // Another day for an account that is connected: months back in the calendar.
+        onNodeWithText(w.change).performScrollTo().performClick()
+        onNodeWithText(w.nearDay(today.withDayOfMonth(1).toString())).performScrollTo().performClick()
+        repeat(5) { onNodeWithContentDescription("‹").performClick() }
+        fits("bank-$language-day")
+        onNodeWithText("20").performClick()
+        val day = today.minusMonths(5).withDayOfMonth(20)
+        waitForIdle()
+        onNodeWithText(w.sinceEarlier).performScrollTo().assertIsDisplayed()
+        onNodeWithText(w.olderAndBalance).performScrollTo().assertIsDisplayed()
+        fits("bank-$language-earlier")
+        onNodeWithText(w.done).performScrollTo().performClick()
+        waitForIdle()
+        assertEquals(day, first())
+        onNodeWithText(w.sinceDay(w.day(day.toString())), substring = true).performScrollTo().assertIsDisplayed()
+        fits("bank-$language-loading")
+
+        // Opening it and tapping Done changes nothing, and a later day takes nothing away.
+        val link = model.bank.state.links.single()
+        assertTrue(link.isLoading)
+        onNodeWithText(w.change).performScrollTo().performClick()
+        onNodeWithText(w.done).performScrollTo().performClick()
+        waitForIdle()
+        assertEquals(link, model.bank.state.links.single())
+        onNodeWithText(w.change).performScrollTo().performClick()
+        onNodeWithText(w.today).performScrollTo().performClick()
+        waitForIdle()
+        onNodeWithText(w.sinceLater).performScrollTo().assertIsDisplayed()
     }
 
     private fun ComposeUiTest.fits(name: String) {

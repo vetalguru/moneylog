@@ -1,5 +1,8 @@
 package org.vetalguru.moneylog.screens
 
+import java.math.BigDecimal
+import java.time.LocalDate
+import java.time.ZoneId
 import java.time.ZoneOffset
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
@@ -7,8 +10,15 @@ import org.junit.Assert.assertNull
 import org.junit.Assert.assertTrue
 import org.junit.Rule
 import org.junit.Test
+import org.vetalguru.moneylog.client.Account
+import org.vetalguru.moneylog.client.AccountType
+import org.vetalguru.moneylog.client.Every
 import org.vetalguru.moneylog.client.FakeMono
 import org.vetalguru.moneylog.client.Mono
+import org.vetalguru.moneylog.core.Claim
+import org.vetalguru.moneylog.core.Currency
+import org.vetalguru.moneylog.core.Facts
+import org.vetalguru.moneylog.core.Rate
 import org.vetalguru.moneylog.core.TxType
 
 private const val DAY_S = 86_400L
@@ -121,7 +131,7 @@ class BankTest {
         assertEquals(listOf(id), (item.guess as Guess.Similar).operations.map { it.id })
         desk.app.join(item.line, id)
         assertEquals(-449_80L, desk.balance("my-card"))
-        assertEquals(449_80L, desk.books.claim(org.vetalguru.moneylog.core.Claim.BACK, desk.books.me))
+        assertEquals(449_80L, desk.books.claim(Claim.BACK, desk.books.me))
     }
 
     @Test
@@ -198,7 +208,7 @@ class BankTest {
         val e = (pay.guess as Guess.New).entry
         assertEquals(Mode.INCOME, e.mode)
         desk.app.record(e.copy(category = "salary"))
-        assertEquals(12_800_00L, desk.books.claim(org.vetalguru.moneylog.core.Claim.PLEDGE, desk.books.me))
+        assertEquals(12_800_00L, desk.books.claim(Claim.PLEDGE, desk.books.me))
     }
 
     @Test
@@ -220,7 +230,7 @@ class BankTest {
 
     @Test
     fun `a planned payment in the statement is paid by it, once`() {
-        val rent = desk.type("450").copy(category = "home", whose = Whose.MINE, source = Source.From("my-card"), date = DAY.plusDays(1).toString(), every = org.vetalguru.moneylog.client.Every.MONTH)
+        val rent = desk.type("450").copy(category = "home", whose = Whose.MINE, source = Source.From("my-card"), date = DAY.plusDays(1).toString(), every = Every.MONTH)
         desk.app.record(rent)
         mono.line("uah", "rent", NOON, -498_70, description = "KVARTPLATA")
         connect()
@@ -236,7 +246,7 @@ class BankTest {
 
     @Test
     fun `confirmed first for another sum, then the bank brings it`() {
-        val rent = desk.type("450").copy(category = "home", whose = Whose.MINE, source = Source.From("my-card"), date = DAY.plusDays(1).toString(), every = org.vetalguru.moneylog.client.Every.MONTH)
+        val rent = desk.type("450").copy(category = "home", whose = Whose.MINE, source = Source.From("my-card"), date = DAY.plusDays(1).toString(), every = Every.MONTH)
         desk.app.record(rent)
         val x = desk.app.coming.payments.next.single()
         desk.app.coming.pay(x, desk.type("500", desk.app.coming.entry(x)))
@@ -247,5 +257,204 @@ class BankTest {
         desk.app.join(one().line, g.operations.single().id)
         assertEquals("the bank knows the exact sum", 512_30L, Operations.rows(desk.books).single().amount)
         assertTrue(items().isEmpty())
+    }
+
+    private fun statements() = mono.asked.filter { "statement" in it }.map { p -> p.split('/').takeLast(3).let { Triple(it[0], it[1].toLong(), it[2].toLong()) } }
+    private fun link() = bank.state.links.single()
+    private fun sortAll() = items().forEach { i -> (i.guess as Guess.New).let { checkNotNull(desk.app.record(it.entry.copy(category = it.entry.category ?: "other"))) } }
+
+    @Test
+    fun `the newest come first, and it goes back to the chosen day and no further`() {
+        for (d in 0..200) mono.line("uah", "d$d", NOON - d * DAY_S, -100L - d)
+        connect(NOON - 100 * DAY_S)
+        assertEquals(NOON, desk.books.bank.maxOf { it.at } / 1000)
+        assertTrue(bank.state.behind)
+        assertEquals("four months of 31 days", 3, link().requests)
+        minutes(8)
+        assertFalse(link().isLoading)
+        assertEquals(0, link().requests)
+        assertEquals("nothing of before the day", 101, desk.books.bank.size)
+        assertTrue(statements().all { it.second >= NOON - 100 * DAY_S })
+    }
+
+    @Test
+    fun `an earlier day brings what is missing, and what was dealt with stays`() {
+        for (d in 0..59) mono.line("uah", "d$d", NOON - d * DAY_S, -100L - d, "Shop $d", 5411)
+        connect(NOON - 10 * DAY_S)
+        minutes(6)
+        val (kept, skipped) = items().let { it[2] to it[3] }
+        desk.app.record((kept.guess as Guess.New).entry)
+        desk.app.skip(skipped.line)
+        val before = desk.books.bank.filter { it.id in setOf(kept.line.id, skipped.line.id) }.toSet()
+        val asked = statements().size
+        bank.link("uah", "my-card", NOON - 50 * DAY_S)
+        minutes(8)
+        assertEquals(51, desk.books.bank.size)
+        assertEquals("not read again", true, statements().drop(asked).none { it.second < NOON - 10 * DAY_S && it.third > NOON - 9 * DAY_S })
+        assertEquals(before, desk.books.bank.filter { it.tx != null || it.skip }.toSet())
+        assertEquals(49, items().size)
+        assertEquals(1, Operations.rows(desk.books).size)
+
+        // A later day takes nothing away, and the way back to the earlier one is short.
+        bank.link("uah", "my-card", NOON - 5 * DAY_S)
+        minutes(6)
+        assertEquals(51, desk.books.bank.size)
+        assertFalse(link().isLoading)
+        bank.link("uah", "my-card", NOON - 50 * DAY_S)
+        assertFalse("it is all here", link().isLoading)
+    }
+
+    @Test
+    fun `an app that was closed goes on from where it was`() {
+        for (d in 0..299) mono.line("uah", "d$d", NOON - d * DAY_S, -100L - d)
+        connect(NOON - 299 * DAY_S)
+        minutes(3)
+        val have = link().have
+        assertTrue(link().isLoading)
+        val asked = mono.asked.size
+        time += 90 * 60
+        mono.line("uah", "late", time - 60, -777)
+        val again = Desk("phone", start = false, outside = Outside(mono = { Mono(it, mono.url) }, clock = { time }), before = desk)
+        assertEquals(have, again.app.bank.state.links.single().have)
+        repeat(20) {
+            time += 60
+            again.app.bank.tick()
+            if (it == 0) assertTrue("what is new does not wait for what is old", again.books.bank.any { l -> l.amount == -777L })
+        }
+        assertFalse(again.app.bank.state.links.single().isLoading)
+        assertEquals(301, again.books.bank.size)
+        assertTrue("not from the beginning", mono.asked.size - asked < 14)
+    }
+
+    @Test
+    fun `a connection of an older version goes on, and may start earlier`() {
+        for (d in 0..59) mono.line("uah", "d$d", NOON - d * DAY_S, -100L - d)
+        bank.connect(FakeMono.TOKEN)
+        val since = NOON - 20 * DAY_S
+        // As 0.7 kept it, in the middle of its way from the first day on.
+        desk.prefs["mono_links"] = listOf("uah", "my-card", since, NOON - 15 * DAY_S, "", 0).joinToString("\t")
+        val again = Desk("phone", start = false, outside = Outside(mono = { Mono(it, mono.url) }, clock = { time }), before = desk).app.bank
+        assertFalse(again.state.links.single().isLoading)
+        fun minutes(n: Int) = repeat(n) {
+            time += 60
+            again.tick()
+        }
+        minutes(3)
+        assertEquals("from three days before it", 19, desk.books.bank.size)
+        again.link("uah", "my-card", NOON - 59 * DAY_S)
+        minutes(8)
+        assertEquals("the one that 0.7 had read is not asked for", 59, desk.books.bank.size)
+    }
+
+    @Test
+    fun `older purchases do not lower a balance that was typed`() {
+        for (d in 0..59) mono.line("uah", "d$d", NOON - d * DAY_S, -100_00L, "Shop $d", 5411)
+        desk.clock = NOON * 1000 + 1
+        Accounts.count(desk.store, desk.books.account("my-card")!!, 5000_00, Rate.BASE, DAY.toString())
+        connect(NOON - 10 * DAY_S)
+        minutes(3)
+        sortAll()
+        assertEquals(5000_00L, desk.balance("my-card"))
+        assertTrue(Accounts.holds(desk.books, "my-card", link().have * 1000))
+        bank.link("uah", "my-card", NOON - 50 * DAY_S)
+        minutes(8)
+        sortAll()
+        assertEquals(51, Operations.rows(desk.books).count { it.type == TxType.EXPENSE })
+        assertEquals(5000_00L, desk.balance("my-card"))
+    }
+
+    @Test
+    fun `nor one that an older version wrote`() {
+        for (d in 0..59) mono.line("uah", "d$d", NOON - d * DAY_S, -100_00L, "Shop $d", 5411)
+        connect(NOON - 10 * DAY_S)
+        minutes(3)
+        sortAll()
+        // 0.5 kept no more than the sum, here typed when all of that was recorded.
+        val card = desk.books.account("my-card")!!
+        desk.store.save(desk.store.rules().opening(Facts("start", DAY.toString()), card.ref, 6100_00))
+        assertEquals(5000_00L, desk.balance("my-card"))
+        bank.link("uah", "my-card", NOON - 50 * DAY_S)
+        assertEquals("nothing changes by itself", 5000_00L, desk.balance("my-card"))
+        assertTrue("it may still be wrong", Accounts.startsWrong(desk.books, "my-card"))
+        minutes(8)
+        assertEquals(40, items().size)
+        sortAll()
+        assertEquals(5000_00L, desk.balance("my-card"))
+        assertEquals("the older were there before the start", 10_100_00L, desk.books.operations.single { it.type == TxType.OPENING }.lines.first().amount)
+        // What is bought now lowers it as ever.
+        mono.line("uah", "new", time, -50_00, "Shop", 5411)
+        minutes(6)
+        sortAll()
+        assertEquals(4950_00L, desk.balance("my-card"))
+    }
+
+    @Test
+    fun `nor one in dollars`() {
+        mono.line("usd", "a", NOON - 30 * DAY_S, -20_00, "Shop", 5411)
+        desk.store.save(Account("my-usd", desk.books.mine!!, "Dollars", AccountType.CARD, Currency.USD))
+        val rate = Rate(Currency.USD, BigDecimal("44.05"))
+        desk.store.save(desk.store.rules().opening(Facts("start", DAY.toString()), desk.books.account("my-usd")!!.ref, 100_00, rate))
+        bank.connect(FakeMono.TOKEN)
+        bank.link("usd", "my-usd", NOON - 40 * DAY_S)
+        minutes(8)
+        val e = (one().guess as Guess.New).entry
+        desk.app.record(e.copy(rate = "44,05"))
+        assertEquals(100_00L, desk.balance("my-usd"))
+        assertEquals(120_00L to 5286_00L, desk.books.operations.single { it.type == TxType.OPENING }.lines.first().let { it.amount to it.value })
+    }
+
+    @Test
+    fun `what came from a file is not brought once more`() {
+        val text = "Дата;Опис;Сума\n05.12.2026 10:00:00;Кава;-95,00\n05.12.2026 10:00:00;Кава;-95,00\n06.12.2026 10:00:00;Хліб;-40,00\n"
+        desk.app.statements.take(Statement.of(text.toByteArray()), mapOf("" to desk.books.account("my-card")!!))
+        fun at(day: Int) = LocalDate.of(2026, 12, day).atTime(10, 0).atZone(ZoneId.systemDefault()).toEpochSecond()
+        mono.line("uah", "a", at(5), -95_00, "Coffee")
+        mono.line("uah", "b", at(5) + 1, -95_00, "Coffee")
+        mono.line("uah", "c", at(5) + 2, -95_00, "Coffee")
+        mono.line("uah", "d", at(6), -40_00, "Bread")
+        connect(at(1))
+        minutes(8)
+        assertEquals("the third coffee alone is new", 4, desk.books.bank.size)
+        assertEquals(1, desk.books.bank.count { !it.isFromFile })
+    }
+
+    @Test
+    fun `another account takes only what was not dealt with`() {
+        for (d in 0..3) mono.line("uah", "d$d", NOON - d * DAY_S, -100L - d, "Shop $d", 5411)
+        connect()
+        minutes(2)
+        val (a, b) = items()
+        desk.app.record((a.guess as Guess.New).entry)
+        desk.app.skip(b.line)
+        bank.link("uah", "common-card", NOON - 10 * DAY_S)
+        minutes(3)
+        assertEquals(4, desk.books.bank.size)
+        assertEquals(listOf("common-card", "common-card"), items().map { it.line.account })
+        assertEquals(setOf("my-card"), desk.books.bank.filter { it.tx != null || it.skip }.map { it.account }.toSet())
+    }
+
+    @Test
+    fun `a day chosen while the bank is answering is not lost`() {
+        val jobs = ArrayList<Runnable>()
+        val slow = BankModel(desk.store, desk.prefs, { jobs += it }, {}, { Mono(it, mono.url) }) { time }
+        fun run() = jobs.toList().also { jobs.clear() }.forEach { it.run() }
+        for (d in 0..59) mono.line("uah", "d$d", NOON - d * DAY_S, -100L - d)
+        slow.connect(FakeMono.TOKEN)
+        run()
+        slow.link("uah", "my-card", NOON - 5 * DAY_S)
+        slow.link("uah", "my-card", NOON - 40 * DAY_S)
+        run()
+        assertEquals(NOON - 40 * DAY_S, slow.state.links.single().since)
+        repeat(9) {
+            time += 60
+            slow.tick()
+            run()
+        }
+        assertEquals(41, desk.books.bank.size)
+        time += 400
+        slow.tick()
+        slow.disconnect()
+        run()
+        assertTrue("nor is it connected again", slow.state.links.isEmpty())
     }
 }

@@ -33,10 +33,16 @@ import org.vetalguru.moneylog.client.Every
 private const val WEEK = 7
 private const val YEARS = 5
 
+/** This year and some after it. */
+internal fun yearsAhead(): IntRange = LocalDate.now().year.let { it until it + YEARS }
+
+/** This year and some before it. */
+internal fun yearsBack(): IntRange = LocalDate.now().year.let { it - YEARS + 1..it }
+
 /**
  * A month of days; the week starts on Monday. With [onRepeat] it also asks
  * how often it comes again; a tap on a day ends it. With [years] a day
- * years ahead is a few taps away.
+ * years away is a few taps away. No day after [last] can be picked.
  */
 @Composable
 fun DayPicker(
@@ -44,7 +50,8 @@ fun DayPicker(
     onClose: () -> Unit,
     every: Every = Every.ONCE,
     onRepeat: ((Every) -> Unit)? = null,
-    years: Boolean = false,
+    years: IntRange? = null,
+    last: LocalDate? = null,
     onPick: (String) -> Unit,
 ) {
     val ui = LocalUi.current
@@ -57,9 +64,8 @@ fun DayPicker(
             Heading(w.repeat)
             Tiles(Every.entries, 2) { x, m -> Choice(w.every(x).replaceFirstChar { it.uppercase() }, x == every, { onRepeat(x) }, m) }
         }
-        if (years) {
-            val now = YearMonth.now().year
-            Tiles((now until now + YEARS).toList(), YEARS) { y, m -> Choice("$y", y == month.year, { month = month.withYear(y) }, m) }
+        if (years != null) {
+            Tiles(years.toList(), YEARS) { y, m -> Choice("$y", y == month.year, { month = month.withYear(y) }, m) }
         }
         Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
             Arrow("back", "‹") { month = month.minusMonths(1) }
@@ -72,9 +78,10 @@ fun DayPicker(
         val blanks = List<LocalDate?>(month.atDay(1).dayOfWeek.value - 1) { null }
         Tiles(blanks + (1..month.lengthOfMonth()).map { month.atDay(it) }, WEEK, gap = 2.dp) { d, m ->
             val on = d == chosen
+            val open = d != null && (last == null || d <= last)
             Box(
                 m.height(42.dp).clip(RoundedCornerShape(12.dp)).background(if (on) p.ink else Color.Transparent)
-                    .clickable(enabled = d != null, role = Role.Button) { d?.let { onPick(it.toString()) } },
+                    .clickable(enabled = open, role = Role.Button) { d?.let { onPick(it.toString()) } },
                 contentAlignment = Alignment.Center,
             ) {
                 if (d !=
@@ -82,7 +89,13 @@ fun DayPicker(
                 ) {
                     Text(
                         d.dayOfMonth.toString(),
-                        color = if (on) p.onInk else p.ink,
+                        color = if (on) {
+                            p.onInk
+                        } else if (open) {
+                            p.ink
+                        } else {
+                            p.mute
+                        },
                         fontWeight = if (d ==
                             LocalDate.now()
                         ) {

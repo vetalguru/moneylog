@@ -39,6 +39,8 @@ class BankModel(
     var state = read(BankState())
         private set
 
+    private val reading = Any()
+
     // monobank answers one request a minute; the clock may be set back.
     private var asked = 0L
 
@@ -59,10 +61,24 @@ class BankModel(
         refresh { it.copy(problem = null) }
     }
 
-    /** Purchases of a monobank account go to [account] from now on; null stops it. */
+    /**
+     * Purchases of a monobank account from [since] on go to [account]; null
+     * stops it. For one that is connected already it changes the first day:
+     * nothing that is here goes away, and what is missing is read.
+     */
     fun link(mono: String, account: String?, since: Long) {
-        val others = state.links.filter { it.mono != mono }
-        write(if (account == null) others else others + MonoLink(mono, account, since))
+        synchronized(reading) {
+            val before = state.links.find { it.mono == mono }
+            val others = state.links.filter { it.mono != mono }
+            write(
+                when {
+                    account == null -> others
+                    before?.account == account -> others + before.startingAt(minOf(since, now()), now())
+                    else -> others + MonoLink.from(mono, account, since, now())
+                },
+            )
+            if (account != null) Accounts.beforeOlder(store, account, since * MS)
+        }
         refresh { it }
         tick()
     }
@@ -71,9 +87,16 @@ class BankModel(
     fun tick() {
         val token = prefs[TOKEN] ?: return
         val time = now()
-        if (!behind(state.links) || state.running || time - asked in 0 until (if (state.problem == null) PAUSE else FRESH)) return
+        if (!behind(state.links) || state.running || time - asked in 0 until (if (state.problem == null) PAUSE else MonoFeed.FRESH)) return
         asked = time
-        ask { write(MonoFeed(store, bank(token), now).step(state.links).links) }
+        ask { step(token) }
+    }
+
+    // The person may choose another day or account while the bank is answering: then the answer counts for nothing, and it is asked again.
+    private fun step(token: String) {
+        val asked = state.links
+        val read = MonoFeed(store, bank(token), now).step(asked)
+        synchronized(reading) { if (kept() == asked) write(read) }
     }
 
     private fun ask(block: () -> Unit) {
@@ -100,10 +123,7 @@ class BankModel(
     }
 
     private fun read(s: BankState): BankState {
-        val links = rows(LINKS).map { r ->
-            val f = r.iterator()
-            MonoLink(f.next(), f.next(), f.next().toLong(), f.next().toLong(), f.next().toLongOrNull(), f.next().toLong())
-        }
+        val links = kept()
         return s.copy(
             connected = prefs[TOKEN] != null,
             accounts = rows(ACCOUNTS).map { r ->
@@ -115,12 +135,21 @@ class BankModel(
         )
     }
 
-    private fun behind(links: List<MonoLink>) = links.any { it.older != null || it.upTo < now() - FRESH }
+    private fun kept(): List<MonoLink> = rows(LINKS).map { r ->
+        val f = r.iterator()
+        val l = MonoLink(f.next(), f.next(), f.next().toLong(), f.next().toLong(), f.next().toLongOrNull(), f.next().toLong())
+        // Up to 0.7 everything was read from the first day on.
+        if (f.hasNext()) l.copy(have = f.next().toLong()) else l
+    }
+
+    private fun behind(links: List<MonoLink>) = links.any { it.isLoading || it.isLate(now()) }
 
     private fun write(links: List<MonoLink>) {
-        prefs[LINKS] =
-            links.joinToString("\n") { listOf(it.mono, it.account, it.since, it.upTo, it.older ?: "", it.end).joinToString("\t") }
+        prefs[LINKS] = links.joinToString("\n") { row(it).joinToString("\t") }
     }
+
+    private fun row(l: MonoLink): List<String> =
+        listOf(l.mono, l.account, "${l.since}", "${l.upTo}", l.older?.toString().orEmpty(), "${l.end}", "${l.have}")
 
     private fun rows(key: String) = prefs[key].orEmpty().lines().filter { it.isNotEmpty() }.map { it.split('\t') }
 
@@ -130,6 +159,5 @@ class BankModel(
         const val LINKS = "mono_links"
         const val MS = 1000L
         const val PAUSE = 60L
-        const val FRESH = 300L
     }
 }

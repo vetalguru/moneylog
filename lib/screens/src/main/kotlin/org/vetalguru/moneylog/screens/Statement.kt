@@ -263,7 +263,7 @@ class StatementModel(private val store: Store, private val prefs: Prefs, private
      * words are left out, because a bank changes them when the money goes.
      */
     private fun lines(a: Account, all: List<StatementLine>): List<BankLine> {
-        val monobank = store.books.bank.filter { it.account == a.id && !it.id.startsWith(FILE) }
+        val monobank = store.books.bank.filter { it.account == a.id && !it.isFromFile }
         return all.map { l -> Triple(at(l), l.amount.movePointRight(a.currency.digits).setScale(0, RoundingMode.HALF_UP).toLong(), l) }
             .groupBy { it.first to it.second }
             .flatMap { (key, same) ->
@@ -281,11 +281,10 @@ class StatementModel(private val store: Store, private val prefs: Prefs, private
 
     @Suppress("MagicNumber")
     private fun id(text: String) =
-        FILE + MessageDigest.getInstance("SHA-256").digest(text.toByteArray()).take(16).joinToString("") { "%02x".format(it) }
+        BankLine.FILE + MessageDigest.getInstance("SHA-256").digest(text.toByteArray()).take(16).joinToString("") { "%02x".format(it) }
 
     private companion object {
         const val CARD = "statement_card "
-        const val FILE = "file-"
         const val MINUTE = 60_000L
     }
 }

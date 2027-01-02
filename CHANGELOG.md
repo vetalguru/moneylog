@@ -6,6 +6,22 @@ All notable changes, newest first. The format follows
 
 ## [Unreleased]
 
+### Added
+
+- Purchases from monobank start from any day, not only from today, the first of
+  the month or three months ago. It can be changed for an account that is
+  connected already: what is missing is loaded, the newest first, and the
+  settings show how far back it has come. Nothing that was sorted or skipped
+  comes again, a purchase that a file brought is not doubled, and older
+  purchases do not lower a balance that was typed, not even in 0.5.
+
+### Fixed
+
+- Opening the settings of a connected monobank account and tapping Done kept
+  the account but started again from the first of this month, so purchases of
+  the days when the app was closed could be missed.
+- A day or an account chosen while the bank was answering could be lost.
+
 ## [0.7.0] - 2026-12-29
 
 On Linux and Windows it installs over the old version. On Android see the name

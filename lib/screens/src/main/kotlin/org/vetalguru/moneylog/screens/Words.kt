@@ -488,6 +488,10 @@ interface Words {
     val token: String
     val whichAccountHere: String
     val sinceWhen: String
+    val startFrom: String
+    val sinceEarlier: String
+    val sinceLater: String
+    val olderAndBalance: String
     val monthStart: String
     val threeMonths: String
     val stopUsing: String
@@ -537,6 +541,9 @@ interface Words {
     fun lastCopy(time: String): String
     fun waiting(count: Int): String
     fun loaded(count: Int): String
+    fun sinceDay(day: String): String
+    fun bankLoading(from: String, to: String, minutes: Int): String
+    fun bankTakes(minutes: Int): String
     fun statementFound(count: Int, from: String, to: String): String
     fun statementUnread(count: Int): String
     fun statementTaken(fresh: Int, known: Int): String

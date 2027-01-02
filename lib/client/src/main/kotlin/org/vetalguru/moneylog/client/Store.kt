@@ -95,6 +95,12 @@ class Store(private val db: Db, private val now: () -> Long = System::currentTim
         records.save(draft(account.book, Kinds.SETTING, Said.PREFIX + id, SettingBody.serializer(), SettingBody(said.text())))
     }
 
+    /** The opening [id] of an older version holds from now on, whatever is recorded later of the time before [at]. */
+    fun keepOpening(account: Account, id: String, at: Long, day: String) {
+        val said = Said.keeping(books, account, id, at, day) ?: return
+        records.save(draft(account.book, Kinds.SETTING, Said.PREFIX + id, SettingBody.serializer(), SettingBody(said.text())))
+    }
+
     // Nothing to do almost always; what it saves comes back here and is right then.
     private fun recount() {
         val b = books

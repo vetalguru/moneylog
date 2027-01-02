@@ -350,6 +350,10 @@ object Russian : Words {
     override val token = "Токен"
     override val whichAccountHere = "Какой это счёт здесь"
     override val sinceWhen = "С какого дня брать покупки"
+    override val startFrom = "Начать с"
+    override val sinceEarlier = "Более ранние покупки догрузятся. Записанное и отложенное не изменится."
+    override val sinceLater = "Уже загруженное останется."
+    override val olderAndBalance = "Остаток счёта от старых покупок не изменится."
     override val monthStart = "С 1 числа"
     override val threeMonths = "3 месяца"
     override val stopUsing = "Не брать"
@@ -599,6 +603,11 @@ object Russian : Words {
     override fun usually(sum: String) = "обычно $sum"
     override fun leftOn(category: String, left: String, limit: String) = "$category: ещё $left из $limit"
     override fun overOn(category: String, over: String) = "$category: перерасход $over"
+    override fun sinceDay(day: String) = "с $day"
+    override fun bankLoading(from: String, to: String, minutes: Int) =
+        "Загружены покупки с $from, дальше до $to. Ещё минимум " + plural(minutes, "минута", "минуты", "минут") + "."
+    override fun bankTakes(minutes: Int) = "Загрузка займёт минимум " + plural(minutes, "минуту", "минуты", "минут") +
+        ": банк отвечает раз в минуту. Приложение должно быть открыто."
     override fun statementFound(count: Int, from: String, to: String) = plural(count, "строка", "строки", "строк") + ", с $from по $to"
     override fun statementUnread(count: Int) = "Не прочитано: " + plural(count, "строка", "строки", "строк")
     override fun statementTaken(fresh: Int, known: Int) = if (known == 0) "Добавлено: $fresh" else "Добавлено: $fresh, уже были: $known"

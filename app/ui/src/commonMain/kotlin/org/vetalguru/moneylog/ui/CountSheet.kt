@@ -156,7 +156,7 @@ private fun CountBonds() {
     }
     val today = LocalDate.now()
     Day(w.count.boughtOn, d.bought ?: today) { ui.bondDraft = d.copy(bought = it) }
-    Day(w.count.repaidOn, d.end, years = true) { ui.bondDraft = d.copy(end = it) }
+    Day(w.count.repaidOn, d.end, years = yearsAhead()) { ui.bondDraft = d.copy(end = it) }
     Input(d.fee, { ui.bondDraft = d.copy(fee = it) }, w.count.brokerFee, number = true, suffix = sign, placeholder = "0")
     val o = remember(d, today) { d.offer(today) } ?: return
     BondResult(o, d.currency)

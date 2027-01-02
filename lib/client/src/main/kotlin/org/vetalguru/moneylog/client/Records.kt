@@ -148,8 +148,14 @@ data class BankLine(
     /** The bank told the day alone: [at] is its noon. */
     val isDayAlone: Boolean get() = at % SECOND == DAY_ALONE
 
+    /** It came from a file that the person opened, not from the bank itself. */
+    val isFromFile: Boolean get() = id.startsWith(FILE)
+
     companion object {
         private const val SECOND = 1000L
+
+        /** How the id of a line from a file begins. */
+        const val FILE = "file-"
 
         /** Banks count in seconds, so this part of one is free to say it. */
         const val DAY_ALONE = 1L

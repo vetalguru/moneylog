@@ -352,6 +352,10 @@ object Ukrainian : Words {
     override val token = "Токен"
     override val whichAccountHere = "Який це рахунок тут"
     override val sinceWhen = "З якого дня брати покупки"
+    override val startFrom = "Почати з"
+    override val sinceEarlier = "Раніші покупки довантажаться. Записане й відкладене не зміниться."
+    override val sinceLater = "Уже завантажене залишиться."
+    override val olderAndBalance = "Залишок рахунку від старих покупок не зміниться."
     override val monthStart = "З 1 числа"
     override val threeMonths = "3 місяці"
     override val stopUsing = "Не брати"
@@ -601,6 +605,11 @@ object Ukrainian : Words {
     override fun usually(sum: String) = "зазвичай $sum"
     override fun leftOn(category: String, left: String, limit: String) = "$category: ще $left з $limit"
     override fun overOn(category: String, over: String) = "$category: перевитрата $over"
+    override fun sinceDay(day: String) = "з $day"
+    override fun bankLoading(from: String, to: String, minutes: Int) =
+        "Завантажено покупки з $from, далі до $to. Ще щонайменше " + plural(minutes, "хвилина", "хвилини", "хвилин") + "."
+    override fun bankTakes(minutes: Int) = "Завантаження триватиме щонайменше " + plural(minutes, "хвилину", "хвилини", "хвилин") +
+        ": банк відповідає раз на хвилину. Застосунок має бути відкритим."
     override fun statementFound(count: Int, from: String, to: String) = plural(count, "рядок", "рядки", "рядків") + ", з $from до $to"
     override fun statementUnread(count: Int) = "Не прочитано: " + plural(count, "рядок", "рядки", "рядків")
     override fun statementTaken(fresh: Int, known: Int) = if (known == 0) "Додано: $fresh" else "Додано: $fresh, вже були: $known"
