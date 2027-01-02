@@ -75,7 +75,8 @@ of a currency and nothing about you. Any rate can be typed by hand.
 Settings → monobank: get a personal token on
 [api.monobank.ua](https://api.monobank.ua/), paste it and pick which account
 here each bank account is, and from which day to take its purchases. The token
-can read statements and nothing else; it stays on the device. The bank answers
+can read statements and nothing else; it stays on the device. On Android it lies
+encrypted, see below. The bank answers
 once a minute and gives a month at a time, so a year takes a quarter of an
 hour with the app open; if it is closed, it goes on from there. New purchases
 wait under History → Sort; nothing is recorded without a tap.
@@ -110,6 +111,28 @@ files that overlap comes once.
   known.
 - **Other banks**: by the usual names, or by pointing.
 - PDF is not read yet.
+
+### Starting anew with a bank's history
+
+When the old records are not worth keeping, two months sort themselves out
+better on a clean start: save a copy and put it away, install the app, choose
+"Start" and not the folder with copies, type the balances of today, then
+connect monobank from the day you want. Older purchases do not change the
+balances you typed. Wait until all accounts are loaded, and sort from the
+oldest on. For the new copies pick an empty folder; a NAS folder or a server
+that holds the old records would bring them back.
+
+### What lies where
+
+- **Android**: the tokens of monobank and of the server, and the password and
+  the code of a NAS folder, are encrypted with a key from Android's keystore
+  that never leaves the phone. The records lie in the app's own storage, which
+  other apps cannot read. Settings → Unlock with a fingerprint makes the app
+  ask when it is opened and after a minute in the background.
+- **Linux and Windows**: the same secrets lie in `settings.properties`, in a
+  folder that only your account on the computer can read. They are not
+  encrypted: whoever is signed in as you can read them. Encrypt the disk.
+- A copy in a file holds the records and no token. It is not encrypted.
 
 ## Layout
 

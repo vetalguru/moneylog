@@ -57,7 +57,13 @@ each one was.
    What is above that I owe to the family. Money back for any purchase is a
    refund and no income: it lowers the spending of its category, and nothing
    of it is promised.
-6. No more can be given back than is owed.
+6. The family gives back no more than it owes. When more comes to my card, the
+   rest is still common money in my hands, and I owe it: I return it, pass it
+   on to another common account, or spend it on the family. What I owe and
+   what the family owes me stand side by side; they are set off against each
+   other only when I ask, and that is an operation of its own. Of my transfer
+   to the family the share of an income is closed first, or what I hold when
+   no share is open or the sum is just that; only what is beyond both is a gift.
 7. Debts are in hryvnias, at the value on the day. Later changes of the
    rate do not touch them.
 8. Moving money between accounts of one book is a transfer, never spending.

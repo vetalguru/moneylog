@@ -253,6 +253,61 @@ tap("Connect")
 find("Disconnect", wait=40)
 shot("4-connected")
 
+
+def settings():
+    return adb("shell", f"run-as {APP} cat shared_prefs/moneylog.xml").decode()
+
+
+# The server's key lies locked, and what an older version left open is locked at the next start.
+time.sleep(2)
+assert 'name="token.locked"' in settings() and 'name="token"' not in settings(), "the key lies open"
+adb("shell", "am", "force-stop", APP)
+adb("shell", f"run-as {APP} sed -i 's|</map>|<string name=\"folder_password\">left-open</string></map>|' shared_prefs/moneylog.xml")
+assert "left-open" in settings()
+start()
+tap("Settings", wait=60)
+time.sleep(2)
+assert "left-open" not in settings() and 'name="folder_password.locked"' in settings(), "a secret of an older version lies open"
+find("Disconnect")
+
+
+# Only who can open the phone opens the app.
+def pin():
+    # The system's own screen: on some versions it tells nothing of itself.
+    time.sleep(4)
+    shot("4-pin")
+    adb("shell", "input", "text", "1234")
+    time.sleep(1)
+    adb("shell", "input", "keyevent", "66")
+
+
+adb("shell", "locksettings", "set-pin", "1234")
+adb("shell", "am", "force-stop", APP)
+start()
+tap("Settings", wait=60)
+reach("Turn on")
+tap("Turn on")
+pin()
+find("Turn off", wait=40)
+shot("4-guarded")
+adb("shell", "am", "force-stop", APP)
+start()
+time.sleep(4)
+adb("shell", "input", "keyevent", "4")
+find("moneylog is locked", wait=40)
+assert not any("\u20b4" in s for s, _ in nodes()), "sums are shown"
+shot("4-locked")
+tap("Open")
+pin()
+tap("Settings", wait=40)
+reach("Turn off")
+tap("Turn off")
+pin()
+find("Turn on", wait=40)
+adb("shell", "locksettings", "clear", "--old", "1234")
+tap("Add")
+tap("Settings")
+
 # A purchase with no network.
 network(False)
 tap("Add")

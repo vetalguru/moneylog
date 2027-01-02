@@ -33,6 +33,7 @@ fun SettingsScreen(modifier: Modifier = Modifier) {
         FamilyCard()
         CategoriesCard()
         if (ui.host.isPhone) RemindersCard()
+        ui.host.guard?.let { GuardCard(it) }
         Card {
             Heading(w.guide)
             Quiet(w.guideText)
@@ -175,6 +176,17 @@ private fun FamilyCard() {
     }
     open?.let { person ->
         NameSheet(person.name, w.newPerson, { open = null }) { ui.model.store.save(person.copy(name = it)) }
+    }
+}
+
+@Composable
+private fun GuardCard(guard: Guard) {
+    val ui = LocalUi.current
+    val w = ui.words.guard
+    Card {
+        Heading(w.title)
+        Quiet(w.about)
+        if (guard.ready) SmallButton(if (ui.guarded) w.off else w.on, { ui.guard(!ui.guarded) }) else Quiet(w.noLock)
     }
 }
 

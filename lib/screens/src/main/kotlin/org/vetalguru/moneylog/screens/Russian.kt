@@ -528,6 +528,7 @@ object Russian : Words {
     override val between: BetweenWords = RussianBetween
     override val jar: JarWords = RussianJars
     override val clear: ClearWords = RussianClear
+    override val guard: GuardWords = RussianGuard
     override fun percentYear(percent: String) = "$percent% годовых"
     override fun purchaseThen(name: String, day: String) = "$name к $day"
 

@@ -8,6 +8,7 @@ import java.util.concurrent.ScheduledExecutorService
 import java.util.concurrent.TimeUnit
 import org.vetalguru.moneylog.client.Store
 import org.vetalguru.moneylog.screens.AppModel
+import org.vetalguru.moneylog.screens.LockedPrefs
 import org.vetalguru.moneylog.screens.Outside
 import org.vetalguru.moneylog.screens.Prefs
 import org.vetalguru.moneylog.ui.Ui
@@ -22,7 +23,7 @@ class MoneylogApplication : Application() {
         val store = Store(AndroidDb.open(this, "moneylog.db"))
         val model = AppModel(
             store,
-            AndroidPrefs(this),
+            LockedPrefs(AndroidPrefs(this), KeystoreVault()),
             worker,
             deviceName = Build.MODEL ?: "Android",
             folders = host,

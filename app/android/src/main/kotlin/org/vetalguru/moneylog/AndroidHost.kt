@@ -28,6 +28,11 @@ class AndroidHost(private val context: Context) : Host {
     override val version: String = context.packageManager.getPackageInfo(context.packageName, 0).versionName.orEmpty()
     override val language: String get() = context.resources.configuration.locales[0].language
 
+    override val guard = PhoneGuard(context)
+
+    /** A chooser of files or a camera that the app itself opened is over it. */
+    var isChoosing = false
+
     private var create: ActivityResultLauncher<String>? = null
     private var open: ActivityResultLauncher<Array<String>>? = null
     private var pick: ActivityResultLauncher<Uri?>? = null
@@ -41,6 +46,7 @@ class AndroidHost(private val context: Context) : Host {
 
     /** Before the activity starts. */
     fun attach(activity: ComponentActivity) {
+        guard.attach(activity)
         create = activity.registerForActivityResult(ActivityResultContracts.CreateDocument("application/octet-stream")) { uri ->
             val (text, done) = toSave ?: return@registerForActivityResult
             toSave = null
@@ -70,11 +76,13 @@ class AndroidHost(private val context: Context) : Host {
 
     override fun saveFile(name: String, text: String, done: (Boolean) -> Unit) {
         toSave = text to done
+        isChoosing = true
         create?.launch(name)
     }
 
     override fun openFile(done: (ByteArray) -> Unit) {
         onOpened = done
+        isChoosing = true
         open?.launch(arrayOf("*/*"))
     }
 
@@ -90,6 +98,7 @@ class AndroidHost(private val context: Context) : Host {
 
     override fun pickPicture(camera: Boolean, done: (ByteArray?) -> Unit) {
         onPicture = done
+        isChoosing = true
         try {
             if (camera) {
                 this.camera?.launch(
@@ -126,6 +135,7 @@ class AndroidHost(private val context: Context) : Host {
 
     override fun pickFolder(done: (String) -> Unit) {
         onPicked = done
+        isChoosing = true
         pick?.launch(null)
     }
 

@@ -61,6 +61,16 @@ All notable changes, newest first. The format follows
 - A transfer from a card to cash or to savings on the day when the balance was
   typed, but before it, was added to that balance once more.
 
+### Security
+
+- On Android the tokens of monobank and of the server, and the password and
+  the code of a folder, lie encrypted with a key from the phone's keystore.
+  Those of an older version are encrypted at the first start. On computers
+  they stay in a file that only its owner can read.
+- Settings → Unlock with a fingerprint, off at first: the app asks for a
+  fingerprint, a face or the phone's PIN when it is opened and after a minute
+  in the background. The app gets only the answer.
+
 ## [0.7.0] - 2026-12-29
 
 On Linux and Windows it installs over the old version. On Android see the name

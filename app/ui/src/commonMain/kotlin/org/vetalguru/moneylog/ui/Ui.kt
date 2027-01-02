@@ -54,8 +54,20 @@ interface Host : Folders {
     /** A JPEG to be drawn, or null when it is broken. */
     fun picture(jpeg: ByteArray): ImageBitmap?
 
+    /** Null where there is no such question. */
+    val guard: Guard? get() = null
+
     /** Asks for a folder. [done] gets its id for [Folders.open]; nothing happens when none is chosen. */
     fun pickFolder(done: (String) -> Unit)
+}
+
+/** The system's question who holds the phone: a fingerprint, a face or the phone's PIN. */
+interface Guard {
+    /** The phone has a lock of its own. */
+    val ready: Boolean
+
+    /** Asks with [title] over the question. */
+    fun ask(title: String, done: (Boolean) -> Unit)
 }
 
 enum class Tab(val icon: String) {
@@ -115,6 +127,13 @@ class Ui(val model: AppModel, val host: Host) {
     var theme by mutableStateOf(model.theme)
         private set
 
+    var guarded by mutableStateOf(model.guarded)
+        private set
+
+    /** Nothing is shown until [unlock]. */
+    var locked by mutableStateOf(model.guarded)
+        private set
+
     var tab by mutableStateOf(Tab.ENTRY)
     var scope by mutableStateOf(Scope.ALL)
     var entry by mutableStateOf(if (model.isNew) Entry("2000-01-01") else model.newEntry())
@@ -161,6 +180,26 @@ class Ui(val model: AppModel, val host: Host) {
 
     init {
         model.changed = ::refresh
+    }
+
+    /** Turns the lock on or off. Either way only who can open the phone does. */
+    fun guard(on: Boolean) {
+        host.guard?.ask(words.guard.title) { yes ->
+            if (!yes) return@ask
+            model.guarded = on
+            guarded = on
+        }
+    }
+
+    /** The app was out of sight for long. */
+    fun lock() {
+        locked = guarded
+    }
+
+    fun unlock() {
+        val g = host.guard
+        // The phone's own lock was taken off, and only its owner can do that.
+        if (g == null || !g.ready) locked = false else g.ask(words.guard.ask) { if (it) locked = false }
     }
 
     private fun sorted() = model.inbox().items(model.oldestFirst)

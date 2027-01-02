@@ -2,9 +2,11 @@ package org.vetalguru.moneylog
 
 import android.app.NotificationManager
 import android.content.Intent
+import android.os.Build
 import android.os.Bundle
 import android.os.Handler
 import android.os.Looper
+import android.os.SystemClock
 import androidx.activity.ComponentActivity
 import androidx.activity.OnBackPressedCallback
 import androidx.activity.compose.setContent
@@ -27,6 +29,8 @@ import org.vetalguru.moneylog.ui.MoneylogApp
 class MainActivity : ComponentActivity() {
     private val app get() = application as MoneylogApplication
     private val handler = Handler(Looper.getMainLooper())
+    private var leftAt = 0L
+    private var toAsk = false
 
     // While the app is on the screen it asks the server now and then.
     private val sync = object : Runnable {
@@ -44,13 +48,17 @@ class MainActivity : ComponentActivity() {
             this,
             object : OnBackPressedCallback(true) {
                 override fun handleOnBackPressed() {
-                    if (!app.ui.back()) moveTaskToBack(true)
+                    if (app.ui.locked || !app.ui.back()) moveTaskToBack(true)
                 }
             },
         )
         if (savedInstanceState == null) follow(intent)
         setContent {
             LeaveFieldWithKeyboard()
+            // The list of recent apps shows no sums either.
+            if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.TIRAMISU) {
+                LaunchedEffect(app.ui.guarded) { setRecentsScreenshotEnabled(!app.ui.guarded) }
+            }
             MoneylogApp(app.ui)
         }
     }
@@ -75,10 +83,22 @@ class MainActivity : ComponentActivity() {
 
     override fun onStart() {
         super.onStart()
+        val away = SystemClock.elapsedRealtime() - leftAt
+        if (leftAt > 0 && away > if (app.host.isChoosing) CHOOSING_MS else AWAY_MS) app.ui.lock()
+        app.host.isChoosing = false
+        // Coming back from the question itself is no reason to ask again.
+        toAsk = !app.host.guard.asking
         handler.post(sync)
     }
 
+    override fun onResume() {
+        super.onResume()
+        if (toAsk && app.ui.locked) app.ui.unlock()
+        toAsk = false
+    }
+
     override fun onStop() {
+        leftAt = SystemClock.elapsedRealtime()
         Widget.update(this)
         handler.removeCallbacks(sync)
         // The process may not live until the copy's minute is over.
@@ -88,6 +108,10 @@ class MainActivity : ComponentActivity() {
 
     private companion object {
         const val SYNC_EVERY_MS = 60_000L
+
+        /** How long the app may be out of sight before it asks again; longer when a picture is being looked for. */
+        const val AWAY_MS = 60_000L
+        const val CHOOSING_MS = 600_000L
     }
 }
 

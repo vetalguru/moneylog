@@ -110,7 +110,14 @@ class ScreensTest {
         g.dispose()
         ByteArrayOutputStream().also { ImageIO.write(image, "jpg", it) }.toByteArray()
     }
+
+    // What the phone answers when the app asks who holds it; null while it has no lock of its own.
+    private var holder: Boolean? = true
     private val host = object : Host {
+        override val guard = object : Guard {
+            override val ready get() = holder != null
+            override fun ask(title: String, done: (Boolean) -> Unit) = done(holder!!)
+        }
         override val isPhone = true
         override val version = "0.0.0"
         override val language = "ru"
@@ -988,6 +995,49 @@ class ScreensTest {
             test()
         } finally {
             http.stop(0)
+        }
+    }
+
+    /** With the lock on nothing is shown before the phone's own question is answered. */
+    @Test
+    fun `the app behind the phone's lock`() {
+        for (language in listOf("ru", "uk", "en")) ScreensTest().locked(language)
+    }
+
+    private fun locked(language: String) = runDesktopComposeUiTest(width = 360, height = 760) {
+        val w = Words.of(language).also { model.language = language }
+        val ui = started()
+        setContent { MoneylogApp(ui) }
+        ui.go(Tab.SETTINGS)
+        holder = false
+        onNodeWithText(w.guard.on).performScrollTo().performClick()
+        assertFalse("someone else", model.guarded)
+        holder = true
+        onNodeWithText(w.guard.on).performClick()
+        onNodeWithText(w.guard.off).assertIsDisplayed()
+        fits("phone-$language-guard")
+
+        // The next start, in other hands first.
+        val next = Ui(model, host)
+        assertTrue(next.locked)
+        holder = false
+        next.unlock()
+        assertTrue(next.locked)
+        ui.lock()
+        waitForIdle()
+        onNodeWithText(w.guard.closed).assertIsDisplayed()
+        onNodeWithText(w.settings).assertDoesNotExist()
+        fits("phone-$language-locked")
+        holder = true
+        onNodeWithText(w.guard.open).performClick()
+        onNodeWithText(w.guard.off).performScrollTo().performClick()
+        assertFalse(model.guarded)
+        // A phone with no lock of its own cannot ask.
+        model.guarded = true
+        holder = null
+        Ui(model, host).let {
+            it.unlock()
+            assertFalse(it.locked)
         }
     }
 

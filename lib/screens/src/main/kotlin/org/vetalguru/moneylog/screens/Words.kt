@@ -410,6 +410,7 @@ interface Words {
     val between: BetweenWords
     val jar: JarWords
     val clear: ClearWords
+    val guard: GuardWords
 
     // The year
     val year: String

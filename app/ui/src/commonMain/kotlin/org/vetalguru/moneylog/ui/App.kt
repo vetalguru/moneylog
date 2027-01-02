@@ -54,6 +54,7 @@ private const val NOTICE_MS = 6000L
 fun MoneylogApp(ui: Ui) {
     MoneylogTheme(ui.theme) {
         CompositionLocalProvider(LocalUi provides ui) {
+            if (ui.locked) return@CompositionLocalProvider Locked()
             BoxWithConstraints(Modifier.fillMaxSize().background(LocalPalette.current.background).safeDrawingPadding()) {
                 val wide = maxWidth >= WIDE
                 val tabs = !wide && !ui.isNew && ui.guide == null
@@ -76,6 +77,20 @@ fun MoneylogApp(ui: Ui) {
                 ui.counting?.let { CountSheet(it) }
             }
         }
+    }
+}
+
+/** In place of everything, with no sum and no name. */
+@Composable
+private fun Locked() {
+    val ui = LocalUi.current
+    Column(
+        Modifier.fillMaxSize().background(LocalPalette.current.background).safeDrawingPadding().padding(32.dp),
+        verticalArrangement = Arrangement.spacedBy(20.dp, Alignment.CenterVertically),
+        horizontalAlignment = Alignment.CenterHorizontally,
+    ) {
+        Title(ui.words.guard.closed)
+        BigButton(ui.words.guard.open, ui::unlock, Modifier.widthIn(max = 320.dp))
     }
 }
 

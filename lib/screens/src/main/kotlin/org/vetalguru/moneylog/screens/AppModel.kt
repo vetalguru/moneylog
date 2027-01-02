@@ -273,6 +273,13 @@ class AppModel(
     /** It is to come: recording it makes a plan and no operation. */
     fun isLater(e: Entry): Boolean = e.id == null && !e.refund && LocalDate.parse(e.date) > today()
 
+    /** The app asks who holds the phone before it shows anything. */
+    var guarded: Boolean
+        get() = prefs[GUARDED] != null
+        set(on) {
+            prefs[GUARDED] = if (on) "1" else null
+        }
+
     /** What the family owes me and what I hold of its money, both less by the smaller of the two. Returns how to take it back. */
     fun setOff(): (() -> Unit)? {
         val sum = FamilyView(books).toSetOff.takeIf { it > 0 } ?: return null
@@ -564,6 +571,7 @@ class AppModel(
         const val THEME = "theme"
         const val LAST_SOURCE = "last_source"
         const val OLDEST_FIRST = "oldest_first"
+        const val GUARDED = "guarded"
         const val WHOSE = "whose_"
         const val COPY_FOLDER = "copy_folder"
         const val COPY_AT = "copy_at"

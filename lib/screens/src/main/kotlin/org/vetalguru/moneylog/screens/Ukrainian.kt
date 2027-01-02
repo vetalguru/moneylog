@@ -530,6 +530,7 @@ object Ukrainian : Words {
     override val between: BetweenWords = UkrainianBetween
     override val jar: JarWords = UkrainianJars
     override val clear: ClearWords = UkrainianClear
+    override val guard: GuardWords = UkrainianGuard
     override fun percentYear(percent: String) = "$percent% річних"
     override fun purchaseThen(name: String, day: String) = "$name до $day"
 
