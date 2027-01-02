@@ -326,12 +326,6 @@ object Ukrainian : Words {
     override val takeStatement = "Додати в «Розібрати»"
     override val monobank = "monobank"
     override val alreadyRecorded = "Схоже, це вже записано:"
-    override val sortLater =
-        "Ще завантажуються старі покупки. Перекази між своїми рахунками краще розбирати, коли завантажаться обидва."
-    override val newestFirst = "Спершу нові"
-    override val oldestFirst = "Спершу старі"
-    override val oldestFirstText =
-        "Якщо назбиралося багато, почни зі старих: тоді частка в сім’ю й повернення порахуються правильно."
     override val whichOne = "Це одна з них?"
     override val thisOne = "Це вона"
     override val anotherOne = "Інша, записати"

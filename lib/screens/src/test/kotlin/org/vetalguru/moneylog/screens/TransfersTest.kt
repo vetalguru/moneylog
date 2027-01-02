@@ -15,11 +15,9 @@ class TransfersTest {
     private val books get() = desk.books
 
     private fun items() = Inbox(books, ZoneOffset.UTC).items()
-    private fun at(day: Long, hour: Int, second: Int = 0) =
-        DAY.minusDays(day).atTime(hour, 0, second).toInstant(ZoneOffset.UTC).toEpochMilli()
+    private fun at(day: Long, hour: Int, second: Int = 0) = DAY.minusDays(day).atTime(hour, 0, second).toInstant(ZoneOffset.UTC).toEpochMilli()
 
-    private fun line(id: String, account: String, at: Long, amount: Long, words: String = "Transfer") =
-        BankLine(id, books.mine!!, account, at, amount, words, 4829)
+    private fun line(id: String, account: String, at: Long, amount: Long, words: String = "Transfer") = BankLine(id, books.mine!!, account, at, amount, words, 4829)
 
     private fun bring(vararg lines: BankLine) = desk.store.addBank(lines.toList())
 

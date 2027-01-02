@@ -15,7 +15,6 @@ interface CheckWords {
     fun from(day: String): String
     fun held(count: Int): String
     fun other(bank: String, here: String): String
-    fun andMore(count: Int): String
     fun why(w: Why): String
 
     /** What it may come from; empty when that is plain. */
@@ -37,7 +36,6 @@ internal object RussianCheck : CheckWords {
     override fun from(day: String) = "Операции сверены с $day."
     override fun held(count: Int) = "Ещё не списано окончательно: $count. Такие суммы могут измениться."
     override fun other(bank: String, here: String) = "в банке $bank, здесь $here"
-    override fun andMore(count: Int) = "И ещё $count"
 
     override fun why(w: Why) = when (w) {
         Why.WAITING -> "Ждут в «Разобрать»"
@@ -73,7 +71,6 @@ internal object UkrainianCheck : CheckWords {
     override fun from(day: String) = "Операції звірено з $day."
     override fun held(count: Int) = "Ще не списано остаточно: $count. Такі суми можуть змінитися."
     override fun other(bank: String, here: String) = "у банку $bank, тут $here"
-    override fun andMore(count: Int) = "І ще $count"
 
     override fun why(w: Why) = when (w) {
         Why.WAITING -> "Чекають у «Розібрати»"
@@ -109,7 +106,6 @@ internal object EnglishCheck : CheckWords {
     override fun from(day: String) = "Compared since $day."
     override fun held(count: Int) = "Not settled yet: $count. These sums may still change."
     override fun other(bank: String, here: String) = "at the bank $bank, here $here"
-    override fun andMore(count: Int) = "And $count more"
 
     override fun why(w: Why) = when (w) {
         Why.WAITING -> "Waiting to be sorted"

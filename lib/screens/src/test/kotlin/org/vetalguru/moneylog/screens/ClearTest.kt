@@ -17,8 +17,7 @@ class ClearTest {
     private fun clear() = desk.app.clear(items())
     private var n = 0
 
-    private fun line(account: String, days: Long, amount: Long, words: String, mcc: Int = 5411, second: Int = 0) =
-        BankLine("l${++n}", books.mine!!, account, DAY.minusDays(days).atTime(10, 0, second).toInstant(ZoneOffset.UTC).toEpochMilli(), amount, words, mcc)
+    private fun line(account: String, days: Long, amount: Long, words: String, mcc: Int = 5411, second: Int = 0) = BankLine("l${++n}", books.mine!!, account, DAY.minusDays(days).atTime(10, 0, second).toInstant(ZoneOffset.UTC).toEpochMilli(), amount, words, mcc)
 
     private fun bring(vararg lines: BankLine) = desk.store.addBank(lines.toList())
     private fun ids() = clear().map { it.item.line.id }.toSet()

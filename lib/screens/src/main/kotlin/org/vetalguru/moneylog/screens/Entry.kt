@@ -61,8 +61,6 @@ enum class Missing {
     /** Someone else's personal spending is not ours to record. */
     NOT_YOURS,
 
-    /** Common money goes to a person only against what the family owes them. */
-
     /** The two books meet in hryvnias. */
     HRYVNIAS_ONLY,
 

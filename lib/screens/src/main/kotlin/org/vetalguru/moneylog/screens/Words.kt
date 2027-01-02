@@ -463,10 +463,6 @@ interface Words {
     val takeStatement: String
     val monobank: String
     val alreadyRecorded: String
-    val sortLater: String
-    val newestFirst: String
-    val oldestFirst: String
-    val oldestFirstText: String
     val whichOne: String
     val thisOne: String
     val anotherOne: String

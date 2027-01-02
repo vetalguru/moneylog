@@ -53,7 +53,7 @@ private fun Reasons(a: Account, check: BankCheck, why: Why) {
     val sum = all.sumOf { it.sum }
     Line(w.check.why(why), (if (sum > 0) "+" else "") + w.money(sum, a.currency), below = w.check.hint(why))
     for (d in all.asReversed().take(SHOWN)) Reason(a, d)
-    if (all.size > SHOWN) Quiet(w.check.andMore(all.size - SHOWN))
+    if (all.size > SHOWN) Quiet(w.clear.andMore(all.size - SHOWN))
 }
 
 /** One line of the bank's or one operation, with its own sum. */

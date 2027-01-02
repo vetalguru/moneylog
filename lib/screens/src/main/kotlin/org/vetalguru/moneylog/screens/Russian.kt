@@ -324,12 +324,6 @@ object Russian : Words {
     override val takeStatement = "Добавить в «Разобрать»"
     override val monobank = "monobank"
     override val alreadyRecorded = "Похоже, это уже записано:"
-    override val sortLater =
-        "Ещё загружаются старые покупки. Переводы между своими счетами лучше разбирать, когда загрузятся оба счёта."
-    override val newestFirst = "Сначала новые"
-    override val oldestFirst = "Сначала старые"
-    override val oldestFirstText =
-        "Если накопилось много, начни со старых: тогда доля в семью и возвраты посчитаются верно."
     override val whichOne = "Это одна из них?"
     override val thisOne = "Это она"
     override val anotherOne = "Другая, записать"

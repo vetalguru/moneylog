@@ -177,8 +177,9 @@ class BankModel(
                 if (f.hasNext()) a.copy(balance = f.next().toLongOrNull(), limit = f.next().toLong(), at = f.next().toLong()) else a
             },
             links = links,
-            jars = rows(JARS).map { (id, currency, title, sum, at) ->
-                MonoJar(id, title, Currency.of(currency), sum.toLong(), at.toLong())
+            jars = rows(JARS).map { r ->
+                val f = r.iterator()
+                MonoJar(f.next(), currency = Currency.of(f.next()), title = f.next(), balance = f.next().toLong(), at = f.next().toLong())
             },
             jarLinks = jarLinks(),
             behind = behind(links),

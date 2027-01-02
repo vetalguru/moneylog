@@ -47,10 +47,10 @@ fun InboxScreen(modifier: Modifier = Modifier) {
     LazyColumn(modifier, contentPadding = PaddingValues(16.dp), verticalArrangement = Arrangement.spacedBy(12.dp)) {
         item { Title(w.sort) }
         if (ui.inbox.isEmpty()) item { Quiet(w.sortedAll) }
-        if (ui.inbox.isNotEmpty() && ui.bank.links.any { it.isLoading }) item { Quiet(w.sortLater) }
+        if (ui.inbox.isNotEmpty() && ui.bank.links.any { it.isLoading }) item { Quiet(w.clear.later) }
         if (ui.inbox.size > FEW) {
-            item { Segments(listOf(false to w.newestFirst, true to w.oldestFirst), ui.oldestFirst, ui::sortFrom) }
-            if (!ui.oldestFirst) item { Quiet(w.oldestFirstText) }
+            item { Segments(listOf(false to w.clear.newestFirst, true to w.clear.oldestFirst), ui.oldestFirst, ui::sortFrom) }
+            if (!ui.oldestFirst) item { Quiet(w.clear.oldestText) }
         }
         if (clear.size > 1) {
             item {

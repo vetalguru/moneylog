@@ -18,7 +18,6 @@ import org.vetalguru.moneylog.client.Mono
 import org.vetalguru.moneylog.core.Claim
 import org.vetalguru.moneylog.core.Rate
 
-private const val DAY_S = 86_400L
 private const val SALARY = "Pay"
 
 /**
@@ -51,8 +50,7 @@ class CleanStartTest {
     private val now = mapOf("my-card" to 8_431_00L, "white" to 2_000_00L, "common-card" to 5_120_00L)
     private var n = 0
 
-    private fun tell(account: String, days: Long, amount: Long, words: String, mcc: Int = 5411, second: Long = 0) =
-        mono.line(account, "l${++n}", first.plusDays(days).atTime(10, 0).toEpochSecond(ZoneOffset.UTC) + second + n, amount, words, mcc)
+    private fun tell(account: String, days: Long, amount: Long, words: String, mcc: Int = 5411, second: Long = 0) = mono.line(account, "l${++n}", first.plusDays(days).atTime(10, 0).toEpochSecond(ZoneOffset.UTC) + second + n, amount, words, mcc)
 
     private fun transfer(days: Long, from: String, to: String, sum: Long) {
         tell(from, days, -sum, "To a card", 4829)
@@ -169,7 +167,8 @@ class CleanStartTest {
 
     @Test
     fun `sorted in any order`() {
-        for (seed in 1L..5L) CleanStartTest().let { t ->
+        for (seed in 1L..5L) {
+            val t = CleanStartTest()
             t.mono.apply(t.anyOrder(seed), Description.EMPTY).evaluate()
         }
     }

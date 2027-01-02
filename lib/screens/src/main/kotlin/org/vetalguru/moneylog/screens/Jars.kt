@@ -14,7 +14,7 @@ data class JarLink(val jar: String, val account: String, val titles: Set<String>
 class Jars(private val books: Books, private val links: List<JarLink>) {
     /** The account here of the jar that [l] is about; null when it is about none, or may be about several. */
     fun account(l: BankLine): Account? {
-        if (links.isEmpty() || Refunds.isShop(l.mcc) && !says(l)) return null
+        if (links.isEmpty() || (Refunds.isShop(l.mcc) && !says(l))) return null
         val title = quoted.find(l.description)?.let { plain(it.groupValues[1]) } ?: return null
         val id = links.filter { j -> j.titles.any { plain(it) == title } }.map { it.account }.distinct().singleOrNull() ?: return null
         return books.account(id)?.takeIf { it.id != l.account && it.currency == books.account(l.account)?.currency }

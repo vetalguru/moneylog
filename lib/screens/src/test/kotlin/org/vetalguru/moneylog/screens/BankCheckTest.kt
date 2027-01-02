@@ -28,8 +28,7 @@ class BankCheckTest {
     private val bank get() = desk.app.bank
     private fun items() = Inbox(desk.books, ZoneOffset.UTC).items()
 
-    private fun check() =
-        BankCheck.of(desk.books, desk.books.account("my-card")!!, bank.state.accounts.first(), bank.state.links.first(), desk.store.bankBalances(), ZoneOffset.UTC)
+    private fun check() = BankCheck.of(desk.books, desk.books.account("my-card")!!, bank.state.accounts.first(), bank.state.links.first(), desk.store.bankBalances(), ZoneOffset.UTC)
 
     private fun minutes(n: Int) = repeat(n) {
         time += 60
