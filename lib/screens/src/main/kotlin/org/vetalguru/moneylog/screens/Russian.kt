@@ -401,7 +401,6 @@ object Russian : Words {
         Missing.RECEIVED -> "Введи, сколько получаешь"
         Missing.OWN_PART -> "Введи свою часть, меньше всего чека"
         Missing.NOT_YOURS -> "Чужие личные траты здесь не ведутся"
-        Missing.NOTHING_OWED -> "Семья должна тебе меньше"
         Missing.HRYVNIAS_ONLY -> "Между своим и общим только гривны"
         Missing.LOAN_CURRENCY -> "Кредит платится в своей валюте"
         Missing.OTHER_LOAN -> "Твой кредит платится с твоего счёта"
@@ -527,6 +526,7 @@ object Russian : Words {
     override fun whatIfSmaller(sum: String, saved: String) = "Платёж станет $sum, сэкономишь $saved"
     override val count: CountWords = RussianCount
     override val check: CheckWords = RussianCheck
+    override val between: BetweenWords = RussianBetween
     override fun percentYear(percent: String) = "$percent% годовых"
     override fun purchaseThen(name: String, day: String) = "$name к $day"
 

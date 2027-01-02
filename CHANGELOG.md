@@ -23,6 +23,15 @@ All notable changes, newest first. The format follows
 - Sort can go from the oldest purchase on. When months are brought at once,
   that is the order in which the family's share and what it repays come out
   right.
+- Common money may pass through one's own card. A transfer from a common
+  account first pays what the family owes; the rest is no longer refused but
+  stays the family's money in your hands, and goes back first when you return
+  it or pass it on to another common account.
+- What the family owes you and what you hold of its money can be set off
+  against each other with a button. By themselves they are still never netted.
+- A transfer to the family that was recorded before the income it is the share
+  of counted as a gift for good. The family screen shows it, and one tap makes
+  it the share, so months of statements may be sorted in any order.
 
 ### Changed
 

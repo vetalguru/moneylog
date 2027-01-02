@@ -9,8 +9,9 @@ import org.vetalguru.moneylog.core.Claim
 import org.vetalguru.moneylog.core.Facts
 import org.vetalguru.moneylog.core.Rules
 import org.vetalguru.moneylog.core.Tx
+import org.vetalguru.moneylog.core.TxType
 
-/** One thing that is owed. Each stands on its own: none is ever set off against another. */
+/** One thing that is owed. Each stands on its own: none is set off against another unless the person asks. */
 data class Debt(val kind: Claim, val person: Person, val amount: Long, val mine: Boolean)
 
 /** The share of one income that is still to pass on. */
@@ -28,6 +29,19 @@ class FamilyView(private val books: Books) {
         val t = halves.first()
         val category = halves.flatMap { it.lines }.find { it.acc.isCategory }?.acc?.id
         OpenShare(income, t.date, t.party.ifEmpty { category?.let { Catalog.name(books, it) }.orEmpty() }, left)
+    }
+
+    /** What the family owes me, as far as I hold its money: one may be set off against the other, if I ask. */
+    val toSetOff: Long = books.mine?.let { me -> minOf(books.claim(Claim.BACK, me), books.claim(Claim.BORROW, me)) }?.coerceAtLeast(0) ?: 0
+
+    /**
+     * My transfers to the family that were recorded before the income they
+     * are the share of, and so count as gifts. Newest first; empty when no share is open.
+     */
+    val earlyGifts: List<Tx> = run {
+        val me = books.mine ?: return@run emptyList()
+        val since = openShares(me).minOfOrNull { it.date } ?: return@run emptyList()
+        books.operations(me).filter { it.type == TxType.GIFT && it.date >= since }
     }
 
     /** What each has put into the common money in all. A share that is only promised is not there yet. */
@@ -63,6 +77,17 @@ object Settling {
             Claim.BORROW -> listOf(rules.giveBack(facts, own, common, amount, owed))
             Claim.PLEDGE -> passOn(books, rules, facts, own, common, amount, newId).takeIf { it.second == 0L }?.first
         }
+    }
+
+    /** [gift] was the share of an income after all: the same transfer, now under that income. What is beyond the share stays a gift. */
+    fun asShare(books: Books, rules: Rules, gift: Tx, newId: () -> String): List<List<Tx>> {
+        val moved = books.operation(gift.id).flatMap { it.lines }.filter { it.acc.isAccount }
+        val from = books.account(moved.single { it.amount < 0 }.acc.id)!!.ref
+        val to = books.account(moved.single { it.amount > 0 }.acc.id)!!.ref
+        val amount = moved.single { it.amount > 0 }.amount
+        val facts = Facts(gift.id, gift.date, gift.party, gift.note)
+        val (shares, rest) = passOn(books, rules, facts, from, to, amount, newId)
+        return if (rest == 0L || shares.isEmpty()) shares else shares + listOf(rules.gift(facts.copy(id = newId()), from, to, rest))
     }
 
     @Suppress("LongParameterList")

@@ -122,13 +122,13 @@ class EntryTest {
     }
 
     @Test
-    fun `common money comes to me only against a debt`() {
+    fun `common money that comes to me pays the debt first`() {
         d.buy("450")
         val e = d.type("450", d.app.newEntry().inMode(Mode.TRANSFER)).copy(source = Source.From("common-card"), target = "my-card")
         assertEquals(Effect.Settles(Claim.BACK, 450_00), d.effect(e))
         d.put(e)
         assertEquals(0L, d.books.claim(Claim.BACK, d.books.me))
-        assertEquals(Missing.NOTHING_OWED, d.missing(e))
+        assertEquals(Effect.HandedOver(0, 450_00), d.effect(e))
         assertEquals(Missing.HRYVNIAS_ONLY, d.missing(e.copy(source = Source.From("envelope-usd"), rate = "44")))
     }
 

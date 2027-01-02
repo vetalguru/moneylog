@@ -402,7 +402,6 @@ object English : Words {
         Missing.RECEIVED -> "Enter what you get"
         Missing.OWN_PART -> "Enter your part, less than the total"
         Missing.NOT_YOURS -> "Other people's own expenses are not kept here"
-        Missing.NOTHING_OWED -> "The family owes you less"
         Missing.HRYVNIAS_ONLY -> "Between yours and the family's, hryvnias only"
         Missing.LOAN_CURRENCY -> "A loan is paid in its own currency"
         Missing.OTHER_LOAN -> "Your own loan is paid from your account"
@@ -530,6 +529,7 @@ object English : Words {
     override fun whatIfSmaller(sum: String, saved: String) = "The payment becomes $sum, and you save $saved"
     override val count: CountWords = EnglishCount
     override val check: CheckWords = EnglishCheck
+    override val between: BetweenWords = EnglishBetween
     override fun percentYear(percent: String) = "$percent% a year"
     override fun purchaseThen(name: String, day: String) = "$name by $day"
 

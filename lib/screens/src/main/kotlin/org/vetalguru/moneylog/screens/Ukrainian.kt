@@ -403,7 +403,6 @@ object Ukrainian : Words {
         Missing.RECEIVED -> "Введи, скільки отримуєш"
         Missing.OWN_PART -> "Введи свою частину, меншу за весь чек"
         Missing.NOT_YOURS -> "Чужі особисті витрати тут не ведуться"
-        Missing.NOTHING_OWED -> "Сімʼя винна тобі менше"
         Missing.HRYVNIAS_ONLY -> "Між своїм і спільним лише гривні"
         Missing.LOAN_CURRENCY -> "Кредит платиться у своїй валюті"
         Missing.OTHER_LOAN -> "Твій кредит платиться з твого рахунку"
@@ -529,6 +528,7 @@ object Ukrainian : Words {
     override fun whatIfSmaller(sum: String, saved: String) = "Платіж стане $sum, заощадиш $saved"
     override val count: CountWords = UkrainianCount
     override val check: CheckWords = UkrainianCheck
+    override val between: BetweenWords = UkrainianBetween
     override fun percentYear(percent: String) = "$percent% річних"
     override fun purchaseThen(name: String, day: String) = "$name до $day"
 

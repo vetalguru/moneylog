@@ -521,6 +521,9 @@ private fun ColumnScope.Transfer(e: Entry, onChange: (Entry) -> Unit, plan: Plan
         }
     }
     if (e.needsRate(ui.books)) RateRow(e, onChange)
+    if (e.mayReturn(ui.books)) {
+        Segments(listOf(false to w.between.share, true to w.between.returning), e.returnsFirst(ui.books), { onChange(e.copy(returns = it)) })
+    }
     Hint(e, onChange, transferHint(e, ui.books, plan, w))
 }
 
@@ -538,11 +541,16 @@ private fun transferHint(e: Entry, books: Books, plan: Plan, w: Words): String {
         to.currency == Currency.BASE -> Keypad.rateOf(got, given, from)?.let { w.rateIs(w.shown(it), from.sign) }
         else -> null
     }
-    return rate ?: when (effect) {
-        is Effect.Settles -> if (effect.claim == Claim.BACK) w.closesDebt(w.money(effect.amount)) else w.closesShare(w.money(effect.amount))
-        is Effect.Gift -> w.gift
-        else -> ""
-    }
+    return rate ?: passes(effect, w)
+}
+
+/** What a transfer changes between me and the family. */
+internal fun passes(effect: Effect, w: Words): String = when (effect) {
+    is Effect.Settles -> if (effect.claim == Claim.BACK) w.closesDebt(w.money(effect.amount)) else w.closesShare(w.money(effect.amount))
+    is Effect.HandedOver -> w.between.handedOver(effect.settled.takeIf { it > 0 }?.let { w.money(it) }, w.money(effect.held))
+    is Effect.Returned -> w.between.returned(w.money(effect.amount), effect.share.takeIf { it > 0 }?.let { w.money(it) })
+    is Effect.Gift -> w.gift
+    else -> ""
 }
 
 private fun Words.shown(rate: BigDecimal) = number(rate.toPlainString().replace('.', ','))

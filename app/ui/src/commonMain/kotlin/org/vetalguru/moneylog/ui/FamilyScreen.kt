@@ -20,6 +20,7 @@ import org.vetalguru.moneylog.core.Amounts
 import org.vetalguru.moneylog.core.Claim
 import org.vetalguru.moneylog.core.Currency
 import org.vetalguru.moneylog.core.Facts
+import org.vetalguru.moneylog.core.Tx
 import org.vetalguru.moneylog.screens.Debt
 import org.vetalguru.moneylog.screens.Entry
 import org.vetalguru.moneylog.screens.FamilyView
@@ -42,6 +43,13 @@ fun FamilyScreen(modifier: Modifier = Modifier) {
             }
         }
         for (d in view.debts) DebtCard(d, view) { settling = d }
+        if (view.toSetOff > 0) {
+            Card {
+                Quiet(w.between.setOffText)
+                SmallButton(w.between.setOff(w.money(view.toSetOff)), { ui.model.setOff()?.let { ui.took(w.between.setOffDone, it) } })
+            }
+        }
+        if (view.earlyGifts.isNotEmpty()) EarlyGifts(view.earlyGifts)
         if (view.given.isNotEmpty()) {
             Card {
                 Heading(w.contributions)
@@ -86,6 +94,25 @@ private fun DebtCard(d: Debt, view: FamilyView, onSettle: () -> Unit) {
         }
     }
 }
+
+/** Sorted from the newest back, a transfer to the family comes before the income that it is the share of. */
+@Composable
+private fun EarlyGifts(gifts: List<Tx>) {
+    val ui = LocalUi.current
+    val w = ui.words
+    Card {
+        Quiet(w.between.earlyGifts)
+        for (t in gifts.take(FEW)) {
+            val sum = t.lines.filter { it.acc.isAccount }.sumOf { -it.value }
+            Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                Line(w.money(sum), "", Modifier.weight(1f), below = w.nearDay(t.date))
+                SmallButton(w.between.isShare, { ui.took(w.between.countedAsShare, ui.model.asShare(t)) })
+            }
+        }
+    }
+}
+
+private const val FEW = 5
 
 @Composable
 private fun SettleSheet(d: Debt, onClose: () -> Unit) {

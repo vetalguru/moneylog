@@ -61,7 +61,6 @@ enum class Missing {
     NOT_YOURS,
 
     /** Common money goes to a person only against what the family owes them. */
-    NOTHING_OWED,
 
     /** The two books meet in hryvnias. */
     HRYVNIAS_ONLY,
@@ -96,6 +95,12 @@ sealed interface Effect {
     data class Shared(val toFamily: Long, val left: Long) : Effect
     data class Settles(val claim: Claim, val amount: Long) : Effect
     data object Gift : Effect
+
+    /** The family pays [settled] of what it owes; [held] is beyond that, and stays common money in my hands. */
+    data class HandedOver(val settled: Long, val held: Long) : Effect
+
+    /** Common money that I held goes back, and with it the [share] of an income. */
+    data class Returned(val amount: Long, val share: Long) : Effect
 }
 
 /**
@@ -131,6 +136,8 @@ data class Entry(
     val came: Came = Came.INCOME,
     /** The purchase that the money came back for, if it is known. */
     val purchase: String? = null,
+    /** Money for the family is first what I hold of it, not the share of an income; null when it was not said. */
+    val returns: Boolean? = null,
     /** Lines of bank statements that this operation explains. */
     val lines: List<String> = emptyList(),
     /** How often it comes again. */
@@ -215,6 +222,17 @@ data class Entry(
         },
         own = if (w == Whose.SPLIT) own else "",
     )
+
+    /** Money for the family may be a share of an income or what I hold of the family's, and only the person knows which. */
+    fun mayReturn(books: Books): Boolean = mode == Mode.TRANSFER && sourceAccount(books)?.book == books.mine &&
+        targetAccount(books)?.let { it.book == books.family && it.type != AccountType.LOAN } == true &&
+        books.claim(Claim.BORROW, books.me) > 0 && books.claim(Claim.PLEDGE, books.me) > 0
+
+    /** What was said, or else what is likely: a share when one is waited for, unless the sum is just what I hold. */
+    fun returnsFirst(books: Books): Boolean {
+        val held = books.claim(Claim.BORROW, books.me)
+        return returns ?: (held > 0 && (books.claim(Claim.PLEDGE, books.me) <= 0 || total(books) == held))
+    }
 
     fun currency(books: Books): Currency = sourceAccount(books)?.currency ?: Currency.BASE
 
@@ -573,27 +591,46 @@ private class Planner(private val e: Entry, private val books: Books, private va
         return rules.expense(facts.copy(id = facts.id + Loans.INTEREST), payer, listOf(Part(category, interest, shared)), rate)
     }
 
-    // The family gives me back what I paid for it.
+    // The family gives me back what I paid for it. More than that stays its
+    // money: it passes through my card, or a purchase is not recorded yet.
     private fun back(from: AccountRef, to: AccountRef, amount: Long): Plan {
-        val owed = books.claim(Claim.BACK, books.me)
-        if (amount > owed) not(Missing.NOTHING_OWED)
-        return Plan.Ready(listOf(rules.compensate(facts, from, to, amount, owed)), Effect.Settles(Claim.BACK, amount))
+        val back = Acc.claim(Claim.BACK, books.me)
+        // When it is only being changed, what it settled before is owed again.
+        val before = books.operation(facts.id).filter { it.book == books.family }.flatMap { it.lines }.filter { it.acc == back }
+        val owed = maxOf(books.claim(Claim.BACK, books.me) + before.sumOf { it.value }, 0)
+        val settled = minOf(amount, owed)
+        val effect = if (settled == amount) Effect.Settles(Claim.BACK, amount) else Effect.HandedOver(settled, amount - settled)
+        return Plan.Ready(listOf(rules.handOver(facts, from, to, amount, owed)), effect)
     }
 
-    // What I promised goes first, oldest income first; the rest is a gift.
-    // What I took for myself is returned on the family screen: nothing here
-    // decides for the person which of the two debts they mean.
+    // What I promised goes first, oldest income first, then what I hold of
+    // the family's money, or the other way round when that was said. Only
+    // what is beyond both is a gift.
     private fun intoCommon(from: AccountRef, to: AccountRef, amount: Long): Plan {
-        val (settled, rest) = Settling.passOn(books, rules, facts, from, to, amount, newId)
-        val gift = if (rest ==
-            0L
-        ) {
-            emptyList()
-        } else {
-            listOf(rules.gift(if (settled.isEmpty()) facts else facts.copy(id = newId()), from, to, rest))
+        val made = ArrayList<List<Tx>>()
+        fun next() = if (made.isEmpty()) facts else facts.copy(id = newId())
+        var rest = amount
+        var returned = 0L
+
+        fun giveBack() {
+            val held = maxOf(books.claim(Claim.BORROW, books.me), 0)
+            returned = minOf(rest, held)
+            if (returned > 0) made += rules.giveBack(next(), from, to, returned, held)
+            rest -= returned
         }
-        val effect = if (settled.isEmpty()) Effect.Gift else Effect.Settles(Claim.PLEDGE, amount - rest)
-        return Plan.Ready(settled + gift, effect)
+        if (e.returnsFirst(books)) giveBack()
+        val (shares, left) = Settling.passOn(books, rules, next(), from, to, rest, newId)
+        val share = rest - left
+        made += shares
+        rest = left
+        if (returned == 0L) giveBack()
+        if (rest > 0) made += rules.gift(next(), from, to, rest)
+        val effect = when {
+            returned > 0 -> Effect.Returned(returned, share)
+            share > 0 -> Effect.Settles(Claim.PLEDGE, share)
+            else -> Effect.Gift
+        }
+        return Plan.Ready(made, effect)
     }
 
     private fun account(id: String): AccountRef = books.account(id)?.ref ?: not(Missing.SOURCE)

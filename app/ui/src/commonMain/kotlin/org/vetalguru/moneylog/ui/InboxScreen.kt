@@ -143,6 +143,7 @@ private fun Fresh(item: InboxItem, e: Entry) {
         val shared = (e.mode == Mode.EXPENSE || e.refund) && e.whose == Whose.SHARED
         // One tap records this too, so it says what goes to the family; another way opens the tick.
         (plan.effect as? Effect.Shared)?.let { Quiet(w.shareOf(e.share(ui.books), w.money(it.toFamily), w.money(it.left))) }
+        if (e.mode == Mode.TRANSFER) passes(plan.effect, w).takeIf { it.isNotEmpty() }?.let { Quiet(it) }
         BigButton(guessText(e, w), { ui.recordFromBank(e) }, color = if (shared) p.shared else p.mine, textColor = Color.White)
         Others(item, e, w.otherwise)
     } else {

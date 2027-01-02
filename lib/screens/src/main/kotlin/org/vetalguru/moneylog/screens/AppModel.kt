@@ -29,7 +29,9 @@ import org.vetalguru.moneylog.client.ServerUrl
 import org.vetalguru.moneylog.client.Settings
 import org.vetalguru.moneylog.client.Store
 import org.vetalguru.moneylog.client.SyncEngine
+import org.vetalguru.moneylog.core.Claim
 import org.vetalguru.moneylog.core.Currency
+import org.vetalguru.moneylog.core.Facts
 import org.vetalguru.moneylog.core.Loan
 import org.vetalguru.moneylog.core.Rate
 import org.vetalguru.moneylog.core.Tx
@@ -270,6 +272,29 @@ class AppModel(
 
     /** It is to come: recording it makes a plan and no operation. */
     fun isLater(e: Entry): Boolean = e.id == null && !e.refund && LocalDate.parse(e.date) > today()
+
+    /** What the family owes me and what I hold of its money, both less by the smaller of the two. Returns how to take it back. */
+    fun setOff(): (() -> Unit)? {
+        val sum = FamilyView(books).toSetOff.takeIf { it > 0 } ?: return null
+        val id = store.newOperationId()
+        val owed = books.claim(Claim.BACK, books.me)
+        store.save(store.rules().setOff(Facts(id, today().toString()), sum, owed, books.claim(Claim.BORROW, books.me)))
+        return { store.delete(id) }
+    }
+
+    /** A transfer that counts as a gift was the share of an income. Returns how to take it back. */
+    fun asShare(gift: Tx): () -> Unit {
+        val before = books.operation(gift.id)
+        val after = Settling.asShare(books, store.rules(), gift, store::newOperationId)
+        store.saveAll(after)
+        val made = after.map { it.first().id } - gift.id
+        return {
+            store.records.together {
+                made.forEach(store::delete)
+                store.save(before)
+            }
+        }
+    }
 
     /** The bank's lines are sorted as they happened, not from the newest back. */
     var oldestFirst: Boolean

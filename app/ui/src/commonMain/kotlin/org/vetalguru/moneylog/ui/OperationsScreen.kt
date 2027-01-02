@@ -106,8 +106,13 @@ private fun OperationLine(r: OperationRow, onClick: () -> Unit) {
 internal fun sum(r: OperationRow, w: Words) = (if (r.income) "+" else "") + w.money(r.amount, r.currency)
 internal fun name(r: OperationRow, w: Words) = r.title.ifEmpty { kind(r, w) }
 
-// Money that was handed over is kept as a transfer with one account.
-internal fun kind(r: OperationRow, w: Words) = if (r.type == TxType.TRANSFER && r.income) w.notIncome else w.type(r.type)
+// Money that was handed over is kept as a transfer with one account, and two debts set off against each other move none.
+internal fun kind(r: OperationRow, w: Words) = when {
+    r.type == TxType.TRANSFER && r.income -> w.notIncome
+    r.type == TxType.GIVE_BACK && r.account.isEmpty() && r.someone.isEmpty() -> w.between.setOffName
+    else -> w.type(r.type)
+}
+
 internal fun whose(r: OperationRow, w: Words) = when (r.whose) {
     Whose.MINE -> w.mine
     Whose.SHARED -> w.shared

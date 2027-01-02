@@ -407,6 +407,7 @@ interface Words {
     /** What the calculators say. */
     val count: CountWords
     val check: CheckWords
+    val between: BetweenWords
 
     // The year
     val year: String

@@ -167,6 +167,37 @@ class Rules(private val me: String, private val mine: String, private val family
         )
     }
 
+    /**
+     * The family hands me [amount]. What it [owed] me is paid first; the rest
+     * is still common money, which I hold: now I owe it.
+     */
+    fun handOver(f: Facts, from: AccountRef, to: AccountRef, amount: Long, owed: Long): List<Tx> {
+        val settled = minOf(check(amount), maxOf(owed, 0))
+        if (settled == amount) return compensate(f, from, to, amount, owed)
+        inBook(to, mine)
+        val back = Acc.claim(Claim.BACK, me)
+        val borrow = Acc.claim(Claim.BORROW, me)
+        val held = amount - settled
+        return pair(
+            f,
+            if (settled > 0) TxType.COMPENSATION else TxType.TRANSFER,
+            personal = own(to, amount) + line(back, -settled) + line(borrow, -held),
+            family = common(from, -amount) + line(back, settled) + line(borrow, held),
+            payer = me,
+        )
+    }
+
+    /**
+     * What the family owes me and the common money that I hold, both less by
+     * [amount]. Only when I ask: by themselves debts are never netted. No account moves.
+     */
+    fun setOff(f: Facts, amount: Long, owed: Long, held: Long): List<Tx> {
+        upTo(amount, minOf(owed, held))
+        val back = Acc.claim(Claim.BACK, me)
+        val borrow = Acc.claim(Claim.BORROW, me)
+        return pair(f, TxType.GIVE_BACK, line(borrow, amount) + line(back, -amount), line(borrow, -amount) + line(back, amount), me)
+    }
+
     /** I return common money that I spent on myself; [owed] is how much. */
     fun giveBack(f: Facts, from: AccountRef, to: AccountRef, amount: Long, owed: Long): List<Tx> =
         settle(f, TxType.GIVE_BACK, Claim.BORROW, from, to, amount, owed, null)
