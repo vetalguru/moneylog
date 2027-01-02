@@ -78,13 +78,14 @@ class MonoFeed(private val store: Store, private val bank: Mono, private val now
     private fun keep(account: String, lines: List<MonoLine>) {
         val a = store.books.account(account) ?: return
         val here = store.books.bank.associateBy { it.id }
+        val balances = HashMap<String, Long>()
         // Purchases that came from a file already, each good for one of the bank's.
         val files = store.books.bank.filterTo(ArrayList()) { it.account == a.id && it.isFromFile }
-        val fresh = lines.mapNotNull { line(it, a) }.filter { l ->
+        val fresh = lines.mapNotNull { m -> line(m, a)?.also { l -> m.balance?.let { balances[l.id] = it } } }.filter { l ->
             val known = here[l.id]
             when {
                 known == null -> files.indexOfFirst { it.amount == l.amount && abs(it.at - l.at) < MINUTE * MS }.let { i ->
-                    if (i >= 0) files.removeAt(i)
+                    if (i >= 0) balances.remove(l.id)?.let { balances[files.removeAt(i).id] = it }
                     i < 0
                 }
 
@@ -95,6 +96,7 @@ class MonoFeed(private val store: Store, private val bank: Mono, private val now
             }
         }
         store.forgetBank(fresh.filter { l -> here[l.id].let { it != null && it.book != l.book } }.map { it.id })
+        store.keepBalances(balances)
         store.addBank(fresh)
     }
 

@@ -49,9 +49,15 @@ class BankModel(
         val key = token.trim()
         if (key.isEmpty()) return
         ask {
-            val accounts = bank(key).accounts().filter { it.currency != null }
+            readAccounts(key)
             prefs[TOKEN] = key
-            prefs[ACCOUNTS] = accounts.joinToString("\n") { listOf(it.id, it.currency!!.name, it.type, it.card).joinToString("\t") }
+        }
+    }
+
+    private fun readAccounts(key: String) {
+        val time = now()
+        prefs[ACCOUNTS] = bank(key).accounts().filter { it.currency != null }.joinToString("\n") {
+            listOf(it.id, it.currency!!.name, it.type, it.card, it.balance ?: "", it.limit, time).joinToString("\t")
         }
     }
 
@@ -94,6 +100,8 @@ class BankModel(
 
     // The person may choose another day or account while the bank is answering: then the answer counts for nothing, and it is asked again.
     private fun step(token: String) {
+        // The limit may change, and up to 0.7 it was not kept: a look a day, in place of a statement.
+        if (state.accounts.any { a -> state.links.any { it.mono == a.id } && now() - a.at > DAY }) return readAccounts(token)
         val asked = state.links
         val read = MonoFeed(store, bank(token), now).step(asked)
         synchronized(reading) { if (kept() == asked) write(read) }
@@ -128,7 +136,8 @@ class BankModel(
             connected = prefs[TOKEN] != null,
             accounts = rows(ACCOUNTS).map { r ->
                 val f = r.iterator()
-                MonoAccount(f.next(), Currency.of(f.next()), f.next(), f.next())
+                val a = MonoAccount(f.next(), Currency.of(f.next()), f.next(), f.next())
+                if (f.hasNext()) a.copy(balance = f.next().toLongOrNull(), limit = f.next().toLong(), at = f.next().toLong()) else a
             },
             links = links,
             behind = behind(links),
@@ -159,5 +168,6 @@ class BankModel(
         const val LINKS = "mono_links"
         const val MS = 1000L
         const val PAUSE = 60L
+        const val DAY = 86_400L
     }
 }

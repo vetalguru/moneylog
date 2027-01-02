@@ -406,6 +406,7 @@ interface Words {
 
     /** What the calculators say. */
     val count: CountWords
+    val check: CheckWords
 
     // The year
     val year: String

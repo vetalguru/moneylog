@@ -157,6 +157,7 @@ private val UNIT = BigDecimal.ONE
 private fun AccountLine(a: Account, onOpen: () -> Unit) {
     val ui = LocalUi.current
     val w = ui.words
+    val check = remember(ui.books, ui.bank) { ui.model.check(a)?.takeIf { it.afterSorting != 0L } }
     Line(
         a.name,
         w.money(ui.books.balance(a), a.currency),
@@ -164,6 +165,7 @@ private fun AccountLine(a: Account, onOpen: () -> Unit) {
         below = listOfNotNull(
             w.type(a.type).takeIf { it != a.name },
             w.sumNotSet.takeIf { ui.guide != null && !Accounts.isOpened(ui.books, a.id) },
+            check?.let { w.check.differs(w.money(kotlin.math.abs(it.afterSorting), a.currency)) },
         ).joinToString(", ").ifEmpty { null },
     )
 }
@@ -187,7 +189,9 @@ internal fun AccountSheet(a: Account, onClose: () -> Unit) {
     val again = remember { Accounts.canStartOver(ui.books, a.id) }
     var over by remember { mutableStateOf(Accounts.startsWrong(ui.books, a.id)) }
     var interest by remember { mutableStateOf(false) }
+    var checking by remember { mutableStateOf(false) }
     if (interest) return InterestSheet(a, onClose)
+    if (checking) return CheckSheet(a, onClose)
     // A debt is typed as what is owed, with its terms.
     if (type == AccountType.LOAN) return LoanSheet(a.copy(name = name, type = type, currency = currency), onClose)
     Sheet(onClose, a.name.ifEmpty { w.newAccount }) {
@@ -243,6 +247,7 @@ internal fun AccountSheet(a: Account, onClose: () -> Unit) {
             }
             onClose()
         }, enabled = name.isNotBlank() && counted != null && (!counts || known != null))
+        if (ui.bank.links.any { it.account == a.id }) SmallButton(w.check.compare, { checking = true })
         if (Interest.fits(a) && before > 0) SmallButton(w.planInterest, { interest = true })
         if (ui.books.account(a.id) != null) {
             SmallButton(if (a.closed) w.reopenAccount else w.closeAccount, {

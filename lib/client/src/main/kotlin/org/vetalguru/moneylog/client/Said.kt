@@ -35,8 +35,8 @@ data class Said(
     /** The person did not say it: it only keeps an opening of an older version as it is, see [keeping]. */
     val kept: Boolean = false,
 ) {
-    /** Whether the sum counts [t] in already. */
-    private fun includes(t: Tx, bankTime: Long?): Boolean = t.id in known || if (bankTime != null) bankTime < at else t.date < day
+    /** Whether the sum counts [t] in already; [bankTime] is when the bank says it was. */
+    fun includes(t: Tx, bankTime: Long?): Boolean = t.id in known || if (bankTime != null) bankTime < at else t.date < day
 
     companion object {
         internal const val PREFIX = "said-"

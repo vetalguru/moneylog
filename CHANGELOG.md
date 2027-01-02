@@ -14,6 +14,12 @@ All notable changes, newest first. The format follows
   settings show how far back it has come. Nothing that was sorted or skipped
   comes again, a purchase that a file brought is not doubled, and older
   purchases do not lower a balance that was typed, not even in 0.5.
+- An account beside the bank's: "Compare with monobank" on an account shows
+  what it holds here and there, without the credit limit, how far apart they
+  are and since which day, and what it comes from: purchases that wait to be
+  sorted or were skipped, another sum, an operation that the bank does not
+  have, a balance that was typed wrong. It only looks; the balance changes
+  when it is typed.
 
 ### Changed
 

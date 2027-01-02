@@ -17,6 +17,11 @@ data class MonoAccount(
     val type: String,
     /** The last four digits of its first card, or empty. */
     val card: String,
+    /** What the bank showed on it at [at], in seconds; null when it was not asked yet. */
+    val balance: Long? = null,
+    /** How much of it is lent by the bank. */
+    val limit: Long = 0,
+    val at: Long = 0,
 )
 
 /** monobank refused the token. */
@@ -31,7 +36,7 @@ class MonoTooSoonException : IOException("monobank asks to wait a minute")
  */
 class Mono(private val token: String, private val baseUrl: String = "https://api.monobank.ua", private val timeoutMs: Int = 20_000) {
     fun accounts(): List<MonoAccount> = decode(get("/personal/client-info"), ClientInfo.serializer()).accounts.map { a ->
-        MonoAccount(a.id, codes[a.currencyCode], a.type, a.maskedPan.firstOrNull()?.takeLast(CARD_DIGITS).orEmpty())
+        MonoAccount(a.id, codes[a.currencyCode], a.type, a.maskedPan.firstOrNull()?.takeLast(CARD_DIGITS).orEmpty(), a.balance, a.creditLimit)
     }
 
     /**
@@ -91,7 +96,14 @@ class Mono(private val token: String, private val baseUrl: String = "https://api
 private data class ClientInfo(val accounts: List<AccountInfo> = emptyList())
 
 @Serializable
-private data class AccountInfo(val id: String, val currencyCode: Int, val type: String = "", val maskedPan: List<String> = emptyList())
+private data class AccountInfo(
+    val id: String,
+    val currencyCode: Int,
+    val type: String = "",
+    val maskedPan: List<String> = emptyList(),
+    val balance: Long? = null,
+    val creditLimit: Long = 0,
+)
 
 /** One line of monobank's statement; the fields that are not used are left out. */
 @Serializable
@@ -105,4 +117,6 @@ data class MonoLine(
     /** In the account's currency, below zero when paid. */
     val amount: Long,
     val comment: String? = null,
+    /** What was on the account after it. */
+    val balance: Long? = null,
 )

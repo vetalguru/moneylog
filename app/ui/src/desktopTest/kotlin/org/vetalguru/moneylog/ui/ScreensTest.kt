@@ -66,6 +66,7 @@ import org.vetalguru.moneylog.screens.Catalog
 import org.vetalguru.moneylog.screens.Count
 import org.vetalguru.moneylog.screens.Entry
 import org.vetalguru.moneylog.screens.Goals
+import org.vetalguru.moneylog.screens.Guess
 import org.vetalguru.moneylog.screens.Mode
 import org.vetalguru.moneylog.screens.Operations
 import org.vetalguru.moneylog.screens.Outside
@@ -74,6 +75,7 @@ import org.vetalguru.moneylog.screens.ReadyAccount
 import org.vetalguru.moneylog.screens.Scope
 import org.vetalguru.moneylog.screens.Source
 import org.vetalguru.moneylog.screens.Whose
+import org.vetalguru.moneylog.screens.Why
 import org.vetalguru.moneylog.screens.Words
 import org.vetalguru.offlinesync.jdbc.JdbcDb
 
@@ -137,8 +139,12 @@ class ScreensTest {
 
     // Nobody is there until a test puts a made-up bank here.
     private var bank = "http://127.0.0.1:9"
+
+    // How long ago what is done now is done.
+    private var ago = 0L
+    private val store = Store(JdbcDb.inMemory(), now = { System.currentTimeMillis() - ago })
     private val model =
-        AppModel(Store(JdbcDb.inMemory()), prefs, background = { it.run() }, folders = host, outside = Outside(mono = { Mono(it, bank) }))
+        AppModel(store, prefs, background = { it.run() }, folders = host, outside = Outside(mono = { Mono(it, bank) }))
 
     private fun started(): Ui {
         model.start(Words.of(model.language ?: "ru"), "Alex", 40, "Maria")
@@ -951,24 +957,90 @@ class ScreensTest {
         for (language in listOf("ru", "uk", "en")) ScreensTest().bankSince(language)
     }
 
-    private fun bankSince(language: String) {
+    private fun bankSince(language: String) = madeUpBank { bankSince(Words.of(language).also { model.language = language }, language) }
+
+    /** A line of the made-up bank: how many hours ago, how much, and the shop. */
+    private class Told(val hours: Int, val amount: Long, val shop: String, val mcc: Int = 5411)
+
+    /** monobank with one card, which has [lines] on it, and [limit] of the bank's own money. */
+    private fun madeUpBank(lines: List<Told> = emptyList(), opening: Long = 0, limit: Long = 0, jars: String = "[]", test: () -> Unit) {
+        val now = System.currentTimeMillis() / 1000
+        var sum = opening + limit
+        val told = lines.sortedByDescending { it.hours }.mapIndexed { i, l ->
+            sum += l.amount
+            val at = now - l.hours * 3600
+            at to """{"id":"l$i","time":$at,"description":"${l.shop}","mcc":${l.mcc},"amount":${l.amount},"balance":$sum}"""
+        }
         val http = HttpServer.create(InetSocketAddress("127.0.0.1", 0), 0)
         http.createContext("/personal/") { x ->
             val text = if ("client-info" in x.requestURI.path) {
-                """{"accounts":[{"id":"a","type":"black","currencyCode":980,"maskedPan":["444111******1234"]}]}"""
+                """{"accounts":[{"id":"a","type":"black","currencyCode":980,"maskedPan":["444111******1234"],"balance":$sum,"creditLimit":$limit}],"jars":$jars}"""
             } else {
-                "[]"
-            }
-            x.sendResponseHeaders(200, text.length.toLong())
-            x.responseBody.use { it.write(text.toByteArray()) }
+                val (from, to) = x.requestURI.path.split('/').takeLast(2).map { it.toLong() }
+                told.filter { it.first in from..to }.asReversed().joinToString(",", "[", "]") { it.second }
+            }.toByteArray()
+            x.sendResponseHeaders(200, text.size.toLong())
+            x.responseBody.use { it.write(text) }
         }
         http.start()
         try {
             bank = "http://127.0.0.1:${http.address.port}"
-            bankSince(Words.of(language).also { model.language = language }, language)
+            test()
         } finally {
             http.stop(0)
         }
+    }
+
+    /** What is here and what is at the bank, and where the difference comes from. */
+    @Test
+    fun `a balance beside the bank's`() {
+        for (language in listOf("ru", "uk", "en")) ScreensTest().compared(language)
+    }
+
+    private fun compared(language: String) {
+        val lines = listOf(
+            Told(50, -1240_00, "Супермаркет"),
+            Told(30, -320_50, "Заправка", 5541),
+            Told(28, -450_00, "Аптека", 5912),
+            Told(3, -89_00, "Кофе", 5814),
+        )
+        madeUpBank(lines, opening = 29_800_00, limit = 10_000_00) { compared(Words.of(language).also { model.language = language }, language) }
+    }
+
+    private fun compared(w: Words, language: String) = runDesktopComposeUiTest(width = 360, height = 1900) {
+        ago = 60 * 3_600_000L
+        model.start(w, "Alex", 40, "Maria")
+        model.guide.close()
+        Accounts.count(model.store, model.books.account("my-card")!!, 30_000_00, Rate.BASE, LocalDate.now().minusDays(3).toString())
+        ago = 0
+        model.bank.connect("made up")
+        model.bank.link("a", "my-card", System.currentTimeMillis() / 1000 - 70 * 3600)
+        val ui = Ui(model, host)
+        fun line(shop: String) = ui.inbox.single { it.line.description == shop }
+        ui.recordFromBank((line("Супермаркет").guess as Guess.New).entry)
+        ui.recordFromBank((line("Заправка").guess as Guess.New).entry)
+        val fuel = Entry.of(model.books.operations.single { it.party == "Заправка" }.let { model.books.operation(it.id) }, model.books)!!
+        checkNotNull(model.record(fuel.copy(amount = "300")))
+        model.skip(line("Аптека").line)
+        ui.notice = null
+        setContent { MoneylogApp(ui) }
+
+        ui.go(Tab.ACCOUNTS)
+        val check = model.check(model.books.account("my-card")!!)!!
+        assertEquals(200_00L + 20_50 + 450_00 + 89_00, check.by)
+        onNodeWithText(w.check.differs(w.money(check.afterSorting, Currency.BASE)), substring = true).assertIsDisplayed()
+        fits("bank-$language-differs")
+        onAllNodesWithText(w.myCard).onFirst().performClick()
+        onNodeWithText(w.check.compare).performScrollTo().performClick()
+        onNodeWithText(w.check.by(w.money(check.by, Currency.BASE), more = true)).assertIsDisplayed()
+        for (why in listOf(Why.WAITING, Why.SKIPPED, Why.SUM, Why.START)) onNodeWithText(w.check.why(why)).assertIsDisplayed()
+        onNodeWithText(w.check.lent(w.money(10_000_00, Currency.BASE))).assertIsDisplayed()
+        fits("bank-$language-check")
+        val before = model.books.operations
+        onNodeWithText(w.check.sort).performScrollTo().performClick()
+        waitForIdle()
+        assertTrue(ui.sorting)
+        assertSame("looking changes nothing", before, model.books.operations)
     }
 
     private fun bankSince(w: Words, language: String) = runDesktopComposeUiTest(width = 360, height = 1900) {

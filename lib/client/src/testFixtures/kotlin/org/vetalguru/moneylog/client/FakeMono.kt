@@ -14,6 +14,16 @@ class FakeMono : ExternalResource() {
     val lines = HashMap<String, MutableList<MonoLine>>()
     val asked = ArrayList<String>()
 
+    /** What was on an account before all of its lines, and how much of it the bank lends. */
+    val opening = HashMap<String, Long>()
+    val limits = HashMap<String, Long>()
+
+    /** Whether the balance after a line has the limit in it, as that of the account has. */
+    var limitInLines = true
+
+    private fun sum(account: String) = (opening[account] ?: 0) + lines[account].orEmpty().sumOf { it.amount }
+    private fun limit(account: String) = limits[account] ?: 0
+
     /** Answers this status to everything when set. */
     var status = OK
 
@@ -43,8 +53,8 @@ class FakeMono : ExternalResource() {
 
             path == "/personal/client-info" ->
                 """{"clientId":"x","name":"Made Up","accounts":[
-                {"id":"uah","sendId":"s","balance":1,"creditLimit":0,"type":"black","currencyCode":980,"cashbackType":"UAH","maskedPan":["444111******1234"],"iban":"UA1"},
-                {"id":"usd","balance":1,"type":"black","currencyCode":840,"maskedPan":[]},
+                {"id":"uah","sendId":"s","balance":${sum("uah") + limit("uah")},"creditLimit":${limit("uah")},"type":"black","currencyCode":980,"cashbackType":"UAH","maskedPan":["444111******1234"],"iban":"UA1"},
+                {"id":"usd","balance":${sum("usd")},"type":"black","currencyCode":840,"maskedPan":[]},
                 {"id":"pln","balance":1,"type":"black","currencyCode":985}],"jars":[]}"""
 
             else -> statement(path.removePrefix("/personal/statement/").split('/'))
@@ -58,10 +68,13 @@ class FakeMono : ExternalResource() {
     private fun statement(parts: List<String>): String {
         val (from, to) = parts.drop(1).map { it.toLong() }
         check(to - from <= Mono.MAX_SPAN) { "too long a span" }
+        var now = (opening[parts[0]] ?: 0) + if (limitInLines) limit(parts[0]) else 0
+        // Lines of one second are in the order in which they were made.
+        val after = lines[parts[0]].orEmpty().sortedBy { it.time }.associate { l -> l.id to (now + l.amount).also { now = it } }
         return lines[parts[0]].orEmpty().filter { it.time in from..to }.sortedByDescending { it.time }.take(Mono.PAGE)
             .joinToString(",", "[", "]") {
                 """{"id":"${it.id}","time":${it.time},"description":"${it.description}","mcc":${it.mcc},"originalMcc":${it.mcc},""" +
-                    """"hold":${it.hold},"amount":${it.amount},"operationAmount":${it.amount},"currencyCode":980,"balance":0}"""
+                    """"hold":${it.hold},"amount":${it.amount},"operationAmount":${it.amount},"currencyCode":980,"balance":${after[it.id]}}"""
             }
     }
 

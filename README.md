@@ -84,6 +84,10 @@ The day can be changed later. An earlier one brings what is missing and
 leaves alone what you have sorted or skipped, and the balance that you typed;
 a later one takes nothing away.
 
+"Compare with monobank" on an account tells whether the balance here agrees
+with the bank's, and if not, by how much, since when and why. The credit limit
+is left out of it. It only looks: the balance changes when you type it.
+
 ### Purchases from a file
 
 Settings → A statement from a file takes what a bank lets you download: Excel

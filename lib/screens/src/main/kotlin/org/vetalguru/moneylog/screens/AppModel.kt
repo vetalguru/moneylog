@@ -315,6 +315,13 @@ class AppModel(
         return { store.saveBank(listOf(line)) }
     }
 
+    /** An account beside the one at the bank that fills it; null when there is none, or the bank has not said a balance. */
+    fun check(a: Account): BankCheck? {
+        val link = bank.state.links.singleOrNull { it.account == a.id } ?: return null
+        val mono = bank.state.accounts.find { it.id == link.mono } ?: return null
+        return BankCheck.of(books, a, mono, link, store.bankBalances())
+    }
+
     /** Call it every minute while the app is on the screen. */
     fun everyMinute() {
         exchange()

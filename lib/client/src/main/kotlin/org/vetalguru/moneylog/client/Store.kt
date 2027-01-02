@@ -1,6 +1,7 @@
 package org.vetalguru.moneylog.client
 
 import java.util.Base64
+import java.util.concurrent.ConcurrentHashMap
 import kotlinx.serialization.KSerializer
 import kotlinx.serialization.json.JsonObject
 import org.vetalguru.moneylog.client.Said.Companion.text
@@ -25,6 +26,10 @@ class Store(private val db: Db, private val now: () -> Long = System::currentTim
     // What is not deleted, ready to show. Years of history are read once.
     private val items = HashMap<Key, Item>()
 
+    // What the bank said was on the account after each line. No record: another
+    // device asks the bank itself, and a server of an older version would refuse it.
+    private val balances = ConcurrentHashMap<String, Long>()
+
     /** The records; the sync works on them. */
     val records = RecordStore(db, linked = setOf(Kinds.TX), now = now, newId = newId)
 
@@ -35,6 +40,7 @@ class Store(private val db: Db, private val now: () -> Long = System::currentTim
 
     init {
         migrate()
+        db.query("SELECT id, balance FROM bank_balance") { it.text(0) to it.long(1) }.toMap(balances)
         records.all().forEach { r -> r.toItem()?.let { items[it.key] = it } }
         books = Books.of(ownBooks(), items.values)
         records.onChange = ::changed
@@ -43,6 +49,18 @@ class Store(private val db: Db, private val now: () -> Long = System::currentTim
     /** Called after every change, on the thread that made it. */
     fun onChange(f: () -> Unit) {
         listener = f
+    }
+
+    /** What was on a bank's account after a line of its statement, by the id of the line. */
+    fun bankBalances(): Map<String, Long> = balances
+
+    fun keepBalances(after: Map<String, Long>) {
+        val fresh = after.filter { (id, sum) -> balances[id] != sum }
+        if (fresh.isEmpty()) return
+        db.transaction {
+            for ((id, sum) in fresh) db.exec("INSERT OR REPLACE INTO bank_balance (id, balance) VALUES (?, ?)", id, sum)
+        }
+        balances += fresh
     }
 
     val deviceId: String get() = records.deviceId
@@ -302,6 +320,7 @@ class Store(private val db: Db, private val now: () -> Long = System::currentTim
         if (version == VERSION) return
         db.transaction {
             db.exec("CREATE TABLE IF NOT EXISTS meta (key TEXT PRIMARY KEY, value TEXT NOT NULL)")
+            db.exec("CREATE TABLE IF NOT EXISTS bank_balance (id TEXT PRIMARY KEY, balance INTEGER NOT NULL)")
             if (version == BEFORE_LIBRARY) takeOver()
             db.exec("PRAGMA user_version = $VERSION")
         }
@@ -333,7 +352,7 @@ class Store(private val db: Db, private val now: () -> Long = System::currentTim
         private const val STARTER_DEVICE = "starter"
         private const val LAST_SYNC = "last_sync "
         private const val BEFORE_LIBRARY = 1
-        private const val VERSION = 2
+        private const val VERSION = 3
     }
 }
 
