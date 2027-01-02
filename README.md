@@ -75,11 +75,11 @@ of a currency and nothing about you. Any rate can be typed by hand.
 Settings → monobank: get a personal token on
 [api.monobank.ua](https://api.monobank.ua/), paste it and pick which account
 here each bank account is, and from which day to take its purchases. The token
-can read statements and nothing else; it stays on the device. On Android it lies
-encrypted, see below. The bank answers
-once a minute and gives a month at a time, so a year takes a quarter of an
-hour with the app open; if it is closed, it goes on from there. New purchases
-wait under History → Sort; nothing is recorded without a tap.
+can read statements and nothing else; it stays on the device. On Android it
+lies encrypted, see below. The bank answers once a minute and gives a month at
+a time, so a year takes a quarter of an hour with the app open; if it is
+closed, it goes on from there. New purchases wait under History → Sort;
+nothing is recorded without a tap.
 
 When many wait, "Clear ones" shows those that leave nothing to ask: transfers
 between your accounts, purchases where the last ones were all alike, and what
