@@ -63,12 +63,13 @@ private fun Reason(a: Account, d: Difference) {
     val line = d.line
     val own = line?.amount ?: d.sum
     val day = w.day(d.date.toString())
+    fun money(sum: Long) = w.money(sum, a.currency)
     val text = when {
-        d.why == Why.SUM && line != null -> "$day, ${w.check.other(w.money(line.amount, a.currency), w.money(line.amount + d.sum, a.currency))}"
+        d.why == Why.SUM && line != null -> "$day, ${w.check.other(money(line.amount), money(line.amount + d.sum))}"
 
         d.why == Why.START || d.why == Why.GAP -> day
 
-        else -> listOf(day, d.operation?.let { name(it, w) } ?: line?.description.orEmpty(), w.money(own, a.currency))
+        else -> listOf(day, d.operation?.let { name(it, w) } ?: line?.description.orEmpty(), money(own))
             .filter { it.isNotEmpty() }.joinToString(", ")
     }
     Quiet(text)

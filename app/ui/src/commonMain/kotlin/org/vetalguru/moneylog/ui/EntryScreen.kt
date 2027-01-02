@@ -522,7 +522,8 @@ private fun ColumnScope.Transfer(e: Entry, onChange: (Entry) -> Unit, plan: Plan
     }
     if (e.needsRate(ui.books)) RateRow(e, onChange)
     if (e.mayReturn(ui.books)) {
-        Segments(listOf(false to w.between.share, true to w.between.returning), e.returnsFirst(ui.books), { onChange(e.copy(returns = it)) })
+        val both = listOf(false to w.between.share, true to w.between.returning)
+        Segments(both, e.returnsFirst(ui.books), { onChange(e.copy(returns = it)) })
     }
     Hint(e, onChange, transferHint(e, ui.books, plan, w))
 }

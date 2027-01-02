@@ -14,6 +14,11 @@ class FakeMono : ExternalResource() {
     val lines = HashMap<String, MutableList<MonoLine>>()
     val asked = ArrayList<String>()
 
+    /** Other cards in hryvnias. */
+    val cards = ArrayList<String>()
+
+    private val jars = LinkedHashMap<String, String>()
+
     /** What was on an account before all of its lines, and how much of it the bank lends. */
     val opening = HashMap<String, Long>()
     val limits = HashMap<String, Long>()
@@ -52,10 +57,7 @@ class FakeMono : ExternalResource() {
             status != OK -> """{"errorDescription":"no"}"""
 
             path == "/personal/client-info" ->
-                """{"clientId":"x","name":"Made Up","accounts":[
-                {"id":"uah","sendId":"s","balance":${sum("uah") + limit("uah")},"creditLimit":${limit("uah")},"type":"black","currencyCode":980,"cashbackType":"UAH","maskedPan":["444111******1234"],"iban":"UA1"},
-                {"id":"usd","balance":${sum("usd")},"type":"black","currencyCode":840,"maskedPan":[]},
-                {"id":"pln","balance":1,"type":"black","currencyCode":985}],"jars":[]}"""
+                """{"clientId":"x","name":"Made Up","accounts":[${accounts()}],"jars":[${jars.values.joinToString(",")}]}"""
 
             else -> statement(path.removePrefix("/personal/statement/").split('/'))
         }
@@ -63,6 +65,21 @@ class FakeMono : ExternalResource() {
         val code = if (x.requestHeaders.getFirst("X-Token") == TOKEN) status else FORBIDDEN
         x.sendResponseHeaders(code, body.size.toLong())
         x.responseBody.use { it.write(body) }
+    }
+
+    private fun accounts(): String {
+        val own = (listOf("uah" to "black") + cards.map { it to "white" }).map { (id, type) ->
+            """{"id":"$id","sendId":"s","balance":${sum(id) + limit(id)},"creditLimit":${limit(id)},"type":"$type",""" +
+                """"currencyCode":980,"cashbackType":"UAH","maskedPan":["444111******1234"],"iban":"UA1"}"""
+        }
+        return own.joinToString(",") + """,
+            {"id":"usd","balance":${sum("usd")},"type":"black","currencyCode":840,"maskedPan":[]},
+            {"id":"pln","balance":1,"type":"black","currencyCode":985}"""
+    }
+
+    /** A jar of savings; the bank tells its balance and no lines. */
+    fun jar(id: String, title: String, balance: Long) {
+        jars[id] = """{"id":"$id","sendId":"s","title":"$title","description":"","currencyCode":980,"balance":$balance,"goal":10000000}"""
     }
 
     private fun statement(parts: List<String>): String {

@@ -9,6 +9,7 @@ import org.vetalguru.moneylog.client.Every
 import org.vetalguru.moneylog.core.Acc
 import org.vetalguru.moneylog.core.AccountRef
 import org.vetalguru.moneylog.core.Amounts
+import org.vetalguru.moneylog.core.Balances
 import org.vetalguru.moneylog.core.Claim
 import org.vetalguru.moneylog.core.Currency
 import org.vetalguru.moneylog.core.Facts
@@ -226,11 +227,18 @@ data class Entry(
     /** Money for the family may be a share of an income or what I hold of the family's, and only the person knows which. */
     fun mayReturn(books: Books): Boolean = mode == Mode.TRANSFER && sourceAccount(books)?.book == books.mine &&
         targetAccount(books)?.let { it.book == books.family && it.type != AccountType.LOAN } == true &&
-        books.claim(Claim.BORROW, books.me) > 0 && books.claim(Claim.PLEDGE, books.me) > 0
+        held(books) > 0 && books.claim(Claim.PLEDGE, books.me) > 0
+
+    /** The family's money that I held on the day of this: a line of an old statement does not return what came later. */
+    fun held(books: Books): Long {
+        val borrow = Acc.claim(Claim.BORROW, books.me)
+        val then = Balances.of(books.operations(books.family.orEmpty()).filter { it.date <= date }, borrow)
+        return minOf(then, books.claim(Claim.BORROW, books.me)).coerceAtLeast(0)
+    }
 
     /** What was said, or else what is likely: a share when one is waited for, unless the sum is just what I hold. */
     fun returnsFirst(books: Books): Boolean {
-        val held = books.claim(Claim.BORROW, books.me)
+        val held = held(books)
         return returns ?: (held > 0 && (books.claim(Claim.PLEDGE, books.me) <= 0 || total(books) == held))
     }
 
@@ -613,7 +621,7 @@ private class Planner(private val e: Entry, private val books: Books, private va
         var returned = 0L
 
         fun giveBack() {
-            val held = maxOf(books.claim(Claim.BORROW, books.me), 0)
+            val held = e.held(books)
             returned = minOf(rest, held)
             if (returned > 0) made += rules.giveBack(next(), from, to, returned, held)
             rest -= returned
