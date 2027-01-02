@@ -154,7 +154,7 @@ fun OperationSheet(r: OperationRow) {
             DeleteAndClose(r, close)
         }
         if (picking) {
-            DayPicker(r.date, { picking = false }) { day ->
+            DayPicker(r.date, { picking = false }, recent = true) { day ->
                 ui.model.store.save(halves.map { it.copy(date = day) })
                 close()
             }

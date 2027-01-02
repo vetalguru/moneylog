@@ -15,6 +15,12 @@ All notable changes, newest first. The format follows
   comes again, a purchase that a file brought is not doubled, and older
   purchases do not lower a balance that was typed, not even in 0.5.
 
+### Changed
+
+- The calendar offers "Yesterday" and "Today" only where that is the likely
+  answer: for a purchase, a transfer, a payment to the family. For the first
+  day of a statement, a loan, a deposit or a plan there are only the days.
+
 ### Fixed
 
 - Opening the settings of a connected monobank account and tapping Done kept

@@ -990,6 +990,8 @@ class ScreensTest {
         // Another day for an account that is connected: months back in the calendar.
         onNodeWithText(w.change).performScrollTo().performClick()
         onNodeWithText(w.nearDay(today.withDayOfMonth(1).toString())).performScrollTo().performClick()
+        // A statement begins on any day: yesterday is no likelier than another.
+        onNodeWithText(w.yesterday).assertDoesNotExist()
         repeat(5) { onNodeWithContentDescription("‹").performClick() }
         fits("bank-$language-day")
         onNodeWithText("20").performClick()

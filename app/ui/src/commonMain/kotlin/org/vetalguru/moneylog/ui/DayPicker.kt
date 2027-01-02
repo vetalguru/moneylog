@@ -43,6 +43,7 @@ internal fun yearsBack(): IntRange = LocalDate.now().year.let { it - YEARS + 1..
  * A month of days; the week starts on Monday. With [onRepeat] it also asks
  * how often it comes again; a tap on a day ends it. With [years] a day
  * years away is a few taps away. No day after [last] can be picked.
+ * [recent]: it is most likely today or yesterday, as the day of a purchase.
  */
 @Composable
 fun DayPicker(
@@ -52,6 +53,7 @@ fun DayPicker(
     onRepeat: ((Every) -> Unit)? = null,
     years: IntRange? = null,
     last: LocalDate? = null,
+    recent: Boolean = false,
     onPick: (String) -> Unit,
 ) {
     val ui = LocalUi.current
@@ -107,9 +109,11 @@ fun DayPicker(
                 }
             }
         }
-        Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-            SmallButton(w.yesterday, { onPick(LocalDate.now().minusDays(1).toString()) }, Modifier.weight(1f))
-            SmallButton(w.today, { onPick(LocalDate.now().toString()) }, Modifier.weight(1f))
+        if (recent) {
+            Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                SmallButton(w.yesterday, { onPick(LocalDate.now().minusDays(1).toString()) }, Modifier.weight(1f))
+                SmallButton(w.today, { onPick(LocalDate.now().toString()) }, Modifier.weight(1f))
+            }
         }
     }
 }

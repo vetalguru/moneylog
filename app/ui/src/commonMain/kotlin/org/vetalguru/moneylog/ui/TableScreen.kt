@@ -155,7 +155,7 @@ private fun EntryLine() {
         }
     }
     if (picking) {
-        DayPicker(e.date, { picking = false }, e.every, { ui.entry = e.copy(every = it) }) {
+        DayPicker(e.date, { picking = false }, e.every, { ui.entry = e.copy(every = it) }, recent = true) {
             ui.entry = e.copy(date = it)
             picking = false
         }

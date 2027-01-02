@@ -135,7 +135,7 @@ private fun SettleSheet(d: Debt, onClose: () -> Unit) {
         }, enabled = plan != null)
     }
     if (picking) {
-        DayPicker(date, { picking = false }) {
+        DayPicker(date, { picking = false }, recent = true) {
             date = it
             picking = false
         }

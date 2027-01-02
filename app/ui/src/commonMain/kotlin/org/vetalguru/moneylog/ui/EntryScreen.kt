@@ -177,7 +177,13 @@ private fun Head(e: Entry, onChange: (Entry) -> Unit) {
     }
     if (picking) {
         val repeat = { x: Every -> onChange(e.copy(every = x)) }
-        DayPicker(e.date, { picking = false }, e.every, repeat.takeIf { e.id == null && e.lines.isEmpty() && !e.refund }) {
+        DayPicker(
+            e.date,
+            { picking = false },
+            e.every,
+            repeat.takeIf { e.id == null && e.lines.isEmpty() && !e.refund },
+            recent = true,
+        ) {
             onChange(e.copy(date = it))
             picking = false
         }
